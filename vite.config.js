@@ -9,18 +9,19 @@ import { headersFile, uploadable } from './worker/files.js'
 
 // How links to the game look when shared. Crawlers read only the static
 // HTML and need absolute URLs, so the page head is written for one address:
-// change `origin` in a fork.
+// the Worker
+// writes the site's real address over this one as it sends the page.
 const site={
-  origin:'https://swingverse.app',
+  origin:'https://skyverse.invalid',
   title:'Skyverse',
-  description:'Swing between towers through a painted city at sunset. Free in your browser: explore, or race the clock.',
+  description:'Swing and glide across a painted New York, and stop five villains. Free in your browser.',
   image:'share/card.jpg',
-  imageAlt:'Rook swings on a line over a painted city at sunset, the sun low above the river and its bridge.',
+  imageAlt:'Vesper, Relay and Static, three masked heroes, over the name Skyverse.',
   // share/icon-16.png, -32.png, -48.png and -512.jpg
   icon:'share/icon',
   color:'#18152f',
   // The X account credited on cards. Optional.
-  handle:'@earthtojake',
+  handle:null,
   // On X the link plays the game inside the post, framed at this size (the
   // share image's shape). Set it to null for a large image card instead.
   player:{width:1200,height:630}

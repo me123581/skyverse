@@ -25,7 +25,8 @@
     "island:fetch": "node tools/island/fetch.mjs",
     "island:data": "node tools/island/build.mjs",
     "edge": "npm run pack && vite build --mode edge",
-    "deploy": "npm run edge && npx wrangler@4.173.1 deploy"
+    "site": "npm run edge && node -e \"const f=require('fs');f.rmSync('website',{recursive:true,force:true});f.cpSync('out/edge','website',{recursive:true})\"",
+    "deploy": "npm run site && npx wrangler@4.173.1 deploy"
   },
   "dependencies": {
     "@fontsource/barlow": "5.2.6",

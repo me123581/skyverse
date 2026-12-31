@@ -62,7 +62,11 @@ async function serve(request,env,url,path){
   // A file not there is a plain 404, whatever the asset host's rules for
   // the name: never one a browser would keep.
   if(source.status===404)return new Response(null,{status:404})
-  const response=new Response(source.body,source)
+  // The page is written for a stand-in address (vite.config.js, site): the
+  // one it is asked for at goes in its place, for link previews.
+  const page=entry&&source.ok&&request.method==='GET'
+  const response=new Response(page?(await source.text()).replaceAll('https://skyverse.invalid',url.origin):source.body,source)
+  if(page)for(const name of ['ETag','Content-Length','Content-Encoding'])response.headers.delete(name)
   if(source.ok){
     response.headers.set('Cache-Control',file?file.cache:'no-cache')
     if(file)response.headers.set('Content-Type',file.type)

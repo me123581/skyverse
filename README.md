@@ -1,4 +1,20 @@
-# swingverse
+# Skyverse
+
+An original open-world game in your browser: swing and glide across a painted New York as Vesper, Relay or Static, talk to people in the street, and stop five villains.
+
+Skyverse is built on [swingverse](https://github.com/earthtojake/swingverse) by earthtojake, used under its [MIT License](LICENSE). Its characters, missions, wings and screens are its own.
+
+## Publish it
+
+`website/` holds the finished site, ready to send. On Cloudflare: **Workers & Pages**, **Create**, import this repository, leave the build command empty, and deploy with `npx wrangler deploy`. Every push publishes again.
+
+After changing the game, `npm run site` builds `website/` again. That needs the generated files in `out/`, which are not kept here (see below).
+
+---
+
+What follows is swingverse's own guide to the code. Its links and some of its controls are the original game's.
+
+## About swingverse
 
 **[Play it in your browser: swingverse.app](https://swingverse.app/)**
 
