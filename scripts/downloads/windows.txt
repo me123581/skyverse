@@ -1,0 +1,23 @@
+SKYVERSE FOR WINDOWS
+
+1. Right-click the zip and choose "Extract All" first. Do not play from inside it.
+2. Open the Skyverse folder and double-click  Play Skyverse.bat
+3. The first time, Windows may show a blue warning, because the game is not
+   registered with Microsoft. Press "More info", then "Run anyway".
+4. The game opens in your browser. Chrome or Edge is best.
+   Keep the black window open while you play. Close it to stop.
+
+CONTROLLER (PlayStation / Xbox)
+R2 / RT            run, or swing in the air (hold)
+Cross / A          jump, zip in the air
+Triangle / Y       wings
+Square / X         strike, or talk to someone
+Circle / B         dive
+D-pad              up: map, right: go to mission, left: next mission
+Touchpad / Menu    menu (Skins, Map, Controls)
+
+KEYBOARD
+W A S D move, Shift sprint, Space jump, E swing (hold), X wings, Q dive,
+Z strike or talk, N map, J go to mission, B next mission, P menu
+
+Skyverse is built on swingverse by earthtojake (MIT License, see LICENSE.txt).
