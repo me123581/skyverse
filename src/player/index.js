@@ -39,7 +39,7 @@ function assemble(asset, uniforms, look, sewn = null) {
     }
     return sockets
   })
-  return { actor, bones:table.bones, bind:table.bind, exits }
+  return { actor, bones:table.bones, bind:table.bind, index:table.index, exits }
 }
 
 // A person's own colour on the jacket's turquoise details (Rook keeps hers).
@@ -74,7 +74,7 @@ export function makePlayer(asset, shared = {}, look = {}, sewn = null) {
     look:u(new T.Vector4()), motion:u(new T.Vector4()), recognition:u(new T.Vector3()),
     flow:u(new T.Vector3()), curlLag:u(new T.Vector3()), damp:u(new T.Vector2(-1e4,0))
   }
-  const {actor,bones,bind,exits} = assemble(asset,uniforms,look,sewn)
+  const {actor,bones,bind,index,exits} = assemble(asset,uniforms,look,sewn)
   // Its own shadow from fewer triangles, once play has begun (shade.js).
   figureShadows.add(actor)
   const feet = [new T.Vector3(), new T.Vector3()]
@@ -95,7 +95,9 @@ export function makePlayer(asset, shared = {}, look = {}, sewn = null) {
     get outfit(){return worn},
     toggleDance:groove.toggle,playDance:groove.play,get danceName(){return groove.current},
     get dancing(){return groove.active},get travel(){return groove.travel},
-    flipDance:groove.flip,pattern}
+    flipDance:groove.flip,pattern,
+    // For a player's own design (designer/apply.js).
+    parts:{actor,uniforms,bind,index}}
   // An outfit repaints the colours as cut, once, when it changes. The
   // first change keeps a copy of them; until then the figure is untouched.
   let worn = dusk, cut = null

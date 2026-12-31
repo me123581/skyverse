@@ -14,7 +14,7 @@ import { cavities } from './occlusion.js'
 export function cut(table, look = {}) {
   figure(table, look)
   table.wear(COAT)
-  tailor(table)
+  tailor(table, look.trim)
   table.wear(NONE)
   const style = look.hair ?? hair
   style(table)

@@ -1,4 +1,5 @@
 // Browser acceptance checks against the shipped client. No capture mode or game hooks.
+import {statSync as statOf} from 'node:fs'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs'
@@ -52,7 +53,8 @@ const types={'.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.w
   '.mp3':'audio/mpeg','.webp':'image/webp'}
 // Jelly Games' card (src/jelly/), in a build with JELLY=on, has a picture too.
 const jelly=path=>/^\/assets\/(jelly|panel|cast)-/.test(path)
-const faces=assets.filter(path=>path.endsWith('.webp')&&!jelly(path))
+// The loading screen's posters are the same people, large: the faces are the small files.
+const faces=assets.filter(path=>path.endsWith('.webp')&&!jelly(path)&&statOf(new URL('../out/test'+path,import.meta.url)).size<9000)
 for(const path of assets){
   assert(Object.hasOwn(types,extname(path)),'Unexpected public asset '+path)
   const disk=readFileSync(join(build,path))
@@ -152,7 +154,7 @@ function observe(){
 
 async function checkDelivery(page,main,responses){
   const html=await main.text()
-  assert.match(html,/<title>swingverse<\/title>/)
+  assert.match(html,/<title>Skyverse<\/title>/)
   assert.doesNotMatch(html,/\/scene\/|\.(?:glb|gltf|bin|fbx)\b/i)
   assert.equal(main.headers()['x-content-type-options'],'nosniff')
   const downloaded=responses.filter(res=>blocks.includes(pathOf(res)))
@@ -286,7 +288,7 @@ async function expect(check,message){
 // unseen. The credit folds, so its is the right edge.
 function hud(page){
   return page.evaluate(()=>Object.fromEntries(['.corner .pause','.ink-route .watch .face','.ink-radio .radio-bar',
-    '.ink-route .map','.ink-live .chip','.ink-city .toggle .chip','#made-with'].map(q=>{
+    '.ink-route .map','.ink-live .chip','.ink-city .toggle .chip'].map(q=>{
     const e=document.querySelector(q),r=e?.getBoundingClientRect()
     if(!r?.width||getComputedStyle(e).visibility!=='visible'||e.closest('[hidden]'))return [q,null]
     const fold=q==='#made-with'
@@ -312,7 +314,7 @@ async function placed(page,what,{middle=false}={}){
 // Paused, the HUD steps back: none of it behind the card. `keep`: what
 // holds the card itself (the radio, for its tuner, its bar hidden).
 async function stepsBack(page,what,keep=[]){
-  for(const q of ['.ink-route','.corner','.ink-live','.ink-city','.ink-radio','#made-with'].filter(q=>!keep.includes(q)))
+  for(const q of ['.ink-route','.corner','.ink-live','.ink-city','.ink-radio'].filter(q=>!keep.includes(q)))
     assert(await page.locator(q).first().isHidden(),`${what}: ${q} shows behind the card`)
 }
 
@@ -437,7 +439,7 @@ async function checkShare(){
       const html=await response.text(),tags={}
       for(const [,key,content] of html.matchAll(/<meta (?:name|property)="([^"]+)" content="([^"]*)">/g))tags[key]=content
       tags.canonical=html.match(/<link rel="canonical" href="([^"]+)">/)?.[1]
-      assert.match(html,/<title>swingverse<\/title>/,path)
+      assert.match(html,/<title>Skyverse<\/title>/,path)
       return tags
     }
     const tags=await metas('/')
@@ -445,7 +447,7 @@ async function checkShare(){
     assert.match(origin,/^https:\/\/[^/]+$/,'Share origin '+origin)
     for(const key of ['description','og:title','og:description','og:type','og:image:alt','twitter:title',
       'twitter:description','twitter:image:alt'])assert(tags[key],key)
-    assert.equal(tags['og:title'],'swingverse')
+    assert.equal(tags['og:title'],'Skyverse')
     assert.equal(tags['og:type'],'website')
     assert.equal(tags['og:image:width'],'1200')
     assert.equal(tags['og:image:height'],'630')
@@ -467,7 +469,7 @@ async function checkShare(){
     while(at<bytes.length&&![0xc0,0xc1,0xc2].includes(bytes[at+1]))at+=2+bytes.readUInt16BE(at+2)
     assert.deepEqual([bytes.readUInt16BE(at+7),bytes.readUInt16BE(at+5)],[1200,630])
     const manifest=await (await page.request.get(new URL('/manifest.webmanifest',root).href)).json()
-    assert.deepEqual([manifest.name,manifest.short_name],['swingverse','swingverse'])
+    assert.deepEqual([manifest.name,manifest.short_name],['Skyverse','Skyverse'])
     // Every icon is an opaque PNG of its stated size; favicon.ico holds 16, 32 and 48 px.
     const png=async path=>{
       const bytes=await (await page.request.get(new URL(path,root).href)).body()
@@ -551,7 +553,7 @@ async function visit(touch){
     await page.addInitScript(observe)
     const main=await nav.goto(root.href)
     assert(main.ok())
-    assert.equal(await page.title(),'swingverse')
+    assert.equal(await page.title(),'Skyverse')
     await page.waitForFunction(()=>document.querySelector('#dawn.ready,#dawn.error'))
     assert.deepEqual(errors,[])
     assert.equal(await page.locator('#dawn-message').textContent(),'')
@@ -565,7 +567,7 @@ async function visit(touch){
     assert.equal(await page.locator('#dawn-percent').textContent(),'100%')
     assert.equal(await page.locator('#dawn').getAttribute('data-type'),'ready')
     assert.equal(await page.locator('#poster,#open-full').count(),0,'Poster or full-game link shown outside a frame')
-    assert.equal(await page.locator('a[href]:not(.credit a,.renderboy,.radio-site a),img,.mark,.watermark').count(),0)
+    assert.equal(await page.locator('a[href]:not(.credit a,.renderboy,.radio-site a),img:not(#dawn-heroes img,.stars img),.mark,.watermark').count(),0)
     // The radio's line to the station's own page, in a tab of its own.
     assert.deepEqual(await page.locator('.radio-site a').evaluateAll(links=>links.map(a=>[a.href,a.target,a.rel])),
       [[stations[0].listen,'_blank','noopener']])
@@ -579,7 +581,7 @@ async function visit(touch){
     // page in a tab of its own.
     for(const [href,target,rel,text] of await page.locator('a.renderboy').evaluateAll(links=>links.map(a=>[a.href,a.target,a.rel,a.getAttribute('aria-label')||a.textContent])))
       assert.deepEqual([href,target,rel,text],['https://renderboy.dev/?ref=swingverse','_blank','noopener','Made with RenderBoy'])
-    assert.equal(await page.locator('#made-with').count(),1)
+    assert.equal(await page.locator('#made-with').count(),0)
     assert.doesNotMatch(await page.locator('body').innerText(),/\bundefined\b|\bNaN\b/)
     await page.locator('.ink-controls.'+(touch?'touch':'keys')).waitFor()
     const script=assets.find(p=>p.endsWith('.js')&&front.includes(p))
@@ -754,7 +756,7 @@ async function desktop(page,responses){
   assert.deepEqual(await page.locator('dialog .actions:not(.make)>button').evaluateAll(l=>l.map(b=>b.dataset.panel||b.dataset.do)),
     ['entry','crowd','board','map','controls','reset'])
   assert.deepEqual(await page.locator('dialog .actions:not(.make)>button:not([hidden]):not([data-do="board"])').evaluateAll(l=>l.map(b=>b.innerText.replace(/\s+/g,' ').trim())),
-    ['Account','Multiplayer','Map','Controls','Restart R'])
+    ['Skins','Multiplayer','Map','Controls','Restart R'])
   // Map: the big map a click away, the Course Builder, and every course,
   // this city's marked; View map opens the big map, and Escape returns to
   // the page, whose Back returns to its tile.
@@ -780,13 +782,14 @@ async function desktop(page,responses){
   assert.equal(await guide.locator('[aria-selected="true"]').textContent(),'Keyboard')
   assert.match(await guide.locator('.binds').innerText(),/Radio on or off\s+M/)
   await guide.locator('[data-device="gamepad"]').click()
-  assert.match(await guide.locator('.binds').innerText(),/Swing \(hold\)\s+RT/)
+  assert.match(await guide.locator(".binds").innerText(),/Swing \(hold, in the air\)\s+RT/)
+  assert(await guide.locator(".pad-art").isVisible(),"No gamepad drawn")
   await press('Escape')
   await page.waitForFunction(()=>document.querySelector('dialog article.panel').hidden&&document.querySelector('dialog[open]'))
   // Account (once Character) is offered from the menu: its tile opens it in
   // the card's place, on the person playing, and Back returns to the tile.
   const entry=page.locator('dialog .actions [data-panel="entry"]')
-  assert.equal((await entry.textContent()).trim(),'Account')
+  assert.equal((await entry.textContent()).trim(),'Skins')
   await entry.click()
   await page.locator('dialog article.panel .outfits').waitFor()
   await placed(page,'The Account page')

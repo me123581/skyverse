@@ -1,0 +1,2 @@
+{"macro": {"gender": 0, "age": 0.5, "muscle": 0.62, "weight": 0.36, "height": 0.5, "proportions": 0.75, "african": 0.25, "asian": 0.35, "caucasian": 0.4},
+ "targets": {"head/head-oval": 0.6, "neck/neck-scale-horiz-decr": 0.4, "neck/neck-scale-depth-decr": 0.3}, "girth": {"thigh": 0.94, "calf": 0.92, "hand": 0.93}, "grey": 150}

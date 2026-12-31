@@ -78,7 +78,7 @@ test('the Worker reads a course with the game\'s own decoder and checks it as th
   // The edges written for the Worker are the ones each city sets as it is built.
   const index=JSON.parse(readFileSync(new URL('../data/island/index.json',import.meta.url),'utf8'))
   const [x0,z0,x1,z1]=index.bounds
-  assert.deepEqual(stages.manhattan.edges,[['x',x0-500,1],['x',x1+500,-1],['z',z0-700,1],['z',z1+700,-1]])
+  assert.deepEqual(stages.manhattan.edges,[['x',x0-500,1],['x',x1+500,-1],['z',z0-2000,1],['z',z1+1500,-1]])
   const world=readFileSync(new URL('../src/world.js',import.meta.url),'utf8')
   for(const flag of Object.keys(stages.sunset))assert.match(world,new RegExp('ctx\\.'+flag+'=true'))
   const sunset=edgesOf(stages.sunset)

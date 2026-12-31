@@ -12,7 +12,7 @@ import { headersFile, uploadable } from './worker/files.js'
 // change `origin` in a fork.
 const site={
   origin:'https://swingverse.app',
-  title:'swingverse',
+  title:'Skyverse',
   description:'Swing between towers through a painted city at sunset. Free in your browser: explore, or race the clock.',
   image:'share/card.jpg',
   imageAlt:'Rook swings on a line over a painted city at sunset, the sun low above the river and its bridge.',
@@ -95,7 +95,7 @@ async function icons(out){
   writeFileSync(out+'/apple-touch-icon.png',await draw(180))
   for(const size of [192,512])writeFileSync(out+`/icon-${size}.png`,await draw(size))
   writeFileSync(out+'/manifest.webmanifest',JSON.stringify({
-    name:site.title,short_name:'swingverse',start_url:'/',display:'standalone',
+    name:site.title,short_name:'Skyverse',start_url:'/',display:'standalone',
     background_color:site.color,theme_color:site.color,
     icons:[
       {src:'/icon-192.png',sizes:'192x192',type:'image/png'},
@@ -251,7 +251,7 @@ export default defineConfig(({command,mode})=>{
     envDir:false,
     publicDir:false,
     define:{
-      __SCENE_PARTS__:JSON.stringify(parts),__PEOPLE__:JSON.stringify(people),__CAPTURE__:capture,__EDGE__:!capture,
+      __SCENE_PARTS__:JSON.stringify(parts),__PEOPLE__:JSON.stringify(people),__CAPTURE__:capture,__QA__:target==='test',__EDGE__:!capture,
       // Where the game lives and what it is called, for the race's share card.
       __SITE__:JSON.stringify({origin:site.origin,title:site.title}),
       // Origin allowed to report play counts, e.g. https://example.com. Empty disables it.

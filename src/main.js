@@ -1,5 +1,7 @@
+import {kindOf} from './game/input/pad-art.js'
 import {Texture} from 'three'
 import {load,person} from './load.js'
+import {person as someone} from './player/people/index.js'
 import {makeStage,makeRenderer} from './render/index.js'
 import {openContext,stillborn} from './render/open.js'
 import {release} from './render/release.js'
@@ -191,7 +193,7 @@ screen.querySelector('button').onclick=()=>location.reload()
 const arrivals=new Map()
 function join(who){
   if(!who.look)return Promise.resolve(null)
-  if(!arrivals.has(who.id))arrivals.set(who.id,Promise.all([person(who.id),who.look()])
+  if(!arrivals.has(who.id))arrivals.set(who.id,Promise.all([person(who.model??who.id),who.look()])
     .then(([asset,look])=>({id:who.id,asset,look})).catch(()=>{
       arrivals.delete(who.id)
       return null
@@ -247,8 +249,25 @@ function realtime(ctx,game,wardrobe){
   // G dances on whoever plays, and Left and Right switch the dance (dances.js).
   // Its name shows a moment in the note at the foot of the screen.
   const dancing=dancer({actor:()=>game.actor,say:text=>ui.say(text,1800)})
+  // In Manhattan the page opens in free roam, with missions (missions/), and
+  // the city's course is raced from the Map page. The browser tests' build
+  // keeps the course first unless ?roam asks.
+  const padKind=()=>kindOf([...navigator.getGamepads?.()??[]].find(g=>g?.connected)?.id)
+  const missions=island&&!proof&&!linkedMap()&&(!__QA__||params.has('roam'))
+  let racing=false,story=null
+  // This version is for one player: nothing of multiplayer is offered or asked for.
+  const solo=!__QA__||params.has('roam')
+  if(solo&&online.on)online.set(false)
+  const roamFirst=()=>{if(missions&&!racing&&!courses?.current)race.roam()}
+  roamFirst()
   const actions={
     sound,
+    // The wings open and fold in the air; a strike lunges at a villain near.
+    wings(){if(!state.paused&&!trip&&!courses?.holds)game.wing.toggle(game.lens.yaw)},
+    strike(){if(!state.paused&&!trip)story?.strike()},
+    missionNext(){story?.act('skip')},
+    missionGo(){story?.act('go')},
+    grounded:()=>['ground','land'].includes(game.motor.action.mode),
     toggleNight(){state.night=!state.night;sync()},
     togglePause(){
       // The course maker and a course's own cards hold the game until done.
@@ -263,7 +282,7 @@ function realtime(ctx,game,wardrobe){
       // course until a restart.
       else{
         tabbed=false
-        if(race.finished)race.roam()
+        if(race.finished){race.roam();racing=false}
         // The same for a published course's run, which ends the course.
         courses?.roam()
       }
@@ -327,7 +346,7 @@ function realtime(ctx,game,wardrobe){
     },
     // T, a tap on the race's arrow or a click of the right stick turns the
     // view to the sphere the race leads to.
-    face(){if(!state.paused)game.lens.face()},
+    face(){if(!state.paused&&!(race.roaming&&story?.face()))game.lens.face()},
     // G: a dance, never in the menu or the course maker. The arrows switch
     // it only while one plays (controls.js).
     dance(){if(!state.paused&&!courses?.holds)dancing.toggle()},
@@ -343,7 +362,7 @@ function realtime(ctx,game,wardrobe){
       if(courses?.holds)return
       if(courses?.racing)courseAttempts?.restart()
       if(courses?.retry())return resume()
-      heard();attempts?.restart();stats?.reset();game.summit();resume()
+      heard();attempts?.restart();stats?.reset();game.summit();roamFirst();resume()
     },
     // Make a course, from the pause menu (game/courses).
     maker(){making().then(c=>{if(!c)return;resume();c.make()})},
@@ -356,9 +375,11 @@ function realtime(ctx,game,wardrobe){
     // be, in its own city.
     mainCourse(){
       const away=!!courses?.current
+      racing=true
+      story?.leave()
       courses?.home()
       if(away||race.roaming||race.finished||race.state==='idle')this.reset()
-      if(away)race.retitle()
+      if(away||missions)race.retitle()
     },
     pickCourse(entry){
       if(entry.city&&entry.city!==mapName){location.hash='c='+entry.code+'&p='+entry.id;return}
@@ -387,12 +408,13 @@ function realtime(ctx,game,wardrobe){
     get worn(){return wardrobe.worn},
     choose(id){
       const answer=wardrobe.choose(id)
+      if(!answer.locked)design?.off()
       game.actor.wear(answer.set)
       refresh=true
       return answer
     },
     // Only the people whose models were packed with this build.
-    people:wardrobe.people.filter(p=>!p.look||__PEOPLE__[p.id]),
+    people:wardrobe.people.filter(p=>!p.look||__PEOPLE__[p.model??p.id]),
     get person(){return wardrobe.person},
     // Rook changes at once; anyone else once their model has arrived.
     async cast(id){
@@ -404,6 +426,7 @@ function realtime(ctx,game,wardrobe){
       // Their own outfit, unless the player has picked one.
       next.wear(wardrobe.worn)
       release(ctx,next.root)
+      design?.apply()
       refresh=true
       return who
     },
@@ -415,6 +438,26 @@ function realtime(ctx,game,wardrobe){
     }
   }})
   ui.menu.offer(character)
+  import('./lineup.js').then(m=>document.querySelector('.ink-controls .actions').style.setProperty('--poster',`url("${m.at(m.lineup()[0])}")`))
+  if(missions)import('./missions/index.js').then(m=>{
+    story=m.missionPlay({ctx,game,city,go:(x,z)=>{const to=aim(x,z,city());if(to)travel(...to)},
+      blocked:()=>state.paused||!!trip||!!courses?.holds,device:()=>ui.device,buttons:()=>({left:padKind()==='playstation'?'□':'X'}),
+      bell(index,last){sound.effect((bell,out)=>chime(bell,out,index,last))},
+      async cast(id){
+        const who=someone(id)
+        const [asset,look]=await Promise.all([person(who.model??who.id),who.look()])
+        return {asset,look}
+      }})
+    if(__QA__)globalThis.missions=story
+    refresh=true
+  }).catch(error=>console.warn('Missions',error))
+  // The skin designer, under the rope colors: loaded once play has begun.
+  let design=null
+  if(!proof)import('./designer/index.js').then(m=>{
+    design=m.designer({actor:()=>game.actor,worn:()=>wardrobe.worn,
+      changed(){refresh=true},fresh(root){release(ctx,root)}})
+    character.node.append(design.node)
+  }).catch(error=>console.warn('Skin designer',error))
   follow(()=>people?.rename())
   const panel=racePanel({host:ui.menu.raceCard,board,view:ui.menu.view,device:()=>ui.device,
     outfits:()=>ui.menu.openPanel('race')})
@@ -426,7 +469,7 @@ function realtime(ctx,game,wardrobe){
     else ui.menu.view('menu')
   }
   const chart=atlas({host:ui.menu.atlasCard,view:ui.menu.view,race,routes:()=>game.routes,camera:ctx.camera,
-    motor:game.motor,low,device:()=>ui.device,trip:{free:roams,ends:running,aim:(x,z)=>aim(x,z,city()),go:travel}})
+    motor:game.motor,low,device:()=>ui.device,trip:{free:roams,ends:running,aim:(x,z)=>aim(x,z,city()),go:travel},missions:()=>story?.places??[]})
 
   // Going somewhere from the big map (routes/travel.js), at any time in
   // play: never in the course maker, on the way to a course's start or on
@@ -458,6 +501,7 @@ function realtime(ctx,game,wardrobe){
     }
     // Facing the way the view looks now, with the view behind.
     const e=ctx.camera.matrixWorld.elements,fx=-e[8],fz=-e[10]
+    racing=false
     trip={x,z,y:120,yaw:fx||fz?Math.atan2(-fx,-fz):0,t:0,calm:0,note:null}
     resume()
     if(ctx.island)trip.note=ui.say('On the way…',(TRIP+1)*1000)
@@ -503,9 +547,10 @@ function realtime(ctx,game,wardrobe){
   }
   const crowdPanel=multiplayerPanel({online,toggle:()=>actions.toggleMultiplayer(),people:()=>people,
     live:()=>playing.count,city:mapName,cities})
-  ui.menu.offer(crowdPanel,'crowd')
+  if(!solo)ui.menu.offer(crowdPanel,'crowd')
   const playing=livePill({open:()=>page('crowd')})
-  ui.menu.dock(playing.node)
+  if(solo)playing.node.remove()
+  else ui.menu.dock(playing.node)
   // The course raced now, which opens Map: the big map, the Course
   // Builder and every course, each city's own course (the way to the other
   // city; this one is the player's last), then the community's
@@ -631,7 +676,7 @@ function realtime(ctx,game,wardrobe){
     // The row and the radio show in play (paused, the menu has them), and
     // are asked here, before a paused frame returns, for a pause draws no
     // frames.
-    playing.show(!ui.hide)
+    if(!solo)playing.show(!ui.hide)
     course.show(!ui.hide)
     radio?.show(!ui.hide)
     course.name(courses?.title)
@@ -686,6 +731,7 @@ function realtime(ctx,game,wardrobe){
       const look=ui.look(beat)
       look.span=due-n
       game.step(input,look)
+      if(race.roaming)story?.step(beat)
       // A dance ended by a step, a jump or a swing takes its note with it.
       dancing.watch()
       ui.feel?.(game.motor.action)
@@ -721,6 +767,7 @@ function realtime(ctx,game,wardrobe){
     refresh=false
     ui.sync({sound:sound.on,music:sound.music,boundary:game.motor.action.boundary})
     const drawing=perf.now()
+    story?.draw(ctx.camera,ui.hide||!race.roaming||!!courses?.current)
     game.render(n*beat,ui.hide)
     frame.render=perf.now()-drawing
     if(n){
@@ -739,7 +786,7 @@ function realtime(ctx,game,wardrobe){
   const asked=params.get('crowd')
   let session=null
   function together(wait){
-    if(asked==='off'||lost||session)return
+    if(solo||asked==='off'||lost||session)return
     const mine=session={on:true,people:null}
     const wanted=()=>mine.on&&!lost
     setTimeout(()=>{
@@ -780,7 +827,7 @@ function realtime(ctx,game,wardrobe){
     if(ui.menu.viewing!=='panel')page('crowd')
   }
   if(online.on&&!shy&&!gfx.returned)together(3000)
-  else if(invite&&!online.on)setTimeout(playSolo,3000)
+  else if(!solo&&invite&&!online.on)setTimeout(playSolo,3000)
   // Jelly Games' card, once on a device and never in play (jelly/index.js).
   // It greets no one who came by a link to a course or a room, or whose
   // page came back from losing its graphics: they are on their way already.

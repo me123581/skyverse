@@ -54,7 +54,9 @@ export function graphics(params,proof,{city=''}={}){
   const now=Date.now()
   const coarse=matchMedia('(pointer:coarse)').matches
   // ?quality=auto|high|low overrides the saved pause-menu choice for one visit.
-  let mode=[params.get('quality'),proof?null:stored(local,modeKey)].find(m=>modes.includes(m))??'auto'
+  let mode=[params.get('quality'),proof?null:stored(local,modeKey)].find(m=>modes.includes(m))??
+    // A computer starts at the best picture; a phone or tablet finds its own.
+    (coarse||proof||typeof __QA__==='undefined'||__QA__ ? 'auto' : 'high')
   // What this tab's earlier pages lost, to count and to say: it changes
   // nothing this page draws.
   const noted=proof?null:stored(session,lostKey),before=losses(noted,now)

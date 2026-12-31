@@ -21,16 +21,17 @@ test('the card reads: Resume, the six tiles, the settings, then the stub with Ge
   assert(at('<header>') < at('class="actions"'))
   assert(at('class="actions"') < at('class="settings"'))
   assert(at('class="settings"') < at('class="news"'))
-  assert(at('class="news"') < at('class="credit"'))
   // The page, then the stub after it, the card's last part.
   assert(at('class="page"') < at('<header>'))
   assert(at('class="settings"') < at('<footer class="stub">'))
   assert(at('<footer class="stub">') < at('class="news"'))
-  assert(html.trimEnd().endsWith('</small></footer>'))
+  // This version's menu carries no links.
+  assert(!html.includes('<a '))
+  assert(html.trimEnd().endsWith('</footer>'))
   // The tiles' names, in order: Account (once Character), Multiplayer, the
   // Leaderboard, Map (once the course list), Controls and Restart.
   const tiles = between(html,'class="actions"','class="actions make"')
-  assert.deepEqual([...tiles.matchAll(/<span>([^<]+)<\/span>/g)].map(m=>m[1]),['Account','Multiplayer','Leaderboard','Map','Controls','Restart'])
+  assert.deepEqual([...tiles.matchAll(/<span>([^<]+)<\/span>/g)].map(m=>m[1]),['Skins','Multiplayer','Leaderboard','Map','Controls','Restart'])
   // Restart and the Leaderboard have their keys.
   assert.match(tiles,/data-do="reset"[^>]*aria-keyshortcuts="R"[\s\S]*<span>Restart<\/span><kbd>R<\/kbd>/)
   assert.match(tiles,/data-do="board"[^>]*aria-keyshortcuts="Tab"[\s\S]*<span>Leaderboard<\/span><kbd>Tab<\/kbd>/)
@@ -157,28 +158,7 @@ test('the main page lists no controls: the Controls page has them',()=>{
   assert.match(html,/data-panel="controls"/)
 })
 
-test('the stub ends the card: Get Updates, then five links, each a mark and a short name',()=>{
-  const line = html.slice(html.indexOf('class="credit"'))
-  const links = [...line.matchAll(/<a ([^>]*)>(.*?)<\/a>/g)].map(([,attrs,inner])=>
-    [attrs.match(/href="([^"]+)"/)[1],inner.replace(/<[^>]+>/g,''),attrs,inner])
-  // Read in order: Contribute and Discord, then RenderBoy, Jelly Games and the author.
-  assert.deepEqual(links.map(([href,text])=>[href,text]),
-    [['https://github.com/earthtojake/swingverse','Contribute'],['https://discord.gg/WaTgK5aXce','Discord'],
-      ['https://renderboy.dev/?ref=swingverse','RenderBoy'],['https://jellygames.tv/','Jelly Games'],
-      ['https://x.com/earthtojake','earthtojake']])
-  // RenderBoy and the author read out in full.
-  assert.deepEqual(links.map(([,,attrs])=>attrs.match(/aria-label="([^"]+)"/)?.[1]),
-    [undefined,undefined,'Made with RenderBoy',undefined,'Made by @earthtojake'])
-  // Each opens apart from the game, without a hold on it, and a gamepad
-  // reaches each. The words name it; its mark is hidden from a screen reader.
-  for (const [,,attrs,inner] of links) {
-    assert.match(attrs,/target="_blank" rel="noopener"/)
-    assert.match(attrs,/\bdata-pad\b/)
-    assert.match(inner,/^<svg class="[^"]+" aria-hidden="true"|^<svg aria-hidden="true"/)
-    assert.match(inner,/<span>.+<\/span>$/)
-  }
-  // Only the corner's Discord link is the .discord one.
-  assert(!line.includes('class="discord"'))
+test('the stub, where a build has it, keeps its look',()=>{
   // The stub's own look (stub.css): a dark ink band, the label in the
   // heading face in the sun's colour, a field 16px or more so a phone does
   // not zoom, Join and the links a thumb's height, the links two to a row,

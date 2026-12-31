@@ -51,9 +51,10 @@ const looks = {
 // `aim(x, z)`, the spot a pick comes to, or null; `go(x, z)`, the move
 // itself, once confirmed. `routes()`, the course
 // raced now, when it is not the city's own.
-export function atlas({ host, view, race, routes=()=>race, camera, motor, low=false, device=()=>'keyboard', trip=null }) {
+export function atlas({ host, view, race, routes=()=>race, camera, motor, low=false, device=()=>'keyboard', trip=null, missions=()=>[] }) {
   let made = null, sheet, canvas, c, how, from = null, bar, roam = false, pin = null, tap = null
   let plan = null, preparing = null, v = null, limits = [1e-3,CLOSEST], box = null
+  let tilt = true
   let frame = 0, size = [0,0,1], drawn = 0, list = [], ways = []
   const shown = new Map(), sides = new Map(), widths = new Map(), held = new Map()
   const calm = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : {matches:false}
@@ -68,6 +69,7 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
       <div class="sheet" tabindex="0" role="application" aria-roledescription="map" aria-labelledby="atlas-title">
         <canvas aria-hidden="true"></canvas>
         <div class="zoom">
+          <button type="button" data-zoom="tilt" aria-label="3D view" aria-pressed="true">3D</button>
           <button type="button" data-zoom="in" aria-label="Zoom in" aria-keyshortcuts="+">${marks.plus}</button>
           <button type="button" data-zoom="out" aria-label="Zoom out" aria-keyshortcuts="-">${marks.minus}</button>
           <button type="button" data-zoom="me" aria-label="Back to you" aria-keyshortcuts="0">${marks.me}</button>
@@ -86,6 +88,7 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
     c = canvas.getContext('2d')
     listen()
     if (typeof ResizeObserver === 'function') new ResizeObserver(ask).observe(sheet)
+    host.classList.add('tilt')
     made = true
   }
 
@@ -205,6 +208,8 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
 
   // A pointer to the map's own pixels, as a ground point under it.
   const local = e => {
+    // The browser undoes the tilt itself for a point on the canvas.
+    if (tilt && e.target === canvas) return [e.offsetX,e.offsetY]
     const r = canvas.getBoundingClientRect()
     return [e.clientX-r.left,e.clientY-r.top]
   }
@@ -270,7 +275,8 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
       const button = e.target.closest('[data-zoom]')
       if (!button || !v) return
       const go = button.dataset.zoom
-      if (go === 'me') home(false)
+      if (go === 'tilt') { tilt = !tilt; host.classList.toggle('tilt',tilt); button.setAttribute('aria-pressed',String(tilt)) }
+      else if (go === 'me') home(false)
       else v = keep(zoom(v,go === 'in' ? 1.6 : 1/1.6,size[0]/2,size[1]/2,limits),box,limits)
       ask()
     })
@@ -296,7 +302,9 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
   // not be moved.
   function pick(x,y) {
     if (!roam || !v || !trip) return
-    const at = trip.aim(...unproject(v,x,y))
+    // A mission's mark takes a press near it.
+    const near = missions().find(m=>{ const [mx,my] = project(v,m.x,m.z); return Math.hypot(mx-x,my-14-y) < 24 })
+    const at = near ? trip.aim(near.x+90,near.z) : trip.aim(...unproject(v,x,y))
     pin = at
     bar.hidden = !at
     if (at) bar.querySelector('[data-go="yes"]').focus({preventScroll:true})
@@ -385,8 +393,9 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
     }
     c.setTransform(k,0,0,k,0,0)
     // The race under the names, so every name reads whole.
-    course()
+    if (!missions().length) course()
     const fading = names(dt)
+    quests()
     marker()
     you()
     furniture()
@@ -429,12 +438,37 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
   // made once into one path for each band.
   function buildings() {
     const g = plan.grid
+    if (tilt) return towers(g)
     for (let k = 0; k < roofs.length; k++) {
       c.fillStyle = roofs[k]
       for (const cell of sight) {
         const paths = g.paths[cell] ??= outlinesOf(g,cell)
         if (paths[k]) c.fill(paths[k])
       }
+    }
+  }
+  // Tilted, each building stands up: its side walls, then its roof, drawn
+  // from the far edge of the map to the near one.
+  const walls = ['#37324f','#4d4468','#6d5079','#93607a','#a07c4e']
+  function towers(g) {
+    const b = plan.blocks, m = matrix(v), k = size[2], seen = []
+    for (const cell of sight) for (let n = g.start[cell]; n < g.start[cell+1]; n++) {
+      const i = g.order[n]*6
+      seen.push([m[1]*b[i]+m[3]*b[i+1],i])
+    }
+    seen.sort((p,q)=>p[0]-q[0])
+    c.setTransform(k,0,0,k,0,0)
+    for (const [,i] of seen) {
+      const s = Math.sin(b[i+4]), o = Math.cos(b[i+4]), w = b[i+2], d = b[i+3], up = Math.min(150,b[i+5]*v.s*.85), at = band(b[i+5])
+      const q = [[-w,-d],[w,-d],[w,d],[-w,d]].map(([x,z])=>{ const X = b[i]+x*o+z*s, Z = b[i+1]-x*s+z*o; return [m[0]*X+m[2]*Z+m[4],m[1]*X+m[3]*Z+m[5]] })
+      if (q.every(p=>p[0] < 0 || p[0] > size[0] || p[1] < 0) || q.every(p=>p[1]-up > size[1])) continue
+      c.fillStyle = walls[at]
+      for (let e = 0; e < 4; e++) {
+        const a = q[e], z = q[(e+1)%4]
+        c.beginPath(); c.moveTo(...a); c.lineTo(...z); c.lineTo(z[0],z[1]-up); c.lineTo(a[0],a[1]-up); c.closePath(); c.fill()
+      }
+      c.fillStyle = roofs[at]
+      c.beginPath(); q.forEach((p,e)=>e ? c.lineTo(p[0],p[1]-up) : c.moveTo(p[0],p[1]-up)); c.closePath(); c.fill()
     }
   }
   function outlinesOf(g,cell) {
@@ -579,6 +613,22 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
       }
     })
     c.globalAlpha = 1
+  }
+
+  // The missions: a numbered flag of the villain's colour, a tick when done.
+  function quests() {
+    for (const m of missions()) {
+      const [x,y] = project(v,m.x,m.z), r = m.here ? 15 : 12
+      c.globalAlpha = 1
+      c.beginPath(); c.ellipse(x,y,r*.8,r*.35,0,0,2*Math.PI); c.fillStyle = 'rgba(20,15,40,.5)'; c.fill()
+      c.beginPath(); c.moveTo(x,y); c.lineTo(x-r,y-r*1.5); c.lineTo(x,y-r*2.6); c.lineTo(x+r,y-r*1.5); c.closePath()
+      c.fillStyle = m.done ? '#6fbf8b' : m.glow; c.fill()
+      c.lineJoin = 'round'; c.lineWidth = m.here ? 4 : 2.4; c.strokeStyle = m.here ? paper : ink; c.stroke()
+      if ('letterSpacing' in c) c.letterSpacing = '0px'
+      c.font = "italic 800 17px 'Barlow Condensed',sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'
+      c.fillStyle = ink; c.fillText(m.done ? '✓' : String(m.n),x,y-r*1.45)
+      if (v.s > .05 || m.here) { c.lineWidth = 4; c.strokeStyle = ink; c.strokeText(m.name,x,y-r*2.6-11); c.fillStyle = sun; c.fillText(m.name,x,y-r*2.6-11) }
+    }
   }
 
   // The spot picked to go to: a pin of sunlight standing on it.

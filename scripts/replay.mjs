@@ -7,10 +7,10 @@ import { parseArgs } from 'node:util'
 const {values,positionals}=parseArgs({
   allowPositionals:true,options:{
     low:{type:'boolean'},help:{type:'boolean'},footing:{type:'boolean'},size:{type:'string',default:'1200x675'},
-    select:{type:'string'},source:{type:'string',default:'out/capture'}
+    select:{type:'string'},person:{type:'string'},source:{type:'string',default:'out/capture'}
   }})
 if(values.help||positionals.length!==(values.footing?0:2)){
-  console.log(`Usage: node scripts/replay.mjs LABEL FRAMES [--size 1200x675] [--low] [--select 0,2]
+  console.log(`Usage: node scripts/replay.mjs LABEL FRAMES [--size 1200x675] [--low] [--select 0,2] [--person vesper]
        node scripts/replay.mjs --footing [--size 800x450] [--low]
 Use --footing to check camera-relative movement and climbs on the actual city geometry.
 Run after npm run capture. Saves WebGL images and JSONL metrics under out/replay/LABEL.
@@ -54,6 +54,7 @@ try{
       '.woff':'font/woff','.woff2':'font/woff2','.mp3':'audio/mpeg'}
     return route.fulfill({path,contentType:type[extname(path)]||'application/octet-stream'})
   })
+  if(values.person)await page.addInitScript(id=>localStorage.setItem('swing-character',JSON.stringify({person:id})),values.person)
   await page.goto('http://localhost/?proof'+(values.low?'&low':''))
   await page.waitForFunction(()=>window.study||document.querySelector('#dawn.error'),{},{timeout:150000})
   if(errors.length)throw Error(errors.join('\n'))

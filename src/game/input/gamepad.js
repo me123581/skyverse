@@ -1,10 +1,13 @@
 // Bits follow the browser's standard gamepad button order.
-const A=1, B=2, Y=1<<3, LB=1<<4, RB=1<<5, LT=1<<6, RT=1<<7, VIEW=1<<8, MENU=1<<9, RS=1<<11
+const A=1, B=2, Y=1<<3, LB=1<<4, RB=1<<5, LT=1<<6, RT=1<<7, X=1<<2, VIEW=1<<8, LS=1<<10, RS=1<<11
+// The menu: the button with three lines (Options on a PlayStation pad), and
+// there the PS button and the touchpad's click too, where the browser tells.
+const MENU=1<<9|1<<16|1<<17
 const UP=1<<12, DOWN=1<<13, LEFT=1<<14, RIGHT=1<<15
 
 // There is no polling until the browser reports a recognised standard pad.
 // Keep the menu responsive even when the simulation is paused.
-export function gamepad(on, state, held, ui, invoke) {
+export function gamepad(on, state, held, ui, invoke, grounded = ()=>false) {
   let index, frame, previous = 0, blocked = 0
   let lastMode = '', lastMove = null
   const pad = {x:0,y:0,run:false,dx:0,dy:0,zoom:0,reset,dispose:disconnect,rumble,feel,haptic}
@@ -81,7 +84,7 @@ export function gamepad(on, state, held, ui, invoke) {
     frame = requestAnimationFrame(poll)
     if (!document.hasFocus()) return
     let bits = 0
-    for (let i=0;i<16;i++) {
+    for (let i=0;i<18;i++) {
       const b = g.buttons[i]
       if (b?.pressed || b?.value > .3) bits |= 1 << i
     }
@@ -95,8 +98,6 @@ export function gamepad(on, state, held, ui, invoke) {
     if (down & MENU) return invoke('togglePause')
     // View restarts on the summit from anywhere, a race's results card included.
     if (down & VIEW) return invoke('reset')
-    // Y opens the big map, from play or the pause menu, and closes it.
-    if (down & Y) return invoke('map')
     if (state.paused) {
       if (down & B) invoke('togglePause')
       else if (down & A) ui.navigate(0)
@@ -106,17 +107,26 @@ export function gamepad(on, state, held, ui, invoke) {
       else if (down & RIGHT) ui.navigate(1)
       return
     }
-    // A click of the right stick faces the race's sphere.
-    if (down & RS) invoke('face')
+    // The right stick's click looks to where the mission or race leads. The
+    // D-pad: up the big map, right to the mission's streets, left the next one.
+    if (down & (RS|DOWN)) invoke('face')
+    if (down & UP) return invoke('map')
+    if (down & RIGHT) return invoke('missionGo')
+    if (down & LEFT) return invoke('missionNext')
+    if (down & Y) invoke('wings')
+    if (down & X) invoke('strike')
     pad.x = x*move
     pad.y = -y*move
     pad.dx = -u*aim*2.8
     pad.dy = v*aim*1.6
     pad.zoom = (!!(bits & LB) - !!(bits & RB))*4
-    pad.run = !!(bits & LT)
-    held.grip.set('pad',bits & RT)
-    held.jump.set('pad',bits & A)
-    held.dive.set('pad',bits & B)
+    // The right trigger runs on the ground and swings in the air; with the
+    // left one held as well it is a zip, straight ahead or to a perch.
+    const zip = (bits & LT) && (bits & RT) && !grounded()
+    pad.run = !!(bits & (LT|RT))
+    held.grip.set('pad',!!(bits & RT) && !zip && !grounded())
+    held.jump.set('pad',!!(bits & A) || !!zip)
+    held.dive.set('pad',!!(bits & (B|LS)))
   }
 
   on(window,'gamepadconnected',e=>{

@@ -251,7 +251,7 @@ function paletteRow(a,row,buffer,t){
   buffer[base+234]=.017*r
   buffer[base+235]=a.coverage??1
   const feet=pose(a,t,buffer,base)
-  const voice=a.voice??0,seed=a.seed,sin=Math.sin
+  const voice=a.held>0?1:a.voice??0,seed=a.seed,sin=Math.sin
   const phrase=t*(12.712+seed%3)+seed*3.47
   const rest=sin(seed*1.41+t*1.739)
   buffer[base+236]=voice*Math.max(0,.419+.338*sin(phrase)+.239*sin(phrase*1.551))

@@ -487,10 +487,16 @@ export function routes(ctx,players,outside) {
     g.frame=frame
     nearby.length=0
     for(const a of g.people){
-      if(a.route)place(a,t)
+      // Someone spoken to stands and faces the player, then walks on from there.
+      if(a.held>0){
+        a.held-=dt
+        if(a.route)a.slip=(a.slip??0)+dt
+      }
+      if(a.route)place(a,t-(a.slip??0))
       else if(a.anchor){a.x=a.anchor.x;a.z=a.anchor.z}
       mingle(a,player,dt,reset||a.lastFrame!==frame-1,nearby)
       a.lastFrame=frame
+      if(a.held>0&&a.route&&player)a.yaw=Math.atan2(player.x-a.x,player.z-a.z)
     }
     if(nearby.length>1)giveRoom(nearby,player)
     for(const a of g.people){

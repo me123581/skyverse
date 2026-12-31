@@ -7,6 +7,7 @@ import {access,readFile} from 'node:fs/promises'
 import {extname} from 'node:path'
 import {parseArgs} from 'node:util'
 import worker from '../worker/index.js'
+import {shared} from './shared.mjs'
 
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css',
   '.woff2':'font/woff2','.woff':'font/woff','.mp3':'audio/mpeg','.ico':'image/x-icon','.png':'image/png',
@@ -32,8 +33,11 @@ export async function serve(build,port,host='127.0.0.1',bindings={},route=null){
     }
   }
 
+  const characters=shared(new URL('../shared-characters/',import.meta.url))
   const server=createServer(async(req,res)=>{
     try{
+      const own=await characters(req)
+      if(own){res.writeHead(own.status,own.headers);return res.end(own.body)}
       const host=req.headers.host
       const protocol=/^(localhost|127\.0\.0\.1)(:|$)/.test(host)?'http':'https'
       const headers={}

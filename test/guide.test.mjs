@@ -13,7 +13,7 @@ test('the keyboard page lists each key the game binds, and only those',()=>{
   const controls = read('src/game/controls.js')
   // The game's own bindings, as controls.js has them.
   for (const [code, said] of [['KeyP','P'],['Escape','Esc'],['KeyR','R'],['KeyV','V'],['KeyF','F'],['KeyT','T'],['KeyH','H'],
-    ['KeyM','M'],['KeyU','U'],['KeyG','G'],['KeyE','E'],['Space','Space'],['KeyQ','Q'],['ControlLeft','Ctrl'],['KeyC','C']]) {
+    ['KeyM','M'],['KeyU','U'],['KeyG','G'],['KeyE','E'],['Space','Space'],['KeyQ','Q'],['ControlLeft','Ctrl'],['KeyC','C'],['KeyX','X'],['KeyZ','Z'],['KeyB','B'],['KeyJ','J']]) {
     assert.match(controls,new RegExp(code+"[:'\\s,]"),code)
     assert(keysOf('keyboard').includes(said),said)
   }
@@ -25,25 +25,25 @@ test('the keyboard page lists each key the game binds, and only those',()=>{
   assert.deepEqual(row('keyboard','Leaderboard'),['Tab'])
   assert.deepEqual(row('keyboard','Pause'),['Esc','P'])
   // Nothing bound that the game does not have.
-  for (const key of keysOf('keyboard')) assert(!/^(B|K|L|O|I|Z|X|J)$/.test(key),key)
+  for (const key of keysOf('keyboard')) assert(!/^(K|L|O|I)$/.test(key),key)
 })
 
 test('the gamepad page follows the standard pad as gamepad.js reads it',()=>{
   const pad = read('src/game/input/gamepad.js')
-  assert.match(pad,/held\.grip\.set\('pad',bits & RT\)/)
-  assert.match(pad,/held\.jump\.set\('pad',bits & A\)/)
-  assert.match(pad,/held\.dive\.set\('pad',bits & B\)/)
-  assert.match(pad,/pad\.run = !!\(bits & LT\)/)
-  assert.match(pad,/if \(down & Y\) return invoke\('map'\)/)
+  assert.match(pad,/held\.grip\.set\('pad',!!\(bits & RT\) && !zip && !grounded\(\)\)/)
+  assert.match(pad,/held\.jump\.set\('pad',!!\(bits & A\) \|\| !!zip\)/)
+  assert.match(pad,/held\.dive\.set\('pad',!!\(bits & \(B\|LS\)\)\)/)
+  assert.match(pad,/pad\.run = !!\(bits & \(LT\|RT\)\)/)
+  assert.match(pad,/if \(down & UP\) return invoke\('map'\)/)
   assert.match(pad,/if \(down & VIEW\) return invoke\('reset'\)/)
   assert.match(pad,/if \(down & MENU\) return invoke\('togglePause'\)/)
-  assert.deepEqual(row('gamepad','Swing (hold)'),['RT'])
-  assert.deepEqual(row('gamepad','Jump'),['A'])
-  assert.deepEqual(row('gamepad','Dive'),['B'])
-  assert.deepEqual(row('gamepad','Sprint'),['LT'])
-  assert.deepEqual(row('gamepad','Big map'),['Y'])
-  assert.deepEqual(row('gamepad','Restart'),['View'])
-  assert.deepEqual(row('gamepad','Pause'),['Menu'])
+  assert.deepEqual(row('gamepad','Swing (hold, in the air)'),['RT','R2'])
+  assert.deepEqual(row('gamepad','Jump, and zip in the air'),['A','Cross'])
+  assert.deepEqual(row('gamepad','Dive').slice(0,2),['B','Circle'])
+  assert.deepEqual(row('gamepad','Wings'),['Y','Triangle'])
+  assert.deepEqual(row('gamepad','Big map'),['D-pad up'])
+  assert.deepEqual(row('gamepad','Restart'),['View','Create'])
+  assert.deepEqual(row('gamepad','Menu, map and skins'),['Menu','Touchpad','PS'])
   assert.deepEqual(row('gamepad','Zoom'),['LB','RB'])
 })
 

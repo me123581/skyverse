@@ -320,7 +320,7 @@ test('a link is raced only where its city can hold it',()=>{
   assert.equal(admit({start:{x:0,y:-21,z:0},orbs:[{x:100,y:0,z:0}]},within,rules),'height','under the street')
   assert.equal(admit({start:{x:0,y:600,z:0},orbs:[{x:100,y:0,z:0}]},within,rules),'height')
   // The island's edges, as it sets them.
-  const island=edgesOf({crossing:true,edges:[['x',-6378,1],['x',15662,-1],['z',-3364,1],['z',3350,-1]]})
+  const island=edgesOf({crossing:true,edges:[['x',-6378,1],['x',15662,-1],['z',-4664,1],['z',4150,-1]]})
   assert(island(15000,0,INSET) && !island(16000,0,INSET))
 })
 

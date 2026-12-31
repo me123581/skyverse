@@ -1,0 +1,252 @@
+// The skin designer, a section of the Account panel: colours, a drawing for
+// the back of the jacket, things to wear, and a rigged model of the player's
+// own. Everything stays in this browser; others in the city see the person
+// and outfit chosen above it.
+import { dusk, slots, css } from '../player/wardrobe.js'
+import { print } from '../player/print.js'
+import { extras, applyDesign, tailorModel } from './apply.js'
+import { cast, lineup, choose, at as poster } from '../lineup.js'
+import './designer.css'
+
+const key = 'swing-design', size = 512
+const names = {jacket:'Jacket',lining:'Hood & trim',trousers:'Trousers',shoes:'Shoes'}
+const hex = css => parseInt(css.slice(1),16)
+const isColour = v => Number.isInteger(v) && v >= 0 && v <= 0xffffff
+
+export function parse(text) {
+  let v
+  try { v = JSON.parse(text) } catch { v = null }
+  if (!v || typeof v !== 'object') v = {}
+  const set = {id:'own',name:'Your design'}
+  for (const s of slots) set[s] = isColour(v.set?.[s]) ? v.set[s] : dusk[s]
+  return {on:v.on === true,set,wear:extras.map(([id])=>id).filter(id=>Array.isArray(v.wear) && v.wear.includes(id)),
+    colour:isColour(v.colour) ? v.colour : 0xf2b632,
+    art:typeof v.art === 'string' && v.art.startsWith('data:image/') ? v.art : null,model:typeof v.model === 'string' ? v.model.slice(0,80) : null}
+}
+
+// The model's file, too large for localStorage.
+function shelf(mode,act) {
+  return new Promise((resolve,reject)=>{
+    const ask = indexedDB.open(key,1)
+    ask.onupgradeneeded = () => ask.result.createObjectStore('models')
+    ask.onerror = () => reject(ask.error)
+    ask.onsuccess = () => {
+      const db = ask.result, tx = db.transaction('models',mode), r = act(tx.objectStore('models'))
+      tx.oncomplete = () => { db.close(); resolve(r.result) }
+      tx.onerror = tx.onabort = () => { db.close(); reject(tx.error) }
+    }
+  })
+}
+async function open(bytes,parts) {
+  const {GLTFLoader} = await import('three/addons/loaders/GLTFLoader.js')
+  const {MeshoptDecoder} = await import('meshoptimizer/decoder')
+  let gltf
+  try { gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes,'') }
+  catch (error) {
+    throw new Error(/draco/i.test(error?.message) ? 'This file is packed with Draco. Export it again without compression.' : 'This file could not be read. It must be a .glb model.')
+  }
+  return tailorModel(gltf.scene,parts)
+}
+
+// `actor()` is the figure in play; `worn()` the outfit it goes back to;
+// `changed()` asks for a new frame, `fresh(root)` lets go of what was sent.
+export function designer({actor,worn,changed = ()=>{},fresh = ()=>{}}) {
+  let text = null
+  try { text = localStorage.getItem(key) } catch { /* This page only. */ }
+  const design = parse(text)
+  const saved = design.art
+  let model = null, drawn = false
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = size
+  const g = canvas.getContext('2d',{willReadFrequently:true})
+  g.lineCap = g.lineJoin = 'round'
+
+  const node = document.createElement('section')
+  node.className = 'designer'
+  node.setAttribute('aria-labelledby','design-head')
+  node.innerHTML = '<h3 id="design-head">Skin designer</h3>'+
+    '<label class="switch"><input type="checkbox" data-d="on"> Wear my design</label><div class="bench">'+
+    '<div class="dyes">'+slots.map(s=>`<label><input type="color" data-slot="${s}"><span>${names[s]}</span></label>`).join('')+'</div>'+
+    '<p>Draw on the back of your jacket:</p><div class="easel"></div>'+
+    '<div class="tools"><label><input type="color" data-d="ink" value="#ffd23f"><span>Paint</span></label>'+
+    '<label class="wide"><input type="range" data-d="width" min="4" max="90" value="22"><span>Brush size</span></label></div>'+
+    '<div class="tools"><button type="button" data-do="rub" aria-pressed="false">Eraser</button><button type="button" data-do="undo">Undo</button>'+
+    '<button type="button" data-do="clear">Clear</button><button type="button" data-do="picture">Add picture</button></div>'+
+    '<p>Extra clothes:</p><div class="tools wear">'+extras.map(([id,name])=>`<button type="button" data-wear="${id}" aria-pressed="false">${name}</button>`).join('')+
+    '<label><input type="color" data-d="colour"><span>Color</span></label></div>'+
+    '<p>Your own 3D model (.glb with a skeleton):</p><div class="tools"><button type="button" data-do="model">Load model</button><button type="button" data-do="unmodel">Remove model</button></div>'+
+    '<div class="tools share" hidden><b>Keep this character to yourself, or share it with everyone who plays from this game?</b><button type="button" data-do="mine">Keep it for me</button><button type="button" data-do="share">Share with everyone</button></div>'+
+    '<div class="everyone" hidden><p>Shared characters:</p><div class="tools names"></div></div>'+
+    '<p>Main heroes on the loading screen (pick up to 3):</p><div class="stars">'+Object.keys(cast).map(id=>`<button type="button" data-star="${id}" aria-label="${cast[id][0]}${/masked/.test(id) ? ', masked' : ''}"><img src="${poster(id)}" alt="" loading="lazy"></button>`).join('')+'</div>'+
+    '<div class="design-say" role="status"></div></div><input type="file" data-file="picture" accept="image/*" hidden><input type="file" data-file="model" accept=".glb" hidden>'
+  const $ = q => node.querySelector(q)
+  canvas.setAttribute('role','img')
+  canvas.setAttribute('aria-label','Drawing for the back of your jacket')
+  $('.easel').append(canvas)
+  const tell = (words,bad = false) => { const say = $('.design-say'); say.textContent = words; say.classList.toggle('locked',bad) }
+
+  const stars = list => { for (const b of node.querySelectorAll('[data-star]')) b.setAttribute('aria-pressed',String(list.includes(b.dataset.star))) }
+  stars(lineup())
+  function show() {
+    $('[data-d="on"]').checked = design.on
+    for (const s of slots) $(`[data-slot="${s}"]`).value = css(design.set[s])
+    $('[data-d="colour"]').value = css(design.colour)
+    for (const b of node.querySelectorAll('[data-wear]')) b.setAttribute('aria-pressed',String(design.wear.includes(b.dataset.wear)))
+    $('[data-do="unmodel"]').hidden = !design.model
+    $('[data-do="model"]').textContent = design.model ? 'Change model' : 'Load model'
+  }
+  function keep() {
+    if (drawn) design.art = canvas.toDataURL('image/png')
+    try { localStorage.setItem(key,JSON.stringify(design)) }
+    catch { tell('This browser is full, so your design will be lost when you close the page.',true) }
+  }
+  function apply() {
+    const who = actor()
+    who.wear(design.on ? {...design.set} : worn())
+    applyDesign(who,{...design,art:drawn ? canvas : null},model)
+    fresh(who.root)
+    changed()
+  }
+  let timer = 0
+  const change = (turnOn = true) => { if (turnOn) design.on = true; show(); apply(); clearTimeout(timer); timer = setTimeout(keep,400) }
+
+  // The drawing board starts with the jacket's own print.
+  const past = []
+  const remember = () => { past.push(g.getImageData(0,0,size,size)); if (past.length > 12) past.shift() }
+  let rub = false, at = null
+  const spot = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX-r.left)*size/r.width,(e.clientY-r.top)*size/r.height] }
+  function stroke(to) {
+    g.globalCompositeOperation = rub ? 'destination-out' : 'source-over'
+    g.strokeStyle = $('[data-d="ink"]').value
+    g.lineWidth = Number($('[data-d="width"]').value)
+    g.beginPath(); g.moveTo(...at); g.lineTo(to[0]+.01,to[1]); g.stroke()
+    g.globalCompositeOperation = 'source-over'
+    at = to
+    drawn = true
+  }
+  canvas.addEventListener('pointerdown',e=>{ e.preventDefault(); canvas.setPointerCapture(e.pointerId); remember(); at = spot(e); stroke(at) })
+  canvas.addEventListener('pointermove',e=>{ if (at) stroke(spot(e)) })
+  for (const end of ['pointerup','pointercancel']) canvas.addEventListener(end,()=>{ if (at) { at = null; change() } })
+
+  async function picture(file) {
+    try {
+      const image = await createImageBitmap(file)
+      remember()
+      const k = Math.min(size/image.width,size/image.height), w = image.width*k, h = image.height*k
+      g.drawImage(image,(size-w)/2,(size-h)/2,w,h)
+      image.close()
+      drawn = true
+      change()
+      tell('Picture added. You can draw over it.')
+    } catch { tell('That picture could not be opened.',true) }
+  }
+  async function bring(file,borrowed = false) {
+    tell('Fitting your model…')
+    try {
+      const bytes = await file.arrayBuffer()
+      const next = await open(bytes.slice(0),actor().parts)
+      const old = model
+      model = next
+      design.model = file.name.slice(0,80)
+      change()
+      old?.geometry.dispose(); old?.texture.dispose()
+      last = borrowed ? null : file
+      $('.share').hidden = borrowed || !owner
+      let kept = true
+      try { await shelf('readwrite',s=>s.put(bytes,'own')) } catch { kept = false }
+      tell(kept ? 'Playing as '+design.model : 'Playing as '+design.model+'. It was too big to remember for next time.')
+    } catch (error) { tell(error.message,true) }
+  }
+  // Characters the owner of this game has shared, kept by its server
+  // (scripts/shared.mjs). A game hosted without that keeps to itself.
+  let owner = false, last = null
+  async function gather() {
+    try {
+      const r = await fetch('/shared/list'), v = r.ok && /json/.test(r.headers.get('content-type')) ? await r.json() : null
+      owner = v?.owner === true
+      const names = Array.isArray(v?.names) ? v.names.filter(n=>typeof n === 'string') : []
+      $('.names').replaceChildren(...names.map(n=>Object.assign(document.createElement('button'),{type:'button',textContent:n.replace(/\.glb$/i,''),onclick:e=>{ e.stopPropagation(); borrow(n) }})))
+      $('.everyone').hidden = !names.length
+    } catch { owner = false }
+  }
+  async function borrow(name) {
+    try { await bring(new File([await (await fetch('/shared/'+encodeURIComponent(name))).blob()],name),true) }
+    catch { tell('That character could not be loaded.',true) }
+  }
+  async function share() {
+    if (!last) return
+    tell('Sharing…')
+    try {
+      const r = await fetch('/shared/'+encodeURIComponent(last.name),{method:'PUT',body:last})
+      if (!r.ok) throw new Error((await r.json()).error || 'refused')
+      $('.share').hidden = true
+      await gather()
+      tell('Shared. Everyone who plays from this game can pick it now.')
+    } catch (error) { tell('It could not be shared ('+error.message+'). It is still yours here.',true) }
+  }
+  gather()
+  async function unmodel() {
+    const old = model
+    model = design.model = null
+    change(false)
+    old?.geometry.dispose(); old?.texture.dispose()
+    try { await shelf('readwrite',s=>s.delete('own')) } catch { /* Nothing was kept. */ }
+    tell('Model removed')
+  }
+
+  node.addEventListener('click',e=>{
+    const b = e.target.closest('button')
+    if (!b) return
+    e.stopPropagation()
+    if (b.dataset.star) return stars(choose(b.dataset.star))
+    if (b.dataset.wear) {
+      const id = b.dataset.wear
+      design.wear = design.wear.includes(id) ? design.wear.filter(w=>w !== id) : [...design.wear,id]
+      return change()
+    }
+    const what = b.dataset.do
+    if (what === 'rub') { rub = !rub; b.setAttribute('aria-pressed',String(rub)) }
+    else if (what === 'undo') { const was = past.pop(); if (was) { g.putImageData(was,0,0); drawn = true; change() } }
+    else if (what === 'clear') { remember(); g.clearRect(0,0,size,size); drawn = true; change() }
+    else if (what === 'unmodel') unmodel()
+    else if (what === 'share') share()
+    else if (what === 'mine') { $('.share').hidden = true; tell('Kept on this device only.') }
+    else $(`[data-file="${what}"]`).click()
+  })
+  node.addEventListener('input',e=>{
+    const {slot,d} = e.target.dataset
+    if (slot) { design.set[slot] = hex(e.target.value); change() }
+    else if (d === 'colour') { design.colour = hex(e.target.value); change() }
+    else if (d === 'on') { design.on = e.target.checked; change(false) }
+  })
+  node.addEventListener('change',e=>{
+    const file = e.target.files?.[0], what = e.target.dataset.file
+    if (!what) return
+    e.target.value = ''
+    if (file) (what === 'picture' ? picture(file) : bring(file))
+  })
+  // Keys typed here are for these controls, not for the game or the swatches.
+  node.addEventListener('keydown',e=>{ if (e.key !== 'Escape' && e.key !== 'Tab') e.stopPropagation() })
+
+  // What was made before: its drawing, then its model.
+  const ready = (async()=>{
+    if (saved) {
+      const image = new Image()
+      image.src = saved
+      try { await image.decode(); g.drawImage(image,0,0,size,size); drawn = true } catch { design.art = null }
+    }
+    if (!drawn) g.drawImage(print().image,0,0,size,size)
+    if (design.model) {
+      try {
+        const bytes = await shelf('readonly',s=>s.get('own'))
+        if (!bytes) throw new Error('gone')
+        model = await open(bytes,actor().parts)
+      } catch { design.model = null }
+    }
+    show()
+    if (design.on) apply()
+  })()
+  return {node,ready,apply:()=>{ if (design.on || actor().parts.actor.userData.design) apply() },bring,
+    // An outfit or person picked above takes the design off, or keeps it.
+    off() { if (design.on) { design.on = false; show(); apply(); keep() } }}
+}

@@ -2,7 +2,7 @@ import {
   V, PI, TAU, sin, cos, abs, max, min, mix, smooth, sat, signed, ribbon,
   CLOTH, rng, JACKET, HOOD, PRINT, RIB, METAL, INK,
 } from './atelier.js'
-import { dusk } from './wardrobe.js'
+import { dusk, NONE, COAT } from './wardrobe.js'
 
 const blue = dusk.jacket, river = 0x2a2c53, ink = 0x0c0b1a
 const red = dusk.lining, brick = 0x9f1a26, cream = 0xffe6ba, pool = 0x3cded3
@@ -127,7 +127,8 @@ function bobbin(table,side) {
 
 // Each pattern returns a position, skeleton weights, drape and pigment.
 // Edge tape and seam strokes can reuse the same surface and weights.
-export function tailor(table) {
+// `trim`, if a person has it, sews marks of their own on the body and arms.
+export function tailor(table, trim) {
   const {put,panel,joint} = table
   const lay = ({p,w,b,c,uv},kind,colour) => put(p,w,colour??c,kind,uv,b)
 
@@ -234,6 +235,12 @@ export function tailor(table) {
     for(let j=0;j<13;j++)
       braid(1,(u,v)=>welt(.97+.045*u,.04+(j+v*.61)*.071,6.9),0x777595)
   }
+  const own = (surface, sew, ...more) => {
+    table.wear(NONE)
+    sew((n,path,colour,kind) => braid(n,(u,v)=>surface(...path(u,v)),colour,kind),...more)
+    table.wear(COAT)
+  }
+  if(trim?.body) own(front,trim.body)
   // Dry brush creases rise from each pocket towards the side seam.
   // The narrow counterstroke sits just up the lit side of the larger one.
   for(const side of both) {
@@ -346,6 +353,7 @@ export function tailor(table) {
     }
     panel(40,stations.length-1,(u,v,i,j)=>lay(sleeve(TAU*u-PI,stations[j]),JACKET),{closed:true,reverse:side<0})
     const cut = trace(sleeve,stations,40,-PI)
+    if(trim?.arm) own(cut,trim.arm,side)
     // Two sail-shaped darts point back to the shoulder. Offset piping
     // continues down the outside seam and disappears in the folds.
     const dart = (mm,v,z) => {

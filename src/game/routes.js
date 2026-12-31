@@ -92,6 +92,7 @@ export function createRoutes(ctx, own = chosen) {
   // Free roam after a finish: the course is off, and only a reset brings it back.
   function roam() {
     clear()
+    run.hint = false
     run.roaming = true
   }
 

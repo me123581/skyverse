@@ -1,0 +1,191 @@
+// Put a player's own design on a figure: garment colours, the drawing on the
+// jacket's back, things to wear over it, or a rigged model of their own.
+import * as T from 'three'
+import { print } from '../player/print.js'
+import { layers, depth } from '../player/layers.js'
+import { JACKET, PRINT } from '../player/atelier.js'
+import { fit } from './fit.js'
+
+const {sin,cos,PI} = Math
+export const extras = [['cape','Cape'],['scarf','Scarf'],['pack','Backpack']]
+
+// How far back the figure reaches at each place, millimetres, bind space.
+function backOf(geometry) {
+  const p = geometry.getAttribute('position'), step = 20, rows = new Map()
+  for (let i = 0; i < p.count; i++) {
+    const k = Math.round(p.getX(i)*1000/step)+','+Math.round(p.getY(i)*1000/step), z = p.getZ(i)*1000
+    if (z < (rows.get(k) ?? 0)) rows.set(k,z)
+  }
+  return (x,y) => {
+    let z = -70
+    for (let a=-2;a<=2;a++) for (let b=-2;b<=2;b++) z = Math.min(z,rows.get((Math.round(x/step)+a)+','+(Math.round(y/step)+b)) ?? 0)
+    return z
+  }
+}
+
+function sheet() {
+  const position=[],uv=[],pigment=[],brush=[],skinIndex=[],skinWeight=[],indices=[]
+  return {position,uv,pigment,brush,skinIndex,skinWeight,indices,
+    // `at(u,v)` gives {p:[x,y,z] in mm, w:[[bone,weight]...], c:[r,g,b], sway}.
+    panel(cols,rows,at,index) {
+      const first = position.length/3
+      for (let j=0;j<=rows;j++) for (let i=0;i<=cols;i++) {
+        const {p,w,c,sway=0} = at(i/cols,j/rows)
+        position.push(...p.map(v=>v*.001)); uv.push(i/cols,j/rows); pigment.push(...c,JACKET)
+        brush.push(sway,3*i/cols,0,0)
+        for (let k=0;k<4;k++) { skinIndex.push(w[k] ? index[w[k][0]] : 0); skinWeight.push(w[k]?.[1] ?? 0) }
+        if (i<cols && j<rows) { const a=first+j*(cols+1)+i, b=a+1, d=a+cols+1; indices.push(a,b,d,b,d+1,d) }
+      }
+    }}
+}
+function geometryOf(s) {
+  const g = new T.BufferGeometry(), f = (k,n) => g.setAttribute(k,new T.Float32BufferAttribute(s[k],n))
+  f('position',3); f('uv',2); f('pigment',4); f('brush',4); f('skinWeight',4)
+  g.setAttribute('skinIndex',new T.Uint16BufferAttribute(s.skinIndex,4))
+  g.setIndex(s.indices)
+  if (s.normal) f('normal',3)
+  else g.computeVertexNormals()
+  g.setAttribute('occlusion',new T.Float32BufferAttribute(new Float32Array(s.position.length/3),1))
+  return g
+}
+const rgb = hex => [hex>>16,hex>>8&255,hex&255].map(v=>v/255)
+const dim = (c,k) => c.map(v=>v*k)
+
+const makers = {
+  cape(s,index,back,colour) {
+    const c = rgb(colour)
+    s.panel(28,34,(u,v)=>{
+      const y = 1400-790*v, half = 150+130*v, x = (2*u-1)*half
+      const fold = 14*v*sin(u*PI*9)
+      const z = Math.min(back(x*.8,Math.max(y,930)),-90-45*v)-16-55*v*v+fold+50*(2*u-1)**2*(1-v)
+      const low = Math.max(0,(v-.25)/.75)
+      return {p:[x,y,z],c:dim(c,.86+.14*sin(u*PI*9)-(v>.97 ? .25 : 0)),sway:52*v*v,w:[['spine_03',1-low],['spine_01',low*.45],['hip',low*.55]]}
+    },index)
+  },
+  scarf(s,index,back,colour) {
+    const c = rgb(colour), w = [['neck',.45],['spine_03',.55]]
+    s.panel(36,12,(u,v)=>{
+      const a = u*2*PI, b = v*2*PI, r = 92+25*cos(b)+4*sin(5*a)
+      return {p:[r*sin(a),1468+34*sin(b)+12*cos(a+PI),8+r*.95*cos(a)],w,c:dim(c,.88+.12*sin(9*a+b))}
+    },index)
+    for (const side of [-1,1]) s.panel(5,20,(u,v)=>{
+      const x = side*42+(u-.5)*62, y = 1455-430*v
+      return {p:[x+side*22*v,y,back(x,Math.max(y,1050))-22-30*v],sway:46*v*v,c:dim(c,v>.93 ? .6 : Math.floor(v*9)%2 ? .8 : 1),w:[['spine_03',1-.6*v],['spine_01',.6*v]]}
+    },index)
+  },
+  pack(s,index,back,colour) {
+    const c = rgb(colour), w = [['spine_02',.5],['spine_03',.5]], deep = Math.min(back(0,1200),back(90,1250),back(-90,1250))
+    const soft = (t,e) => Math.sign(t)*Math.abs(t)**e
+    const block = (cx,cy,cz,rx,ry,rz,tone) => s.panel(28,18,(u,v)=>{
+      const a = u*2*PI, b = PI*(v-.5)
+      return {p:[cx+rx*soft(cos(b),.35)*soft(sin(a),.45),cy+ry*soft(sin(b),.4),cz+rz*soft(cos(b),.35)*soft(cos(a),.45)],w,c:dim(c,tone)}
+    },index)
+    block(0,1205,deep-52,138,185,62,1)
+    block(0,1130,deep-112,104,82,26,.78)
+    block(0,1345,deep-60,120,26,66,.6)
+  }
+}
+
+// One picture holding every texture of a brought model, side by side.
+function atlas(groups) {
+  const materials = [...new Set(groups.map(g=>g.material))]
+  const n = Math.ceil(Math.sqrt(materials.length)), side = 2048, cell = Math.floor(side/n)
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = side
+  const g = canvas.getContext('2d')
+  const places = new Map(materials.map((m,i)=>{
+    const x = i%n*cell, y = Math.floor(i/n)*cell, hex = m?.color ? m.color.getHexString(T.SRGBColorSpace) : 'bbbbbb'
+    g.fillStyle = '#'+hex
+    g.fillRect(x,y,cell,cell)
+    if (m?.map?.image) {
+      g.globalCompositeOperation = 'multiply'
+      g.drawImage(m.map.image,x,y,cell,cell)
+      g.globalCompositeOperation = 'source-over'
+    }
+    return [m,[x/side,y/side]]
+  }))
+  const texture = new T.CanvasTexture(canvas)
+  texture.flipY = false
+  texture.anisotropy = 4
+  return {texture,places,share:cell/side}
+}
+
+// Check and fit a loaded glTF scene; throws, in plain words, when it cannot.
+export function tailorModel(scene,parts) {
+  const made = fit(scene,parts)
+  const {texture,places,share} = atlas(made.groups)
+  // Each triangle's own corner of the picture; vertices two materials share are split.
+  const s = {position:[],normal:[],uv:[],pigment:[],brush:[],skinIndex:[],skinWeight:[],indices:[]}
+  for (const {start,count,material} of made.groups) {
+    const [ox,oy] = places.get(material), seen = new Map()
+    for (let t = start; t+2 < start+count; t += 3) {
+      const tri = [0,1,2].map(k=>made.indices[t+k])
+      const mid = k => Math.floor((made.uv[2*tri[0]+k]+made.uv[2*tri[1]+k]+made.uv[2*tri[2]+k])/3+1e-6)
+      const du = mid(0), dv = mid(1)
+      for (const i of tri) {
+        const key = i+':'+du+':'+dv
+        let id = seen.get(key)
+        if (id === undefined) {
+          seen.set(key,id = s.position.length/3)
+          for (const [k,size] of [['position',3],['normal',3],['skinIndex',4],['skinWeight',4]])
+            for (let c = 0; c < size; c++) s[k].push(made[k][size*i+c])
+          const pin = v => Math.min(.998,Math.max(.002,v))
+          s.uv.push(ox+share*pin(made.uv[2*i]-du),oy+share*pin(made.uv[2*i+1]-dv))
+          s.pigment.push(.35,.33,.4,PRINT)
+          s.brush.push(0,0,0,0)
+        }
+        s.indices.push(id)
+      }
+    }
+  }
+  return {geometry:geometryOf(s),texture}
+}
+
+// Dress `player` in a design: {on, set, art, wear, colour}, and a model
+// tailored above, or null. Called again whenever anything changes.
+export function applyDesign(player,design,model = null) {
+  const {actor,uniforms,index} = player.parts
+  const had = actor.userData.design ??= {meshes:[],drawn:false}
+  for (const mesh of had.meshes) {
+    mesh.removeFromParent()
+    if (!mesh.userData.brought) mesh.geometry.dispose()
+    if (mesh.material !== actor.material) { mesh.material.dispose(); mesh.customDepthMaterial.dispose() }
+  }
+  had.meshes = []
+  const add = (geometry,material,shade,brought = false) => {
+    const mesh = new T.SkinnedMesh(geometry,material)
+    mesh.name = 'Design'
+    mesh.frustumCulled = false
+    mesh.castShadow = true
+    mesh.customDepthMaterial = shade
+    mesh.userData.brought = brought
+    mesh.bind(actor.skeleton,new T.Matrix4())
+    actor.parent.add(mesh)
+    had.meshes.push(mesh)
+  }
+  const own = design?.on && model
+  actor.visible = !own
+  if (own) {
+    const u = {...uniforms,art:{value:model.texture}}
+    add(model.geometry,layers(u),depth(u),true)
+  }
+  const worn = design?.on ? extras.map(([id])=>id).filter(id=>design.wear?.includes(id)) : []
+  if (worn.length) {
+    const back = backOf(own ? model.geometry : actor.geometry)
+    for (const id of worn) {
+      const s = sheet()
+      makers[id](s,index,back,design.colour ?? design.set.lining)
+      add(geometryOf(s),actor.material,actor.customDepthMaterial)
+    }
+  }
+  const art = design?.on ? design.art : null
+  if (art || had.drawn) {
+    const canvas = art || print().image, texture = uniforms.art.value
+    const held = texture.image
+    // The canvas is let go once it is on the card (render/release.js).
+    held.width = held.height = 1024
+    held.getContext('2d').drawImage(canvas,0,0,1024,1024)
+    texture.needsUpdate = true
+    had.drawn = !!art
+  }
+}

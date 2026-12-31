@@ -197,7 +197,7 @@ function pad(paused){
   const held={grip:{set(){}},jump:{set(){}},dive:{set(){}}}
   const state={paused}
   const ui={activity(){},navigate:step=>invoked.push('navigate '+step),unplug(){}}
-  const g={index:0,connected:true,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))}
+  const g={index:0,connected:true,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:18},()=>({pressed:false,value:0}))}
   const saved={navigator:globalThis.navigator,document:globalThis.document,window:globalThis.window,
     requestAnimationFrame:globalThis.requestAnimationFrame,cancelAnimationFrame:globalThis.cancelAnimationFrame}
   const view={}
@@ -220,14 +220,18 @@ function pad(paused){
   return {press,invoked,state,restore}
 }
 
-test('Y on a gamepad opens and closes the map, in play and paused; B still closes',()=>{
-  for (const paused of [false,true]) {
+test('D-pad up opens the map in play; the menu button, PS button and touchpad all open the menu, and B closes it',()=>{
+  const play=pad(false)
+  try {
+    for (const i of [12,3,2,14,15]) play.press(i)
+    assert.deepEqual(play.invoked,['map','wings','strike','missionNext','missionGo'])
+  } finally { play.restore() }
+  for (const paused of [false,true]) for (const i of [9,16,17]) {
     const p=pad(paused)
     try {
-      p.press(3)
-      assert.deepEqual(p.invoked,['map'])
+      p.press(i)
       p.press(1)
-      assert.deepEqual(p.invoked,paused ? ['map','togglePause'] : ['map'])
+      assert.deepEqual(p.invoked,paused ? ['togglePause','togglePause'] : ['togglePause'])
     } finally { p.restore() }
   }
 })

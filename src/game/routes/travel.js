@@ -93,7 +93,13 @@ export function grounds(ctx, motor) {
   return {
     within:here.within,
     clear:here.clear,
-    wet:water ? (x,z) => water(x,z) : null,
+    // The island's outline calls everything past its own shore water; across
+    // the rivers there are streets and roofs to stand on all the same.
+    wet:water ? (x,z) => {
+      if (!water(x,z)) return false
+      const floor = here.under(x,TOP,z)
+      return !floor || !!floor.water
+    } : null,
     ground(x,z) {
       const floor = here.under(x,TOP,z)
       if (floor && pond?.at?.(x,z) && floor.y < pond.level) return {...floor,water:true}

@@ -1612,7 +1612,7 @@ export async function island(ctx,progress) {
   // city's map: here they would sound down a strip of the island's land.
   ctx.placedSounds = false
   const [bx0,bz0,bx1,bz1] = index.bounds
-  ctx.edges = [['x',bx0-500,1],['x',bx1+500,-1],['z',bz0-700,1],['z',bz1+700,-1]]
+  ctx.edges = [['x',bx0-500,1],['x',bx1+500,-1],['z',bz0-2000,1],['z',bz1+1500,-1]]
   ctx.towers = towers
   // The land's outline and the parks for the big map, read from the land
   // file when the map first opens (routes/atlas.js).

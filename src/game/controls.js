@@ -7,6 +7,7 @@ import { MAP_KEY } from './routes/plot.js'
 const shortcuts = {
   KeyP:'togglePause', Escape:'togglePause', Slash:'togglePause',
   KeyR:'reset', KeyV:'reset', KeyF:'face', KeyT:'face', KeyH:'hide', KeyM:'toggleMusic', KeyU:'openRadio', KeyG:'dance',
+  KeyX:'wings', KeyZ:'strike', KeyB:'missionNext', KeyJ:'missionGo',
   [MAP_KEY]:'map'
 }
 const actions = {
@@ -62,7 +63,7 @@ export function controls(canvas, config) {
   const held = {jump, grip, dive}
   const ui = overlay(on, state, invoke, !!config.haptics?.able)
   const pointer = pointers(on, canvas, state, held, ui, invoke, role=>config.haptics?.tap(role))
-  const pad = gamepad(on, state, held, ui, invoke)
+  const pad = gamepad(on, state, held, ui, invoke, ()=>!!config.grounded?.())
   // The pause menu offers Vibration to a gamepad that can rumble.
   ui.rumbles = pad.haptic
 

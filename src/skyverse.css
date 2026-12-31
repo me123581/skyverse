@@ -1,0 +1,78 @@
+/* The loading screen: three heroes in torn comic panels over the title. */
+#dawn{display:block;overflow:hidden;background:radial-gradient(120% 90% at 50% 110%,#ff6a4d 0,#a02a63 32%,#33205e 62%,#120f2a 100%)}
+#dawn::before{content:'';position:absolute;inset:0;background:radial-gradient(circle,#0006 1.4px,transparent 1.6px) 0 0/9px 9px;-webkit-mask:linear-gradient(120deg,#000,transparent 65%);mask:linear-gradient(120deg,#000,transparent 65%)}
+#dawn-heroes{position:absolute;inset:0 0 21vh;display:flex;justify-content:center;gap:0;filter:drop-shadow(0 10px 0 #0005)}
+#dawn-heroes figure{position:relative;flex:1 1 0;max-width:470px;margin:0 -2.2vw;overflow:hidden;background:linear-gradient(165deg,color-mix(in srgb,var(--c) 75%,#fff),var(--c) 45%,color-mix(in srgb,var(--c) 55%,#0b0920));clip-path:polygon(17% 0,100% 0,83% 100%,0 100%);animation:panel .7s cubic-bezier(.2,.9,.25,1) backwards;animation-delay:calc(.12s*var(--i))}
+#dawn-heroes figure:nth-child(even){animation-name:panel-up}
+#dawn-heroes img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 12%;mix-blend-mode:normal;animation:drift 14s ease-in-out infinite alternate}
+#dawn-heroes figure::after{content:'';position:absolute;inset:45% 0 0;background:linear-gradient(transparent,#0b0920e0)}
+#dawn-heroes figcaption{position:absolute;z-index:1;left:12%;bottom:20px;font:italic 800 clamp(24px,4vw,58px)/.9 'Barlow Condensed',sans-serif;text-transform:uppercase;color:#fff3dc;text-shadow:-3px 2px 0 var(--c);rotate:-4deg}
+@keyframes panel{from{transform:translateY(-105%)}}
+@keyframes panel-up{from{transform:translateY(105%)}}
+@keyframes drift{from{scale:1.03}to{scale:1.12}}
+#dawn-foot{position:absolute;inset:auto 0 0;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px clamp(14px,3vw,44px);min-height:23vh;padding:14px clamp(18px,4vw,64px) calc(env(safe-area-inset-bottom,0px) + 16px);box-sizing:border-box;background:#0f0c22;clip-path:polygon(0 12%,100% 0,100% 100%,0 100%)}
+#dawn-title{margin:0;font-size:clamp(44px,8vw,112px);letter-spacing:-.03em;text-shadow:-4px 3px 0 #ff5367,-7px 5px 0 #2fb7c4}
+#dawn-tip{margin:0;font-size:clamp(14px,1.3vw,18px);opacity:.85;text-wrap:balance}
+#dawn-percent{margin:0;font-size:clamp(28px,4vw,56px)}
+#dawn-bar{grid-column:1/-1;height:8px;background:#ffffff1f;transform:skewX(-24deg);overflow:hidden}
+#dawn-bar i{display:block;height:100%;transform-origin:0 0;transform:scaleX(var(--fraction,.01));transition:transform .26s ease-out;background:linear-gradient(90deg,#2fb7c4,#ffcf5c,#ff5367)}
+#dawn-progress{display:contents}
+#dawn-stage{grid-column:1/-1;margin:0;text-align:left}
+#dawn-message{grid-column:1/-1}
+@media(max-width:700px){#dawn-heroes{inset:0 0 25vh}#dawn-heroes figure{margin:0 -5vw}#dawn-heroes figcaption{left:16%;font-size:22px}#dawn-foot{grid-template-columns:1fr auto;min-height:27vh}#dawn-tip{grid-column:1/-1;grid-row:3}}
+@media(prefers-reduced-motion:reduce){#dawn-heroes :is(figure,img){animation:none}}
+/* The menu: Skins and Map lead, large; everything else under them. */
+.ink-controls dialog>article:first-child>.stub:not(:has(.news)){display:none}
+.ink-controls dialog>article:first-child>.page{background:linear-gradient(150deg,#191432,#0f0c22 70%);color:#fff3dc;--ink:#fff3dc}
+.ink-controls dialog>article:first-child h2{color:#fff3dc;text-shadow:-3px 2px 0 #ff5367}
+.ink-controls .actions:not(.make){grid-template-columns:repeat(4,minmax(0,1fr))}
+.ink-controls .actions:not(.make) button{background:#262048;color:#fff3dc;box-shadow:none;border:0;clip-path:polygon(3% 0,100% 0,97% 100%,0 100%)}
+.ink-controls .actions:not(.make) button:is(:hover,:active,:focus-visible){background:#ff5367;color:#fff}
+.ink-controls .actions:not(.make) :is([data-panel="entry"],[data-panel="map"]){grid-column:span 2;height:clamp(92px,17vh,150px);align-items:flex-start;justify-content:flex-end;padding:12px 18px;font-size:30px;background-size:cover}
+.ink-controls .actions:not(.make) [data-panel="entry"]{background:linear-gradient(90deg,#0f0c22cc 20%,transparent),var(--poster,none) 50% 24%/cover no-repeat,#1b7f86}
+.ink-controls .actions:not(.make) [data-panel="map"]{background:repeating-linear-gradient(28deg,transparent 0 17px,#ffffff1c 17px 20px),repeating-linear-gradient(118deg,transparent 0 31px,#ffffff1c 31px 34px),linear-gradient(120deg,#6b3fa0,#e2637c)}
+.ink-controls .actions:not(.make) :is([data-panel="entry"],[data-panel="map"]):is(:hover,:focus-visible){outline:3px solid #ffcf5c;outline-offset:-3px}
+.ink-controls .actions:not(.make) [data-panel="entry"] .swatch{display:none}
+.ink-controls dialog>article:first-child header button{color:#0f0c22;background:#ffcf5c}
+.ink-controls .settings button{color:#fff3dc}
+.ink-controls .settings button svg{color:#201b34}
+/* Who stands on the loading screen, in Skins. */
+.designer .stars{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.designer .stars button{padding:0;border:2px solid transparent;background:none;cursor:pointer;opacity:.6}
+.designer .stars button[aria-pressed="true"]{border-color:#ff5367;opacity:1}
+.designer .stars img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;object-position:50% 10%}
+/* The big map stands back, its towers up. */
+.ink-controls .atlas .sheet{overflow:hidden;perspective:1100px;background:linear-gradient(#171331,#2c4a7c)}
+.ink-controls .atlas.tilt canvas{transform-origin:50% 62%;transform:rotateX(40deg) scale(1.42)}
+.ink-controls .atlas canvas{transition:transform .35s ease}
+@media(prefers-reduced-motion:reduce){.ink-controls .atlas canvas{transition:none}}
+/* The gamepads, drawn. */
+.ink-controls .guide .pads{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
+.ink-controls .guide .pads button{min-height:38px;border:2px solid #201b34;background:none;color:#201b34;font:italic 800 17px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;cursor:pointer}
+.ink-controls .guide .pads [aria-pressed="true"]{background:#201b34;color:#ffedcf}
+.ink-controls .guide svg.pad-art{display:block;width:100%;height:auto;max-width:none;background:radial-gradient(circle at 50% 45%,#3a3263,#14102b 75%)}
+.pad-art .shell{fill:#e9e9ef;stroke:#8d8fa6;stroke-width:2}
+.pad-art.xbox .shell{fill:#2b2c33;stroke:#5c5e6b}
+.pad-art .well{fill:#16161d}
+.pad-art .cap{fill:#34353f;stroke:#0c0c12;stroke-width:1.5}
+.pad-art .hot{fill:#ff5367}
+.pad-art .bars{stroke:#fff;stroke-width:1.4}
+.pad-art .mark{fill:none;stroke-width:2.2;stroke:#fff}
+.pad-art .letter{stroke:none;fill:#fff;font:800 14px Barlow,sans-serif}
+.pad-art .leads{fill:none;stroke:#ffcf5c;stroke-width:1.4;opacity:.8}
+.pad-art .says{fill:#fff3dc;font:600 15px Barlow,sans-serif}
+.ink-controls dialog:has(.pad-art){width:min(900px,calc(100% - 24px))}
+.designer .share b{flex:1 1 100%;grid-column:1/-1}
+.designer .share[hidden],.designer .everyone[hidden]{display:none}
+.ink-controls .atlas header button.close{width:auto;min-width:max-content;padding:0 12px}
+.ink-controls .guide .camera output{position:static;transform:none}
+.ink-controls dialog>article:first-child:not(:has(.news)):not([hidden]){grid-template-columns:minmax(0,1fr)}
+/* The game's own print on the new screens: dots in the shade, ink round the panels. */
+#dawn-heroes figure::before{content:'';position:absolute;inset:0;z-index:1;background:radial-gradient(circle,#0b0920 1.5px,transparent 1.8px) 0 0/7px 7px;-webkit-mask:linear-gradient(155deg,transparent 45%,#0009);mask:linear-gradient(155deg,transparent 45%,#0009)}
+#dawn-heroes figcaption{z-index:2;-webkit-text-stroke:1px #0b0920}
+.ink-controls .atlas .sheet::before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle,#140f28 1.2px,transparent 1.5px) 0 0/6px 6px;-webkit-mask:linear-gradient(#000a,transparent 35%);mask:linear-gradient(#000a,transparent 35%)}
+.ink-controls .atlas :is(.zoom,.go){z-index:2}
+.ink-controls .guide svg.pad-art{background:radial-gradient(circle,#ff536755 1.4px,transparent 1.7px) 0 0/8px 8px,linear-gradient(150deg,#33205e,#14102b)}
+.pad-art .shell{stroke:#0b0920;stroke-width:4}
+/* Too tall a page to stand askew. */
+.ink-controls dialog article:has(.designer),.ink-controls dialog:has(article:not([hidden]) .designer){transform:none;rotate:none}

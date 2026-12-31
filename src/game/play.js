@@ -6,6 +6,8 @@ import {createLens} from './camera.js'
 import {createFiber} from './fiber.js'
 import {createRoutes} from './routes.js'
 import {ends} from './dances.js'
+import {wings} from './motion/wings.js'
+import {wingsuit} from '../player/wingsuit.js'
 import {canyon} from '../render/canyon.js'
 
 export const beat=1/60
@@ -64,6 +66,7 @@ export function play(ctx,asset,first){
   ctx.actor=actor
   ctx.action=motor.action
   const lens=createLens(camera,motor,ctx)
+  const wing=wings(motor,{edges:ctx.edges}),suit=wingsuit(ctx)
   const fiber=createFiber(ctx)
   // The city's race, or a course a player made in its place (course below).
   const own=createRoutes(ctx)
@@ -84,11 +87,13 @@ export function play(ctx,asset,first){
     const phase=twilight*twilight*(3-2*twilight)
     u.dusk.value=phase
     u.night.value=phase+(1-phase)*key
+    suit.before(actor)
     actor.root.rotation.y=motor.yaw
     // The solids the drawn figure may not enter, as the motor sees them now.
     motor.limits.gather(p)
     actor.limits=motor.limits
     actor.update(t,first?0:beat,motor.runSpeed,first,motor.action)
+    suit.after(actor,wing,first?1:beat,t)
     if(!first&&Math.abs(p.y)<3.1&&actor.feet.contact)
       ctx.footfall?.(actor.feet,Math.min(1.,.3+motor.runSpeed*.113),t)
     fiber.step(t,first?0:beat,motor,actor,camera)
@@ -102,6 +107,7 @@ export function play(ctx,asset,first){
     frame=0
     twilight=+state.night
     routes.reset()
+    wing.close()
     motor.reset(position,heading,start)
     actor.root.position.copy(motor.position).add(standoff(motor.position,motor.action,0))
     lens.reset(view)
@@ -124,7 +130,9 @@ export function play(ctx,asset,first){
         motor.yaw+=actor.flipDance()
       }
     }
-    motor.step(t,beat,input,lens.yaw,lens.pitch)
+    motor.step(t,beat,wing.before(input),lens.yaw,lens.pitch)
+    const veer=wing.after(beat,input,lens.yaw)
+    if(veer)lens.look({dx:veer,locked:look?.locked})
     // A thrown corner swing asks the view to come round with it.
     if(motor.action.swivel)lens.look({dx:motor.action.swivel,locked:look?.locked})
     // Climbing the face of an awning can carry the body well away
@@ -198,6 +206,6 @@ export function play(ctx,asset,first){
   // A person built as the player is, without playing them: for others
   // drawn as the game's own character. The same one when they do play.
   const castOf=(id,model,look)=>build(id,model||asset,look)
-  return {lens,get actor(){return actor},get playing(){return playing},swap,cast:castOf,castLater:later,uncast,motor,step,render,reset,summit,state,listen,race:own,web:fiber.dye,
+  return {lens,wing,get actor(){return actor},get playing(){return playing},swap,cast:castOf,castLater:later,uncast,motor,step,render,reset,summit,state,listen,race:own,web:fiber.dye,
     course,get routes(){return routes},get t(){return t},get challengeOn(){return own.active},get finished(){return own.finished}}
 }

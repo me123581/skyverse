@@ -4,6 +4,7 @@
 // the keys, buttons or gestures that do it, as controls.js, pointers.js
 // and gamepad.js bind them.
 import { head } from './ink.js'
+import { padArt, kindOf } from './pad-art.js'
 import { SLOWEST, FASTEST, STEP } from './sense.js'
 
 // [what it does, ...keys]. A key is a <kbd>; words (a gesture) are plain.
@@ -14,10 +15,14 @@ export const GUIDE = {
     ['Walk (hold)', 'C'],
     ['Swing (hold)', 'E'],
     ['Jump', 'Space'],
+    ['Wings', 'X'],
+    ['Strike, or talk to someone', 'Z'],
     ['Dive', 'Q', 'Ctrl'],
     ['Look', 'Mouse', '← → ↑ ↓'],
     ['Zoom', 'Mouse wheel'],
     ['Face the checkpoint', 'F', 'T'],
+    ['Go to the mission', 'J'],
+    ['Next mission', 'B'],
     ['Big map', 'N'],
     ['Leaderboard', 'Tab'],
     ['Restart', 'R', 'V'],
@@ -45,25 +50,35 @@ export const GUIDE = {
     ['Move', 'Left stick'],
     ['Look', 'Right stick'],
     ['Zoom', 'LB', 'RB'],
-    ['Sprint', 'LT'],
-    ['Swing (hold)', 'RT'],
-    ['Jump', 'A'],
-    ['Dive', 'B'],
-    ['Face the checkpoint', '~Click the right stick'],
-    ['Big map', 'Y'],
-    ['Restart', 'View'],
-    ['Pause', 'Menu']
-  ], note:'In the menu: the D-pad moves, A chooses and B goes back.'}
+    ['Run', 'RT', 'R2'],
+    ['Swing (hold, in the air)', 'RT', 'R2'],
+    ['Jump, and zip in the air', 'A', 'Cross'],
+    ['Zip', 'LT + RT', 'L2 + R2'],
+    ['Wings', 'Y', 'Triangle'],
+    ['Strike, or talk to someone', 'X', 'Square'],
+    ['Dive', 'B', 'Circle', '~Click the left stick'],
+    ['Look to the mission', '~Click the right stick'],
+    ['Big map', 'D-pad up'],
+    ['Go to the mission', 'D-pad right'],
+    ['Next mission', 'D-pad left'],
+    ['Restart', 'View', 'Create'],
+    ['Menu, map and skins', 'Menu', 'Touchpad', 'PS']
+  ], note:'In the menu: the D-pad moves, A or Cross chooses, and B or Circle goes back.'}
 }
 export const DEVICES = ['keyboard','touch','gamepad']
 
 const escape = text => String(text).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';')
 const key = k => k.startsWith('~') ? `<span>${escape(k.slice(1))}</span>` : `<kbd>${escape(k)}</kbd>`
 
+// The pad drawn is the one plugged in; its two buttons show the other.
+let pad = null
+const plugged = () => kindOf([...(globalThis.navigator?.getGamepads?.() ?? [])].find(g=>g?.connected)?.id)
+const art = () => { const on = pad ?? plugged(); return `<div class="pads">${['playstation','xbox'].map(k=>`<button type="button" data-kind="${k}" aria-pressed="${k === on}">${k === 'xbox' ? 'Xbox' : 'PlayStation'}</button>`).join('')}</div>${padArt(on)}` }
+
 // One device's list: a table of two columns, what and how.
 export const list = device => {
   const {rows, note} = GUIDE[device]
-  return `<dl class="binds">${rows.map(([what,...keys])=>
+  return (device === 'gamepad' ? art() : '')+`<dl class="binds">${rows.map(([what,...keys])=>
     `<div><dt>${escape(what)}</dt><dd>${keys.map(key).join('<i>or</i>')}</dd></div>`).join('')}</dl>`+
     `<p class="note">${escape(note)}</p>`
 }
@@ -114,6 +129,12 @@ export function controlsPanel({device, sense = null}) {
   node.addEventListener('click',e=>{
     const hit = e.target.closest('button')
     if (!hit) return
+    if (hit.dataset.kind) {
+      pad = hit.dataset.kind
+      node.querySelector('.list').innerHTML = list('gamepad')
+      node.querySelector(`[data-kind="${pad}"]`).focus({preventScroll:true})
+      return
+    }
     if (hit.dataset.act === 'back') return back()
     if (hit.dataset.act === 'close') return close()
     if (hit.dataset.act === 'invert' && sense) {

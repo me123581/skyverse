@@ -565,6 +565,9 @@ export async function crowd({ctx,game,city,bots=null,look=()=>({}),paused=()=>fa
     stats.up+=bytes.byteLength+6
     socket.send(bytes)
   }
+  // A state has room for the first four people and eight outfits (wire.js):
+  // the others see anyone past those as the first.
+  const sendable=(place,room)=>place>0&&place<room?place:0
   function fill(now){
     const m=game.motor,a=m.action
     mine.time=Math.round(now)&65535
@@ -573,8 +576,8 @@ export async function crowd({ctx,game,city,bots=null,look=()=>({}),paused=()=>fa
     mine.yaw=m.yaw;mine.mode=modeOf(a)
     // How this player looks, as places in the game's own lists.
     const l=look()
-    mine.dye=Math.max(0,looks.rope.indexOf(l.rope));mine.outfit=Math.max(0,looks.outfit.indexOf(l.outfit))
-    mine.person=Math.max(0,looks.person.indexOf(l.person))
+    mine.dye=Math.max(0,looks.rope.indexOf(l.rope));mine.outfit=sendable(looks.outfit.indexOf(l.outfit),8)
+    mine.person=sendable(looks.person.indexOf(l.person),4)
     mine.hand=a.anchor?(a.hand===-1?2:1):0
     if(mine.hand){mine.ax=a.anchor.x-mine.x;mine.ay=a.anchor.y-mine.y;mine.az=a.anchor.z-mine.z}
     // How far into it, and what comes of it: what the animation is timed by.

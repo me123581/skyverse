@@ -4,5 +4,6 @@
 import { look as tam } from './tam.js'
 import { look as nia } from './nia.js'
 import { look as kai } from './kai.js'
+import { heroes } from './heroes.js'
 
-export const looks = {rook:{}, tam, nia, kai}
+export const looks = {rook:{}, tam, nia, kai, ...heroes}

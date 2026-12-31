@@ -18,7 +18,9 @@ const INK=1,METAL=2,JACKET=9,HOOD=10,FACE=6
 const unit=hex=>[(hex>>16)/255,(hex>>8&255)/255,(hex&255)/255]
 
 test('every outfit defines every garment, under a unique id and a name',()=>{
-  assert.ok(outfits.length>=5&&outfits.length<=8)
+  // The first eight can be told to the others in the city; any past those
+  // are sent as the first (crowd/index.js, sendable).
+  assert.ok(outfits.length>=5)
   assert.equal(new Set(outfits.map(o=>o.id)).size,outfits.length)
   for(const o of outfits){
     assert.match(o.name,/^[A-Z][a-z]+$/)
@@ -260,7 +262,7 @@ test('people: Rook first and by default, each named and kept with the outfit, ne
   assert.equal(new Set(people.map(p=>p.id)).size,people.length)
   for(const p of people){
     assert.match(p.id,/^[a-z]+$/)
-    assert.match(p.name,/^[A-Z][a-z]+$/)
+    assert.match(p.name,/^[A-Z][a-z]+( masked)?$/)
     assert.equal(person(p.id),p)
     if(p!==rook)assert.equal(typeof p.look,'function')
   }
