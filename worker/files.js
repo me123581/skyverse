@@ -21,10 +21,10 @@ export const fixed={
   '/share.jpg':['/share.jpg','image/jpeg','public,max-age=2592000']
 }
 // What the build writes under /assets/, by extension, with the type each is
-// sent as: scripts, styles, fonts, music and the people's faces. Nothing
+// sent as: scripts, styles, fonts, music, the people's faces and the model decoder. Nothing
 // else there is served.
 export const assetTypes={js:'text/javascript',css:'text/css',woff2:'font/woff2',woff:'font/woff',
-  mp3:'audio/mpeg',webp:'image/webp'}
+  mp3:'audio/mpeg',webp:'image/webp',wasm:'application/wasm'}
 // The island map's index and street plan, read afresh; its tiles are
 // content-named.
 export const islandFiles=new Set(['/island/index.json','/island/plan.json'])

@@ -14,7 +14,9 @@ work=out/downloads/work
 rm -rf "$work"; mkdir -p "$work/app/game" "$work/app/out"
 cp -r app/main.mjs app/update.mjs app/preload.cjs app/package.json app/icon.png app/icons "$work/app/"
 cp -r out/build "$work/app/out/build"
-cp -r shared-characters "$work/app/"
+# Shared characters are fetched by the app itself (app/update.mjs).
+mkdir "$work/app/shared-characters"
+cp shared-characters/README.md "$work/app/shared-characters/"
 cp LICENSE "$work/app/LICENSE"
 npx esbuild scripts/serve.mjs --bundle --platform=node --format=esm --external:../test/d1.mjs --define:import.meta.main=false --outfile="$work/app/game/serve.mjs" --log-level=error
 make() { # download's name, platform, processor

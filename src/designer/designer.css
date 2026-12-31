@@ -19,3 +19,6 @@
 .ink-controls .designer .owner {margin-top:12px}
 .ink-controls .designer .owner summary {min-height:44px;line-height:44px;cursor:pointer}
 .ink-controls .designer .owner input {flex:1;min-width:0;height:44px;padding:0 10px;border:1.5px solid var(--ink);background:none;color:var(--ink);font:inherit}
+.ink-controls .designer .bones ul {list-style:none;margin:6px 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}
+.ink-controls .designer .bones .yes {color:#1d6b3a}
+.ink-controls .designer .bones .made {color:#8a4b00}

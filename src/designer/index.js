@@ -6,6 +6,7 @@ import { dusk, slots, css } from '../player/wardrobe.js'
 import { print } from '../player/print.js'
 import { extras, applyDesign, tailorModel } from './apply.js'
 import { cast, lineup, choose, at as poster } from '../lineup.js'
+import { check, hang, build, slim } from './rig.js'
 import { portrait, poses, views } from './icon.js'
 import './designer.css'
 
@@ -32,6 +33,7 @@ export function parse(text) {
   return {on:v.on === true,set,wear:extras.map(([id])=>id).filter(id=>Array.isArray(v.wear) && v.wear.includes(id)),
     colour:isColour(v.colour) ? v.colour : 0xf2b632,
     art:typeof v.art === 'string' && v.art.startsWith('data:image/') ? v.art : null,model:typeof v.model === 'string' ? v.model.slice(0,80) : null,
+    remake:v.remake === true,
     icon:{pose:Object.hasOwn(poses,v.icon?.pose) ? v.icon.pose : 'hero',view:Object.hasOwn(views,v.icon?.view) ? v.icon.view : 'chest',
       turn:Number.isFinite(v.icon?.turn) ? Math.max(-80,Math.min(80,v.icon.turn)) : 25,back:/^#[0-9a-f]{6}$/i.test(v.icon?.back) ? v.icon.back : null}}
 }
@@ -49,16 +51,28 @@ function shelf(mode,act) {
     }
   })
 }
-async function open(bytes,parts) {
+// `remake` sets the model's own skeleton aside for one made here.
+async function open(bytes,parts,remake = false) {
   const {GLTFLoader} = await import('three/addons/loaders/GLTFLoader.js')
   const {MeshoptDecoder} = await import('meshoptimizer/decoder')
+  const {unpacker} = await import('./unpack.js')
   let gltf
-  try { gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes,'') }
+  const draco = unpacker()
+  try { gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setDRACOLoader(draco).parseAsync(bytes,'') }
   catch (error) {
-    throw new Error(/draco/i.test(error?.message) ? 'This file is packed with Draco. Export it again without compression.' : 'This file could not be read. It must be a .glb model.')
-  }
-  const made = tailorModel(gltf.scene,parts)
-  made.portrait = portrait(gltf.scene)
+    console.warn('Model',error)
+    throw new Error(/ktx2|basisu/i.test(error?.message) ? 'The pictures in this file are packed as KTX2. Export it again with PNG or JPEG textures.' :
+      'This file could not be read. It must be a .glb model (not .fbx, .obj or a zip).')
+  } finally { draco.dispose() }
+  let scene = gltf.scene
+  hang(scene)
+  const report = check(scene)
+  report.made = remake || !report.good
+  if (report.made) scene = build(scene)
+  report.slimmed = await slim(scene)
+  const made = tailorModel(scene,parts)
+  made.portrait = portrait(scene)
+  made.report = report
   return made
 }
 
@@ -88,7 +102,8 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     '<button type="button" data-do="clear">Clear</button><button type="button" data-do="picture">Add picture</button></div>'+
     '<p>Extra clothes:</p><div class="tools wear">'+extras.map(([id,name])=>`<button type="button" data-wear="${id}" aria-pressed="false">${name}</button>`).join('')+
     '<label><input type="color" data-d="colour"><span>Color</span></label></div>'+
-    '<p>Your own 3D model (.glb with a skeleton):</p><div class="tools"><button type="button" data-do="model">Load model</button><button type="button" data-do="unmodel">Remove model</button></div>'+
+    '<p>Your own 3D model (.glb, one standing character):</p><div class="tools"><button type="button" data-do="model">Load model</button><button type="button" data-do="unmodel">Remove model</button></div>'+
+    '<div class="bones" hidden><p>Skeleton check:</p><p class="verdict"></p><ul></ul><div class="tools"><button type="button" data-do="remake"></button></div></div>'+
     '<div class="maker" hidden><p>App icon for this character:</p><img alt="App icon preview"><div class="tools poses">'+Object.entries(poses).map(([id,[name]])=>`<button type="button" data-pose="${id}" aria-pressed="false">${name}</button>`).join('')+'</div>'+
     '<div class="tools views">'+Object.entries(views).map(([id,name])=>`<button type="button" data-view="${id}" aria-pressed="false">${name}</button>`).join('')+'</div>'+
     '<div class="tools"><label><input type="color" data-d="back"><span>Background</span></label><label class="wide"><input type="range" data-d="turn" min="-80" max="80"><span>Turn</span></label><button type="button" data-do="again">Make another</button></div></div>'+
@@ -184,15 +199,42 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
       tell('Picture added. You can draw over it.')
     } catch { tell('That picture could not be opened.',true) }
   }
-  async function bring(file,borrowed = false) {
-    tell('Fitting your model…')
+  // What the check found, in plain words.
+  function examine() {
+    const r = model?.report
+    $('.bones').hidden = !r
+    if (!r) return
+    $('.verdict').textContent = (r.made && r.good ? 'Using a skeleton made here instead of its own ('+r.bones+' bones).' :
+      r.made && r.bones ? 'Its skeleton had missing or unknown parts, so a new one was made.' :
+      r.made ? 'It had no skeleton, so one was made.' : 'Its own skeleton works ('+r.bones+' bones).')+(r.slimmed ? ' It was very detailed, so it was made lighter.' : '')
+    $('.bones ul').replaceChildren(...r.parts.map(([name,ok,needed])=>{
+      // A made skeleton has a spine too, but holds its fingers still.
+      const must = needed || r.made && name === 'Spine'
+      const li = document.createElement('li')
+      li.className = ok ? 'yes' : r.made && must ? 'made' : 'no'
+      li.textContent = (ok ? '✓ ' : r.made && must ? '+ ' : '– ')+name+(ok ? '' : r.made && must ? ': made' : must ? ': missing' : ': none, not needed')
+      return li
+    }))
+    const again = $('[data-do="remake"]')
+    again.hidden = r.made && !r.good
+    again.textContent = r.made ? 'Use its own skeleton' : 'Moves wrong? Make a new skeleton'
+  }
+  async function remake() {
+    const bytes = await shelf('readonly',s=>s.get('own')).catch(()=>null)
+    if (!bytes) return tell('Load the model again first.',true)
+    await bring(new File([bytes],design.model),!last,!model.report.made)
+  }
+  async function bring(file,borrowed = false,anew = false) {
+    tell('Checking the skeleton…')
     try {
       const bytes = await file.arrayBuffer()
-      const next = await open(bytes.slice(0),actor().parts)
+      const next = await open(bytes.slice(0),actor().parts,anew)
       const old = model
       model = next
       design.model = file.name.slice(0,80)
+      design.remake = anew
       design.icon.back = null
+      examine()
       draw()
       change()
       old?.geometry.dispose(); old?.texture.dispose(); old?.portrait.dispose()
@@ -250,6 +292,8 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
   async function unmodel() {
     const old = model
     model = design.model = null
+    design.remake = false
+    examine()
     draw()
     change(false)
     old?.geometry.dispose(); old?.texture.dispose(); old?.portrait.dispose()
@@ -276,6 +320,7 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     else if (what === 'unmodel') unmodel()
     else if (what === 'share') share()
     else if (what === 'again') another()
+    else if (what === 'remake') remake()
     else if (what === 'unlock') unlock()
     else if (what === 'mine') { $('.share').hidden = true; tell('Kept on this device only.') }
     else $(`[data-file="${what}"]`).click()
@@ -309,7 +354,8 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
       try {
         const bytes = await shelf('readonly',s=>s.get('own'))
         if (!bytes) throw new Error('gone')
-        model = await open(bytes,actor().parts)
+        model = await open(bytes,actor().parts,design.remake)
+        examine()
         draw()
       } catch { design.model = null }
     }
