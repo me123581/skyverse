@@ -224,7 +224,7 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     if (!last) return
     if (!owner) {
       window.open(upload,'_blank','noopener')
-      return tell('GitHub is opening. Drop '+last.name+' there and press Commit changes. It comes with the next version of the game.')
+      return tell('GitHub is opening. Drop '+last.name+' there and press Commit changes. Everyone gets it by itself, usually within 15 minutes.')
     }
     tell('Sharing…')
     try {
@@ -236,6 +236,8 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     } catch (error) { tell('It could not be shared ('+error.message+'). It is still yours here.',true) }
   }
   gather()
+  // The app brings newly shared characters while the game is open.
+  if (globalThis.skyverseApp) setInterval(gather,60000)
   async function unlock() {
     const typed = $('[data-d="code"]').value
     keyed = await isOwner(typed)

@@ -16,7 +16,8 @@ const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'
 // `route(request)`, if given, may answer a request before the Worker does,
 // with a Response, or leave it to the Worker with nothing.
 export async function serve(build,port,host='127.0.0.1',bindings={},route=null){
-  const home=new URL('../out/'+build+'/',import.meta.url)
+  // A build's name, or the URL of a folder holding one.
+  const home=build instanceof URL?build:new URL('../out/'+build+'/',import.meta.url)
   await access(new URL('index.html',home))
   const ASSETS={
     async fetch(input){

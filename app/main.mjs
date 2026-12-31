@@ -1,10 +1,11 @@
 // Skyverse as an app of its own: one window, no browser. The game is served
 // inside the app, to this computer alone, as it is on the web.
-import {app,BrowserWindow,Menu,dialog,ipcMain,nativeImage,shell,session} from 'electron'
-import {existsSync,readFileSync,writeFileSync} from 'node:fs'
+import {app,BrowserWindow,Menu,dialog,ipcMain,nativeImage,net,shell,session} from 'electron'
+import {existsSync,mkdirSync,readFileSync,readdirSync,writeFileSync} from 'node:fs'
+import {characters,choose,game,played} from './update.mjs'
 import {createServer} from 'node:net'
 import {join} from 'node:path'
-import {fileURLToPath} from 'node:url'
+import {fileURLToPath,pathToFileURL} from 'node:url'
 
 const here=fileURLToPath(new URL('.',import.meta.url)),mac=process.platform==='darwin'
 let window=null,home=''
@@ -16,12 +17,34 @@ const free=port=>new Promise(done=>{
   probe.listen(port,'127.0.0.1')
 })
 async function start(){
-  // The owner's shared characters come packed with the app.
-  process.env.SKYVERSE_SHARED=new URL('./shared-characters/',import.meta.url).href
+  // The owner's shared characters: those packed with the app, until the first
+  // look at the shared folder.
+  const cast=join(app.getPath('userData'),'shared-characters'),games=join(app.getPath('userData'),'game')
+  if(!existsSync(cast)){
+    mkdirSync(cast,{recursive:true})
+    for(const name of readdirSync(join(here,'shared-characters')))if(/\.glb$/i.test(name))writeFileSync(join(cast,name),readFileSync(join(here,'shared-characters',name)))
+  }
+  mkdirSync(games,{recursive:true})
+  process.env.SKYVERSE_SHARED=pathToFileURL(cast+'/').href
   process.env.SKYVERSE_OWNER='no'
+  const packed=join(here,'out','build'),own=JSON.parse(readFileSync(join(packed,'game.json'),'utf8')).build
+  const newer=await choose(games,own),playing=newer?Number(newer.split(/[\\/]/).pop()):own
+  const get=(url,options)=>net.fetch(url,options)
+  // New characters appear while playing; a new game is there at the next start.
+  let looking=false
+  async function look(){
+    if(looking)return
+    looking=true
+    await characters(get,cast).catch(()=>{})
+    await game(get,games,playing,newer?[newer,packed]:[packed]).catch(()=>{})
+    looking=false
+  }
+  setTimeout(look,5000)
+  setInterval(look,600000)
+  ipcMain.once('hero',()=>played(games).catch(()=>{}))
   const {serve}=await import('./game/serve.mjs')
   for(let port=41730;port<41750;port++)if(await free(port)){
-    await serve('build',port)
+    await serve(newer?pathToFileURL(newer+'/'):'build',port)
     return `http://127.0.0.1:${port}/`
   }
   throw new Error('No free place to run the game. Restart your computer and try again.')

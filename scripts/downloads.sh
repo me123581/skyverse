@@ -10,8 +10,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 ELECTRON=45.8.3 PACKAGER=20.3.1
 work=out/downloads/work
+[ -f out/build/game.json ] || node scripts/manifest.mjs
 rm -rf "$work"; mkdir -p "$work/app/game" "$work/app/out"
-cp -r app/main.mjs app/preload.cjs app/package.json app/icon.png app/icons "$work/app/"
+cp -r app/main.mjs app/update.mjs app/preload.cjs app/package.json app/icon.png app/icons "$work/app/"
 cp -r out/build "$work/app/out/build"
 cp -r shared-characters "$work/app/"
 cp LICENSE "$work/app/LICENSE"
