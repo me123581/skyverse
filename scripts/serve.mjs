@@ -33,7 +33,7 @@ export async function serve(build,port,host='127.0.0.1',bindings={},route=null){
     }
   }
 
-  const characters=shared(new URL('../shared-characters/',import.meta.url))
+  const characters=shared(new URL(process.env.SKYVERSE_SHARED||'../shared-characters/',import.meta.url))
   const server=createServer(async(req,res)=>{
     try{
       const own=await characters(req)

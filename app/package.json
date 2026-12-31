@@ -1,0 +1,9 @@
+{
+  "name": "skyverse",
+  "productName": "Skyverse",
+  "version": "1.0.0",
+  "description": "Swing and glide across a painted New York.",
+  "author": "Skyverse",
+  "license": "MIT",
+  "main": "main.mjs"
+}

@@ -428,6 +428,7 @@ function realtime(ctx,game,wardrobe){
       release(ctx,next.root)
       design?.apply()
       refresh=true
+      badge()
       return who
     },
     webs:webs.map(r=>({id:r.id,name:r.name,swatch:swatch(r)})),
@@ -453,9 +454,12 @@ function realtime(ctx,game,wardrobe){
   }).catch(error=>console.warn('Missions',error))
   // The skin designer, under the rope colors: loaded once play has begun.
   let design=null
+  // As an app of its own (app/), the game wears its hero's icon, or the one
+  // made for the player's own model.
+  const badge=()=>globalThis.skyverseApp?.hero(design?.icon()??wardrobe.person.id)
   if(!proof)import('./designer/index.js').then(m=>{
     design=m.designer({actor:()=>game.actor,worn:()=>wardrobe.worn,
-      changed(){refresh=true},fresh(root){release(ctx,root)}})
+      changed(){refresh=true},fresh(root){release(ctx,root)},badge})
     character.node.append(design.node)
   }).catch(error=>console.warn('Skin designer',error))
   follow(()=>people?.rename())
@@ -1012,6 +1016,7 @@ async function start(){
   const game=play(ctx,asset,first)
   // The outfit and rope color this browser chose, on before the first frame.
   game.actor.wear(wardrobe.worn)
+  globalThis.skyverseApp?.hero(wardrobe.person.id)
   game.web(wardrobe.web)
   ctx.shapes.length=0
   if(!proof)game.summit()

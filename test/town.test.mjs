@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {mkdtemp,rm} from 'node:fs/promises'
+import {mkdtemp,rm,writeFile} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {pathToFileURL} from 'node:url'
 import {Readable} from 'node:stream'
@@ -42,6 +42,11 @@ test('only the owner, from the game itself, can share a character',async()=>{
   assert.equal((await call('PUT','/shared/My%20Hero.glb')).status,200)
   assert.deepEqual(JSON.parse((await call('GET','/shared/list',{from:'10.0.0.9'})).body),{names:['My Hero.glb'],owner:false})
   assert.equal(String((await call('GET','/shared/My%20Hero.glb')).body),'glTFxxxx')
+  await writeFile(dir+'/Sky Kid.glb','glTFgithub')
+  assert.equal(String((await call('GET','/shared/Sky%20Kid.glb')).body),'glTFgithub')
+  process.env.SKYVERSE_OWNER='no'
+  assert.equal((await call('PUT','/shared/Hero.glb')).status,403)
+  delete process.env.SKYVERSE_OWNER
   assert.equal((await call('GET','/shared/..%2F..%2Fpackage.json')).status,404)
   await rm(dir,{recursive:true})
 })

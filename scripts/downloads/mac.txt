@@ -1,12 +1,11 @@
 SKYVERSE FOR MAC
 
-1. Double-click  Play Skyverse.command
-2. The first time, your Mac may say it cannot check the file, because the game
-   is not registered with Apple. Press Done, then open
-   System Settings > Privacy & Security, scroll down and press "Open Anyway".
-   If it then says the same about "node", press Open Anyway for that too.
-3. The game opens in your browser. Chrome is best.
-   Keep the small text window open while you play. Close it to stop.
+1. Drag  Skyverse  into your Applications folder, then double-click it.
+2. The first time, your Mac may say it cannot check the app, because it is not
+   registered with Apple. Press Done, open System Settings > Privacy & Security,
+   scroll down and press "Open Anyway". You only do this once.
+
+Control + Command + F fills the screen. Command + Q quits.
 
 Which download? Apple menu > About This Mac.
 "Chip: Apple M..." needs Apple-Silicon. "Processor: Intel" needs Intel.
@@ -24,4 +23,4 @@ KEYBOARD
 W A S D move, Shift sprint, Space jump, E swing (hold), X wings, Q dive,
 Z strike or talk, N map, J go to mission, B next mission, P menu
 
-Skyverse is built on swingverse by earthtojake (MIT License, see LICENSE.txt).
+Skyverse is built on swingverse by earthtojake (MIT License, see Skyverse LICENSE.txt).

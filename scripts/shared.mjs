@@ -10,14 +10,17 @@ export function shared(folder){
   return async req=>{
     const url=new URL(req.url,'http://x'),{pathname}=url
     if(!pathname.startsWith('/shared/'))return null
-    const home=['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress)&&local(req.headers.host)
+    const home=['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress)&&local(req.headers.host)&&process.env.SKYVERSE_OWNER!=='no'
     const names=async()=>(await readdir(folder).catch(()=>[])).map(n=>{try{return decodeURIComponent(n)}catch{return ""}}).filter(safe).sort()
     if(pathname==='/shared/list'&&req.method==='GET')return reply(200,{names:await names(),owner:home})
     let name
     try{name=decodeURIComponent(pathname.slice(8))}catch{return reply(400,{})}
     if(req.method==='GET'){
       if(!safe(name))return reply(404,{})
-      try{return {status:200,headers:{'Content-Type':'model/gltf-binary','X-Content-Type-Options':'nosniff'},body:await readFile(new URL('./'+encodeURIComponent(name),folder))}}
+      // Those uploaded on GitHub keep their names as written.
+      const file=(await readdir(folder).catch(()=>[])).find(n=>n===name||n===encodeURIComponent(name))
+      if(!file)return reply(404,{})
+      try{return {status:200,headers:{'Content-Type':'model/gltf-binary','X-Content-Type-Options':'nosniff'},body:await readFile(new URL('./'+encodeURIComponent(file),folder))}}
       catch{return reply(404,{})}
     }
     // Another site open in the owner's browser must not reach this.

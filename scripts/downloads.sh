@@ -1,33 +1,45 @@
 #!/bin/bash
-# Makes the three downloads in out/downloads from the built game (npm run
-# build), each with its own copy of Node inside, so players install nothing.
+# Makes Skyverse as an app of its own (app/) for each computer, in
+# out/downloads, from the built game (npm run build).
+#   scripts/downloads.sh [mac-intel] [mac-apple] [windows] [linux]
+# The Mac apps are signed ad hoc, which Apple chips need to run anything at
+# all, with rcodesign (https://github.com/indygreg/apple-platform-rs), named
+# in RCODESIGN if it is not on the path. An app Apple itself vouches for
+# needs a paid developer account.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-NODE=${NODE_RELEASE:-$(curl -fsS https://nodejs.org/dist/index.json | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).find(v=>v.version.startsWith('v24.')).version))")}
+ELECTRON=45.8.3 PACKAGER=20.3.1
 work=out/downloads/work
-rm -rf out/downloads && mkdir -p "$work/get"
-curl -fsS "https://nodejs.org/dist/$NODE/SHASUMS256.txt" -o "$work/get/sums"
-npx esbuild scripts/play.mjs --bundle --platform=node --format=esm --external:../test/d1.mjs --define:import.meta.main=false --outfile="$work/play.mjs" --log-level=error
-make() { # name, node's file, the program inside it
-  local name=$1 file=$2 program=$3 to="$work/$1/Skyverse"
-  curl -fsS "https://nodejs.org/dist/$NODE/$file" -o "$work/get/$file"
-  (cd "$work/get" && grep " $file\$" sums | sha256sum -c --quiet)
-  mkdir -p "$to/game" "$to/runtime" "$to/out" "$work/get/$name"
-  if [[ $file == *.zip ]]; then unzip -q "$work/get/$file" -d "$work/get/$name"; else tar -xzf "$work/get/$file" -C "$work/get/$name"; fi
-  cp "$work/get/$name"/*/"$program" "$to/runtime/"
-  cp "$work/get/$name"/*/LICENSE "$to/runtime/NODE-LICENSE.txt"
-  cp "$work/play.mjs" "$to/game/"; cp -r out/build "$to/out/build"; cp LICENSE "$to/LICENSE.txt"
-  if [[ $name == *Windows* ]]; then
-    printf '@echo off\r\ntitle Skyverse\r\ncd /d "%%~dp0"\r\nruntime\\node.exe game\\play.mjs\r\npause\r\n' > "$to/Play Skyverse.bat"
-    sed 's/$/\r/' scripts/downloads/windows.txt > "$to/READ ME FIRST.txt"
-  else
-    printf '#!/bin/bash\ncd "$(dirname "$0")"\nexec ./runtime/node game/play.mjs\n' > "$to/Play Skyverse.command"
-    chmod +x "$to/Play Skyverse.command" "$to/runtime/node"
+rm -rf "$work"; mkdir -p "$work/app/game" "$work/app/out"
+cp -r app/main.mjs app/preload.cjs app/package.json app/icon.png app/icons "$work/app/"
+cp -r out/build "$work/app/out/build"
+cp -r shared-characters "$work/app/"
+cp LICENSE "$work/app/LICENSE"
+npx esbuild scripts/serve.mjs --bundle --platform=node --format=esm --external:../test/d1.mjs --define:import.meta.main=false --outfile="$work/app/game/serve.mjs" --log-level=error
+make() { # download's name, platform, processor
+  local name=$1 platform=$2 arch=$3 to="$work/$1/Skyverse"
+  npx --yes "@electron/packager@$PACKAGER" "$work/app" Skyverse --platform="$platform" --arch="$arch" --electron-version="$ELECTRON" \
+    --icon=app/icon --asar --app-bundle-id=app.skyverse.game --app-category-type=public.app-category.action-games \
+    --app-version=1.0.0 --out="$work/$name" --overwrite --quiet
+  mkdir -p "$to"
+  if [ "$platform" = darwin ]; then
+    mv "$work/$name/Skyverse-$platform-$arch/Skyverse.app" "$to/"
+    "${RCODESIGN:-rcodesign}" sign "$to/Skyverse.app" > "$work/$name.sign.log" 2>&1
     cp scripts/downloads/mac.txt "$to/READ ME FIRST.txt"
+  else
+    mv "$work/$name/Skyverse-$platform-$arch"/* "$to/"
+    if [ "$platform" = win32 ]; then sed 's/$/\r/' scripts/downloads/windows.txt > "$to/READ ME FIRST.txt"; fi
   fi
-  (cd "$work/$name" && zip -qr "../../$name.zip" Skyverse)
+  cp LICENSE "$to/Skyverse LICENSE.txt"
+  if [ "$platform" != linux ]; then
+    rm -f "out/downloads/$name.zip"
+    (cd "$work/$name" && zip -qry "../../$name.zip" Skyverse)
+  fi
 }
-make Skyverse-Mac-Intel "node-$NODE-darwin-x64.tar.gz" bin/node
-make Skyverse-Mac-Apple-Silicon "node-$NODE-darwin-arm64.tar.gz" bin/node
-make Skyverse-Windows "node-$NODE-win-x64.zip" node.exe
+for which in ${*:-mac-intel mac-apple windows}; do case $which in
+  mac-intel) make Skyverse-Mac-Intel darwin x64;;
+  mac-apple) make Skyverse-Mac-Apple-Silicon darwin arm64;;
+  windows) make Skyverse-Windows win32 x64;;
+  linux) make Skyverse-Linux linux x64;;
+esac; done
 ls -la out/downloads/*.zip

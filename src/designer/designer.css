@@ -15,3 +15,7 @@
 .ink-controls .designer [hidden] {display:none}
 .ink-controls .designer .design-say {min-height:20px;margin-top:8px;text-align:center}
 .ink-controls .designer .design-say.locked {color:#b3262d}
+.ink-controls .designer .maker img {display:block;width:128px;height:128px;margin:4px auto}
+.ink-controls .designer .owner {margin-top:12px}
+.ink-controls .designer .owner summary {min-height:44px;line-height:44px;cursor:pointer}
+.ink-controls .designer .owner input {flex:1;min-width:0;height:44px;padding:0 10px;border:1.5px solid var(--ink);background:none;color:var(--ink);font:inherit}

@@ -12,4 +12,3 @@ out/
 # Python and OS clutter
 __pycache__/
 .DS_Store
-shared-characters/

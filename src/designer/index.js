@@ -6,9 +6,19 @@ import { dusk, slots, css } from '../player/wardrobe.js'
 import { print } from '../player/print.js'
 import { extras, applyDesign, tailorModel } from './apply.js'
 import { cast, lineup, choose, at as poster } from '../lineup.js'
+import { portrait, poses, views } from './icon.js'
 import './designer.css'
 
 const key = 'swing-design', size = 512
+// Sharing with everyone is the owner's: the button shows for whoever has typed
+// their code once, and GitHub itself takes files from the owner's account only.
+const code = 'skyverse-owner', ownerHash = '6dcc9be1cb6ae74865d9242e2933d80c72a91d72383d91f60f3f7693ca2c702b'
+const upload = 'https://github.com/me123581/skyverse/upload/main/shared-characters'
+async function isOwner(typed) {
+  if (!typed || !globalThis.crypto?.subtle) return false
+  const sum = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(typed.trim().toUpperCase()))
+  return [...new Uint8Array(sum)].map(b=>b.toString(16).padStart(2,'0')).join('') === ownerHash
+}
 const names = {jacket:'Jacket',lining:'Hood & trim',trousers:'Trousers',shoes:'Shoes'}
 const hex = css => parseInt(css.slice(1),16)
 const isColour = v => Number.isInteger(v) && v >= 0 && v <= 0xffffff
@@ -21,7 +31,9 @@ export function parse(text) {
   for (const s of slots) set[s] = isColour(v.set?.[s]) ? v.set[s] : dusk[s]
   return {on:v.on === true,set,wear:extras.map(([id])=>id).filter(id=>Array.isArray(v.wear) && v.wear.includes(id)),
     colour:isColour(v.colour) ? v.colour : 0xf2b632,
-    art:typeof v.art === 'string' && v.art.startsWith('data:image/') ? v.art : null,model:typeof v.model === 'string' ? v.model.slice(0,80) : null}
+    art:typeof v.art === 'string' && v.art.startsWith('data:image/') ? v.art : null,model:typeof v.model === 'string' ? v.model.slice(0,80) : null,
+    icon:{pose:Object.hasOwn(poses,v.icon?.pose) ? v.icon.pose : 'hero',view:Object.hasOwn(views,v.icon?.view) ? v.icon.view : 'chest',
+      turn:Number.isFinite(v.icon?.turn) ? Math.max(-80,Math.min(80,v.icon.turn)) : 25,back:/^#[0-9a-f]{6}$/i.test(v.icon?.back) ? v.icon.back : null}}
 }
 
 // The model's file, too large for localStorage.
@@ -45,12 +57,14 @@ async function open(bytes,parts) {
   catch (error) {
     throw new Error(/draco/i.test(error?.message) ? 'This file is packed with Draco. Export it again without compression.' : 'This file could not be read. It must be a .glb model.')
   }
-  return tailorModel(gltf.scene,parts)
+  const made = tailorModel(gltf.scene,parts)
+  made.portrait = portrait(gltf.scene)
+  return made
 }
 
 // `actor()` is the figure in play; `worn()` the outfit it goes back to;
 // `changed()` asks for a new frame, `fresh(root)` lets go of what was sent.
-export function designer({actor,worn,changed = ()=>{},fresh = ()=>{}}) {
+export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=>{}}) {
   let text = null
   try { text = localStorage.getItem(key) } catch { /* This page only. */ }
   const design = parse(text)
@@ -75,9 +89,13 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{}}) {
     '<p>Extra clothes:</p><div class="tools wear">'+extras.map(([id,name])=>`<button type="button" data-wear="${id}" aria-pressed="false">${name}</button>`).join('')+
     '<label><input type="color" data-d="colour"><span>Color</span></label></div>'+
     '<p>Your own 3D model (.glb with a skeleton):</p><div class="tools"><button type="button" data-do="model">Load model</button><button type="button" data-do="unmodel">Remove model</button></div>'+
-    '<div class="tools share" hidden><b>Keep this character to yourself, or share it with everyone who plays from this game?</b><button type="button" data-do="mine">Keep it for me</button><button type="button" data-do="share">Share with everyone</button></div>'+
+    '<div class="maker" hidden><p>App icon for this character:</p><img alt="App icon preview"><div class="tools poses">'+Object.entries(poses).map(([id,[name]])=>`<button type="button" data-pose="${id}" aria-pressed="false">${name}</button>`).join('')+'</div>'+
+    '<div class="tools views">'+Object.entries(views).map(([id,name])=>`<button type="button" data-view="${id}" aria-pressed="false">${name}</button>`).join('')+'</div>'+
+    '<div class="tools"><label><input type="color" data-d="back"><span>Background</span></label><label class="wide"><input type="range" data-d="turn" min="-80" max="80"><span>Turn</span></label><button type="button" data-do="again">Make another</button></div></div>'+
+    '<div class="tools share" hidden><b>Keep this character to yourself, or share it with everyone? Only share one you made or have permission to use.</b><button type="button" data-do="mine">Keep it for me</button><button type="button" data-do="share">Share with everyone</button></div>'+
     '<div class="everyone" hidden><p>Shared characters:</p><div class="tools names"></div></div>'+
     '<p>Main heroes on the loading screen (pick up to 3):</p><div class="stars">'+Object.keys(cast).map(id=>`<button type="button" data-star="${id}" aria-label="${cast[id][0]}${/masked/.test(id) ? ', masked' : ''}"><img src="${poster(id)}" alt="" loading="lazy"></button>`).join('')+'</div>'+
+    '<details class="owner"><summary>Game owner</summary><div class="tools"><input type="password" data-d="code" aria-label="Owner code" placeholder="Owner code"><button type="button" data-do="unlock">Unlock</button></div></details>'+
     '<div class="design-say" role="status"></div></div><input type="file" data-file="picture" accept="image/*" hidden><input type="file" data-file="model" accept=".glb" hidden>'
   const $ = q => node.querySelector(q)
   canvas.setAttribute('role','img')
@@ -106,7 +124,33 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{}}) {
     applyDesign(who,{...design,art:drawn ? canvas : null},model)
     fresh(who.root)
     changed()
+    badge()
   }
+  // The model's icon, drawn again whenever a choice about it changes.
+  let icon = null
+  function draw() {
+    $('.maker').hidden = !model
+    if (!model) { icon = null; return }
+    try {
+      const made = model.portrait.draw(design.icon)
+      icon = made.url
+      $('.maker img').src = icon
+      $('[data-d="back"]').value = made.back
+      $('[data-d="turn"]').value = design.icon.turn
+      for (const [k,q] of [['pose','.poses'],['view','.views']]) for (const b of $(q).children) b.setAttribute('aria-pressed',String(b.dataset[k] === design.icon[k]))
+    } catch (error) { icon = null; console.warn('Icon',error) }
+  }
+  let later = 0
+  function redraw() { cancelAnimationFrame(later); later = requestAnimationFrame(()=>{ draw(); badge(); clearTimeout(timer); timer = setTimeout(keep,400) }) }
+  const pick = list => list[Math.floor(Math.random()*list.length)]
+  function another() {
+    const {pose} = design.icon
+    design.icon = {pose:pick(Object.keys(poses).filter(p=>p !== pose)),view:pick(['face','chest','chest','full']),turn:Math.round(Math.random()*90-45),
+      back:'#'+[0,8,4].map(n=>{ const k = (n+another.hue/30)%12; return Math.round(255*(.5-.34*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0') }).join('')}
+    another.hue = (another.hue+137)%360
+    redraw()
+  }
+  another.hue = Math.random()*360
   let timer = 0
   const change = (turnOn = true) => { if (turnOn) design.on = true; show(); apply(); clearTimeout(timer); timer = setTimeout(keep,400) }
 
@@ -148,10 +192,12 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{}}) {
       const old = model
       model = next
       design.model = file.name.slice(0,80)
+      design.icon.back = null
+      draw()
       change()
-      old?.geometry.dispose(); old?.texture.dispose()
+      old?.geometry.dispose(); old?.texture.dispose(); old?.portrait.dispose()
       last = borrowed ? null : file
-      $('.share').hidden = borrowed || !owner
+      $('.share').hidden = borrowed || !(owner || keyed)
       let kept = true
       try { await shelf('readwrite',s=>s.put(bytes,'own')) } catch { kept = false }
       tell(kept ? 'Playing as '+design.model : 'Playing as '+design.model+'. It was too big to remember for next time.')
@@ -159,7 +205,8 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{}}) {
   }
   // Characters the owner of this game has shared, kept by its server
   // (scripts/shared.mjs). A game hosted without that keeps to itself.
-  let owner = false, last = null
+  let owner = false, keyed = false, last = null
+  try { isOwner(localStorage.getItem(code)).then(yes=>{ keyed = yes; $('.owner').hidden = yes }) } catch { /* Not here. */ }
   async function gather() {
     try {
       const r = await fetch('/shared/list'), v = r.ok && /json/.test(r.headers.get('content-type')) ? await r.json() : null
@@ -175,6 +222,10 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{}}) {
   }
   async function share() {
     if (!last) return
+    if (!owner) {
+      window.open(upload,'_blank','noopener')
+      return tell('GitHub is opening. Drop '+last.name+' there and press Commit changes. It comes with the next version of the game.')
+    }
     tell('Sharing…')
     try {
       const r = await fetch('/shared/'+encodeURIComponent(last.name),{method:'PUT',body:last})
@@ -185,11 +236,21 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{}}) {
     } catch (error) { tell('It could not be shared ('+error.message+'). It is still yours here.',true) }
   }
   gather()
+  async function unlock() {
+    const typed = $('[data-d="code"]').value
+    keyed = await isOwner(typed)
+    if (!keyed) return tell('That is not the owner code.',true)
+    try { localStorage.setItem(code,typed) } catch { /* This time only. */ }
+    $('.owner').hidden = true
+    $('.share').hidden = !last
+    tell('Owner unlocked. Load a character to share it.')
+  }
   async function unmodel() {
     const old = model
     model = design.model = null
+    draw()
     change(false)
-    old?.geometry.dispose(); old?.texture.dispose()
+    old?.geometry.dispose(); old?.texture.dispose(); old?.portrait.dispose()
     try { await shelf('readwrite',s=>s.delete('own')) } catch { /* Nothing was kept. */ }
     tell('Model removed')
   }
@@ -204,12 +265,16 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{}}) {
       design.wear = design.wear.includes(id) ? design.wear.filter(w=>w !== id) : [...design.wear,id]
       return change()
     }
+    if (b.dataset.pose) { design.icon.pose = b.dataset.pose; return redraw() }
+    if (b.dataset.view) { design.icon.view = b.dataset.view; return redraw() }
     const what = b.dataset.do
     if (what === 'rub') { rub = !rub; b.setAttribute('aria-pressed',String(rub)) }
     else if (what === 'undo') { const was = past.pop(); if (was) { g.putImageData(was,0,0); drawn = true; change() } }
     else if (what === 'clear') { remember(); g.clearRect(0,0,size,size); drawn = true; change() }
     else if (what === 'unmodel') unmodel()
     else if (what === 'share') share()
+    else if (what === 'again') another()
+    else if (what === 'unlock') unlock()
     else if (what === 'mine') { $('.share').hidden = true; tell('Kept on this device only.') }
     else $(`[data-file="${what}"]`).click()
   })
@@ -217,6 +282,8 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{}}) {
     const {slot,d} = e.target.dataset
     if (slot) { design.set[slot] = hex(e.target.value); change() }
     else if (d === 'colour') { design.colour = hex(e.target.value); change() }
+    else if (d === 'back') { design.icon.back = e.target.value; redraw() }
+    else if (d === 'turn') { design.icon.turn = Number(e.target.value); redraw() }
     else if (d === 'on') { design.on = e.target.checked; change(false) }
   })
   node.addEventListener('change',e=>{
@@ -241,12 +308,13 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{}}) {
         const bytes = await shelf('readonly',s=>s.get('own'))
         if (!bytes) throw new Error('gone')
         model = await open(bytes,actor().parts)
+        draw()
       } catch { design.model = null }
     }
     show()
     if (design.on) apply()
   })()
-  return {node,ready,apply:()=>{ if (design.on || actor().parts.actor.userData.design) apply() },bring,
+  return {node,ready,icon:()=>design.on && model ? icon : null,apply:()=>{ if (design.on || actor().parts.actor.userData.design) apply() },bring,
     // An outfit or person picked above takes the design off, or keeps it.
     off() { if (design.on) { design.on = false; show(); apply(); keep() } }}
 }
