@@ -1039,6 +1039,7 @@ async function start(){
   let hours=null
   try{hours=localStorage.getItem('swing-sky')}catch{/* This page only. */}
   const game=play(ctx,asset,first,{sky:skies.includes(hours)?hours:__QA__&&!params.has('roam')||proof?'sunset':'moving'})
+  if(__QA__)globalThis.stage={ctx,game}
   // The outfit and rope color this browser chose, on before the first frame.
   game.actor.wear(wardrobe.worn)
   globalThis.skyverseApp?.hero(wardrobe.person.id)
