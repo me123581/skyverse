@@ -1,0 +1,38 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync,readdirSync} from 'node:fs'
+import {Vector3} from 'three'
+import {settle,strain} from '../src/designer/fit.js'
+import {styles,styleNames} from '../src/render/real.js'
+
+const v=(x,y,z)=>new Vector3(x,y,z)
+const good=()=>new Map(Object.entries({pelvis:v(0,1,0),spine_01:v(0,1.1,0),spine_02:v(0,1.2,0),spine_03:v(0,1.35,0),
+  neck_01:v(0,1.5,0),head:v(0,1.6,0),thigh_l:v(.1,.95,0),thigh_r:v(-.1,.95,0)}))
+
+test('hips left on the floor go back to the top of the legs',()=>{
+  const from=good();from.get('pelvis').set(0,0,0)
+  settle(from,good())
+  assert(Math.abs(from.get('pelvis').y-1)<.03)
+})
+test('a bunched spine is spaced out again, in order',()=>{
+  const from=good();for(const n of ['spine_01','spine_02','spine_03'])from.get(n).set(0,1.01,0)
+  settle(from,good())
+  const y=['pelvis','spine_01','spine_02','spine_03','neck_01'].map(n=>from.get(n).y)
+  for(let i=1;i<y.length;i++)assert(y[i]-y[i-1]>.05,y.join())
+})
+test('a sound skeleton is left as it is',()=>{
+  const from=good();settle(from,good())
+  for(const [n,p] of good())assert(from.get(n).distanceTo(p)<1e-6,n)
+})
+test('strain is nothing for an even change of size, and large for a squashed part',()=>{
+  const rest=[],grown=[],bad=[],index=[]
+  for(let i=0;i<300;i++){const p=[Math.sin(i*7.1),i*.1,Math.cos(i*3.3)];rest.push(...p);grown.push(...p.map(x=>x*2))
+    bad.push(p[0],i<150?p[1]:p[1]*.01,p[2]*(i<150?1:.01));if(i>1)index.push(i-2,i-1,i)}
+  assert(strain(rest,grown,index)<1e-6)
+  assert(strain(rest,bad,index)>.5)
+})
+test('two looks, each with a name',()=>assert.deepEqual(styles.map(s=>styleNames[s]),['Comic','Realistic']))
+test('no source uses a look-behind, which older Safari cannot read',()=>{
+  const walk=d=>readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(d+'/'+e.name):/\.js$/.test(e.name)?[d+'/'+e.name]:[])
+  for(const f of walk(new URL('../src',import.meta.url).pathname))assert(!/\(\?<[=!]/.test(readFileSync(f,'utf8')),f)
+})

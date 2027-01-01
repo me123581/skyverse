@@ -148,7 +148,9 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
   ;(ctx.sidewalkGuests ??= []).push((t,dt,camera,player,visible)=>{
     if (!ride?.riders || !ride.frame) return
     for (const a of ride.riders) {
-      const [x,z] = outward(ride.frame,a.x,a.z)
+      const [x,z] = outward(ride.frame,a.x,a.z), eye = ctx.camera.position
+      // Nobody stands in front of the lens.
+      if (Math.hypot(x-eye.x,z-eye.z) < 1.3) continue
       visible.push(Object.assign(a.now ??= {...a},{x,z,y:ride.frame.y,yaw:a.turned+ride.frame.yaw}))
     }
   })

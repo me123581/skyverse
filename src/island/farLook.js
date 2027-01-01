@@ -2,6 +2,7 @@
 // painted dusk air (src/world/manhattan/glass.js), measured from the
 // camera instead of from a fixed shore, so the island keeps the same
 // rose, indigo and apricot bands, lit rooms and brush at any distance.
+import {daylightCode} from '../render/real.js'
 import * as T from 'three'
 import {pigments,windowInk} from '../world/manhattan/glass.js'
 import {STREET} from './far.js'
@@ -76,6 +77,7 @@ export function farLook(ctx,mask,cols,name) {
       varying vec4 vEdge;
       varying float vRim;
       ${ink}
+      ${daylightCode}
       void main(){
         // Past a kilometre and a half single panes are smaller than a
         // pixel and only flicker: the wall is painted as a body and its
@@ -120,6 +122,26 @@ export function farLook(ctx,mask,cols,name) {
         // Distance only tints toward the horizon's rose.
         float far=length(vWorld.xz-cameraPosition.xz);
         colour=mix(colour,mix(vec3(.62,.38,.5),vec3(.1,.1,.26),night),.42*smoothstep(2600.,9000.,far));
+        if(paint<.5){
+          // Realistic: the block's own colour in plain sun and sky.
+          vec3 s=normalize(sun),n=normalize(cross(dFdx(vWorld),dFdy(vWorld)));
+          if(dot(n,cameraPosition-vWorld)<0.)n=-n;
+          float low=1.-smoothstep(.2,.52,s.y);
+          vec3 alb=pow(clamp(natural(vPigment),0.,1.),vec3(2.2))*.84;
+          float pane=step(-.5,vDesign.x)*smoothstep(.32,.4,abs(fract(vEdge.x)-.5)*-1.+.72)*smoothstep(.3,.4,abs(fract(vEdge.y)-.5)*-1.+.74)*(1.-plain);
+          vec3 sky=mix(mix(vec3(.40,.56,.86),vec3(.42,.46,.66),low),vec3(.022,.032,.068),night);
+          vec3 key=mix(vec3(3.1,2.86,2.5),vec3(3.3,1.72,.82),low)*(1.-night);
+          float rise=clamp((vWorld.y-(${STREET.toFixed(2)}))/40.,0.,1.);
+          vec3 l=alb*(key*max(0.,dot(n,s))*mix(.35,1.,rise)+sky*mix(.35,.85,rise)*(n.y>.5?1.2:.8));
+          l=mix(l,sky*.5+alb*.05,pane*.55);
+          vec2 room=floor(vEdge.xy/vec2(3.,2.));
+          float pick=fract(sin(dot(room,vec2(12.9898,78.233))+vDesign.z*91.7)*43758.5453);
+          l+=step(.72,pick)*pane*vec3(.9,.52,.22)*night*.5;
+          float away=length(vWorld-cameraPosition);
+          vec3 hazy=mix(mix(vec3(.50,.66,.84),vec3(.66,.52,.50),low),vec3(.045,.055,.095),night);
+          l=mix(l,hazy,(1.-exp(-away*.00021))*.9);
+          colour=pow(max(l,0.),vec3(1./2.2));
+        }
         gl_FragColor=vec4(colour,1.);
       }
     `

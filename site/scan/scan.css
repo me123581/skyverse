@@ -1,0 +1,24 @@
+@font-face{font-family:Barlow;font-weight:400;src:url(../home/fonts/barlow-latin-400-normal.woff2);font-display:swap}
+@font-face{font-family:Barlow;font-weight:600;src:url(../home/fonts/barlow-latin-600-normal.woff2);font-display:swap}
+@font-face{font-family:Poster;font-weight:800;font-style:italic;src:url(../home/fonts/barlow-condensed-latin-800-italic.woff2);font-display:swap}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html{height:100%;background:linear-gradient(#262048,#120f2a 70%);background-attachment:fixed}
+body{min-height:100%;color:#fff3dc;font:400 19px/1.45 Barlow,system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:max(22px,env(safe-area-inset-top)) 22px max(26px,env(safe-area-inset-bottom))}
+h1,h2{font:italic 800 clamp(52px,16vw,76px)/.9 Poster,'Arial Narrow',sans-serif;text-shadow:-3px 3px 0 #ff5367;margin:8px 0 18px}
+h2{font-size:46px}
+ul{margin:18px 0 24px;padding-left:1.1em}li{margin:7px 0}li::marker{color:#ffb43a}
+button{display:block;width:100%;min-height:58px;padding:10px 24px;border:0;background:#ffb43a;color:#1c1230;font:600 21px Barlow,sans-serif;cursor:pointer;clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%)}
+button.plain{margin-top:10px;background:#ffffff1c;color:#fff3dc}
+button:focus-visible{outline:3px solid #fff3dc;outline-offset:-6px}
+button:disabled{opacity:.6}
+.small{margin-top:18px;font-size:16px;color:#d9cfe0}
+.view{position:relative;aspect-ratio:3/4;max-height:66vh;max-height:66svh;margin:auto;overflow:hidden;background:#000}
+video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.view svg{position:absolute;inset:0;width:100%;height:100%}
+.veil{fill:#120f2ab8;fill-rule:evenodd}
+#ticks path{fill:none;stroke:#ffffff55;stroke-width:7;stroke-linecap:round}
+#ticks .now{stroke:#ffb43a}#ticks .got{stroke:#3fd08c}
+#ask{min-height:3.2em;margin:14px 0 4px;text-align:center;font:600 25px/1.25 Barlow,sans-serif}
+#made{display:block;width:100%;max-height:60vh;max-height:60svh;object-fit:contain}

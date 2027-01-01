@@ -160,9 +160,46 @@ vec3 flourishes(vec3 col,vec2 p,float grain){
   return col;
 }
 /* actor */
+// Soft shade where surfaces meet, from the depths around a point.
+float corners(vec2 p,float z){
+  if(z>420.)return 1.;
+  float turn=hash(gl_FragCoord.xy)*6.2832,sum=0.;
+  float tall=invProj[1].y,wide=clamp(.9/(z*tall*2.),2.5*stepSize.y,.07);
+  float aspect=stepSize.x/stepSize.y;
+  vec2 ex=vec2(stepSize.x,0.),ey=vec2(0.,stepSize.y);
+  // How the surface itself leans, so that a slope does not shade itself.
+  float iz=1./z,l=1./meters(p-ex),r=1./meters(p+ex),d=1./meters(p-ey),u=1./meters(p+ey);
+  vec2 lean=vec2(abs(l-iz)<abs(r-iz)?iz-l:r-iz,abs(d-iz)<abs(u-iz)?iz-d:u-iz)/stepSize;
+  const int TAPS=12;
+  for(int i=0;i<TAPS;i++){
+    float k=(float(i)+.5)/float(TAPS),a=turn+float(i)*2.39996;
+    vec2 o=vec2(cos(a)*aspect,sin(a))*wide*sqrt(k);
+    float there=meters(p+o),plane=1./max(1e-5,iz+dot(lean,o));
+    float gap=plane-there;
+    sum+=smoothstep(.02+.0015*z,.16+.004*z,gap)*(1.-smoothstep(.9,2.6,gap));
+  }
+  return 1.-.62*sum/float(TAPS)*(1.-smoothstep(220.,420.,z));
+}
+// The realistic look's picture: no ink, no plates, the light of a camera.
+vec3 realPicture(vec2 p,float z){
+  vec4 shot=texture2D(film,p);
+  vec3 c=pow(max(shot.rgb,0.),vec3(2.2));
+  if(z<3200.)c*=mix(1.,corners(p,z),1.-smoothstep(.9,2.2,gray(c))*.7);
+  vec3 veil=texture2D(aura1,p).rgb*.2+texture2D(aura2,p).rgb*.28+texture2D(aura3,p).rgb*.28+texture2D(aura4,p).rgb*.24;
+  c+=veil*veil*(.16+.34*night);
+  // Exposure opens at night, as an eye does.
+  c*=mix(1.02,1.9,night);
+  c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);
+  c=pow(clamp(c,0.,1.),vec3(1./2.2));
+  c=mix(vec3(gray(c)),c,1.07);
+  vec2 v=p*(1.-p)*4.;
+  c*=1.-.10*(1.-pow(max(0.,v.x*v.y),.3));
+  return c+(hash(gl_FragCoord.xy+fract(time)*61.)-.5)*.012;
+}
 void main(){
   vec2 p=point;
   float z=meters(p);
+  if(paint<.5){gl_FragColor=vec4(realPicture(p,z),1.);return;}
   vec3 col=scan(p,z);
   if(loadOnWall>.001)col=palmShadows(col,p,z);
   if(rainy && z<36. && paint>.001)col=wetPaper(col,p,z);

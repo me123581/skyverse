@@ -178,10 +178,10 @@ test('no list of the controls mentions the dance',()=>{
   assert(!/dance|^\| G /im.test(keys))
 })
 
-test('a touch screen shows no Dance button',()=>{
+test('a touch screen has a Dance button of its own',()=>{
   const overlay=read('src/game/input/overlay.js')
   const pad=overlay.slice(overlay.indexOf('<div class="pad">'),overlay.indexOf('<dialog'))
   assert(pad.includes('data-do="togglePause"'))
-  assert(!/dance|emote/i.test(pad))
+  assert(pad.includes("tap('dance','Dance'"))
   assert(!/data-do="dance"|aria-label="Dance"/.test(overlay))
 })

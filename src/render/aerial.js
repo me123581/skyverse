@@ -1,8 +1,20 @@
 // Fog follows the light around the compass. Low Brooklyn streets keep their
 // blue fill while the upper stories dissolve into the rose sky.
+import {daylightCode} from './real.js'
 export const aerial = /* glsl */`
 uniform vec2 mist;
+${daylightCode}
+vec3 realAir(vec3 rgb,vec3 at){
+  vec3 ray=at-cameraPosition;
+  float reach=length(ray);ray/=max(.02,reach);
+  // Thinner higher up, thickest over the streets and the water.
+  float high=clamp((cameraPosition.y+at.y)*.5,0.,600.);
+  float veil=1.-exp(-max(0.,reach-30.)*.00030*(.45+.75*exp(-high*.006)));
+  vec3 s=normalize(sun),far=openSkyColour(normalize(vec3(ray.x,max(.03,ray.y*.3+.03),ray.z)),s,night);
+  return mix(rgb,pow(far,vec3(1./2.2))*.97,veil*.92);
+}
 vec3 air(vec3 rgb, vec3 worldPoint){
+  if(mist.x<-.5)return realAir(rgb,worldPoint);
   vec3 rayB = worldPoint - cameraPosition;
   float reachB = length(rayB);
   rayB *= 1./max(.025,reachB);

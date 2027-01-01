@@ -1,3 +1,4 @@
+import {daylightCode} from '../render/real.js'
 import * as T from 'three'
 import {features} from './features.js'
 import {drape} from './tailor.js'
@@ -37,7 +38,7 @@ export function depth(uniforms) {
 const common = /* glsl */`
 uniform float wind, time, paint, lit, night;
 varying float pocket;
-uniform vec3 sun, flow, curlLag, recognition;
+uniform vec3 sun, flow, curlLag, sway, recognition;
 uniform vec4 motion, look;
 varying vec4 swatch;
 varying vec2 mark, tex, polish;
@@ -77,7 +78,7 @@ void main(){
     float wave=position.x*16.+position.z*11.;
     float flutter=sin(4.6*time+wave)*wind*(1.+roof)+
       (1.4*gust+.48*roof)*sin(16.7*time-wave+position.y*28.);
-    vec3 loose=curlLag+vec3(.009*motion.x+.002*flutter+.006*gust*sin(21.7*time+wave),
+    vec3 loose=1.3*curlLag+.012*sway+vec3(.009*motion.x+.002*flutter+.006*gust*sin(21.7*time+wave),
        .005*motion.y+.003*flutter,-.009*motion.z-.002*flutter+.005*gust*cos(time*25.3+wave));
     // Let the little coil at the temple float a beat behind the wind.
     float forelock=smoothstep(52.,100.,rest.z)*recognition.x;
@@ -85,7 +86,7 @@ void main(){
     transformed+=brush.x*(loose+.008*breeze-.00079*stream);
   } else if(kind==JACKET && brush.z>0.){
     mat3 chest=mat3(skinMatrix);
-    vec3 pull=transpose(chest)*(.17*breeze-vec3(0.,.95,0.)-.061*stream);
+    vec3 pull=transpose(chest)*(.17*breeze-vec3(0.,.95,0.)-.061*stream+.8*sway);
     pull.x+=motion.x*.22+wind*.072*sin(4.*time+brush.y)+
       (.46*gust+.065*roof)*sin(19.*time+3.1*brush.y-1.7*brush.w);
     // Constrain the arc to the outside of her jacket.
@@ -97,7 +98,7 @@ void main(){
     float wave=brush.y*2.+position.y*23.;
     vec3 wake=vec3(.51*sin(19.3*time+wave),.54*cos(14.7*time-wave),.47*sin(24.4*time+wave));
     drift+=wake*(gust+.24*roof);
-    transformed+=.001*brush.x*(drift+breeze*(.52+.33*sin(time*4.+brush.y))-.039*stream);
+    transformed+=.001*brush.x*(5.*sway+drift+breeze*(.52+.33*sin(time*4.+brush.y))-.039*stream);
   }
   surface=mat3(modelMatrix)*objectNormal;
   vec4 p=modelMatrix*vec4(transformed,1.);
@@ -117,6 +118,7 @@ uniform vec4 lantern[6], flare[6];
 uniform vec4 panelCast[3];
 #endif
 /* key shadow */
+${daylightCode}
 float sat(float a){return clamp(a,0.,1.);}
 float sq(float v){return v*v;}
 float ss(float a,float b,float v){
@@ -381,7 +383,27 @@ void main(){
   if(kind==HOOD) c+=vec3(.22,.033,.048)*signal*(.51+.56*openness);
   if(skin) c+=vec3(.25,.107,.089)*signal*ao*(.57+.48*facingUp+.22*sky);
   if(kind==PRINT) c+=dye*pigment*(.29+.13*night)*signal;
-  c=mix(base,c,paint);
+  if(paint<.5){
+    // Realistic: cloth, skin, hair and metal in the city's own daylight.
+    vec3 s=normalize(sun),alb=pow(clamp(mix(vec3(luma(dye)),dye,skin||hair?.95:.66),0.,1.),vec3(2.2))*(skin?1.:.8);
+    float nl=dot(N,s),key3=available*shadow,nv=max(.04,ndv);
+    vec3 skyL=skyTint(s.y,night);
+    vec3 dome=mix(mix(vec3(.15,.135,.12),vec3(.05,.036,.022),night),skyL,ss(-.8,.9,N.y))+skyL*.18;
+    float shadeIn=ao*(1.-pocket*.45);
+    // Light goes a little way into skin and round its edge, red first.
+    vec3 wrap=skin?vec3(.34,.16,.09):hair?vec3(.2):vec3(.04);
+    vec3 lit3=max(vec3(0.),(vec3(nl)+wrap)/(1.+wrap));
+    float rough=metal?.3:hair?.42:skin?.48:ink?.9:kind==HOOD||kind==DENIM?.88:.72;
+    float nh=max(0.,spec),a2=rough*rough*rough*rough,q3=nh*nh*(a2-1.)+1.;
+    vec3 f0=metal?alb*.8+.08:vec3(skin?.03:.04);
+    vec3 F=f0+(1.-f0)*pow(1.-nv,5.);
+    vec3 sum=alb*(sunTint(s.y)*lit3*key3+dome*shadeIn);
+    sum+=sunTint(s.y)*key3*max(0.,nl)*min(12.,a2/max(1e-4,3.1416*q3*q3))*.25*F*4.*(hair?.5:1.);
+    sum+=skyL*F*(1.-rough*.7)*shadeIn*ss(-.5,.6,N.y);
+    // The nap of cloth catches the sky at its edge.
+    if(cloth||kind==HOOD)sum+=(alb+.03)*skyL*pow(edge,3.)*.45*shadeIn;
+    c=pow(max(sum,0.),vec3(1./2.2));
+  }
   if(kind==FACE && rest.z>53.) c=portrait(c,mark,lamp,sky);
 
   if(kind==HAND){

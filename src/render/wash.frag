@@ -290,11 +290,46 @@ void main(){
     lampPool*=1.-.8*tone.x*printed*(1.-smoothstep(r-mesh.z,r+mesh.z,mesh.x));
   }
   lit+=lampPool;
-  vec3 raw = base*(vec3(.52,.51,.53)*(.6+.64*openSky)+bright*facing*vec3(.85,.76,.65))+.012+glints*.57;
-  lit=mix(raw,lit,paint);
+  if(paint<.5){
+    // Realistic: the same surface in linear light. What it is made of says
+    // how rough it is; the sun, the sky and the street light it.
+    vec3 s=normalize(sun),alb=pow(clamp(natural(base),0.,1.),vec3(2.2))*.84;
+    bool metal=k==4||k==5||k==9;
+    float rough=glass>.5?.07:metal?.34:clamp(.92-spec*1.1-.3*(w.a-.5),.28,.95);
+    vec3 f0=metal?mix(vec3(.30),alb,.6):vec3(glass>.5?.075:.035);
+    float nv=max(.03,dot(n,eye)),nl=max(0.,dot(n,s))*smoothstep(-.02,.06,face);
+    vec3 half3=normalize(eye+s);
+    float nh=max(0.,dot(n,half3)),a2=rough*rough*rough*rough,q=nh*nh*(a2-1.)+1.;
+    float geo=.25/max(.03,mix(nl*nv,.5*(nl+nv),rough));
+    vec3 F=f0+(1.-f0)*pow(1.-max(0.,dot(eye,half3)),5.);
+    vec3 key=sunTint(s.y)*(1.-night)*shadow;
+    vec3 skyL=skyTint(s.y,night),street=mix(vec3(.15,.135,.12)*(.4+.6*(1.-night)),vec3(.05,.036,.022),night);
+    // Deep between the towers less sky comes down.
+    float open3=mix(.80,1.,above);
+    vec3 dome=mix(street*(.5+.5*openSky),skyL*open3,smoothstep(-.75,.9,n.y));
+    dome+=skyL*.16*open3;
+    vec3 body=alb*(metal?.45:1.);
+    vec3 sum=body*(key*nl+dome);
+    sum+=key*nl*F*min(28.,a2/max(1e-5,3.1416*q*q))*geo*(glass>.5?1.:.85);
+    vec3 mirrorRay=reflect(-eye,normalize(mix(N,n,.35)));
+    vec3 env=openSkyColour(normalize(vec3(mirrorRay.x,abs(mirrorRay.y)+.02,mirrorRay.z)),s,night);
+    vec3 Fe=f0+(max(vec3(1.-rough),f0)-f0)*pow(1.-nv,5.);
+    if(glass>.5){
+      // Panes give back the sky, and low down the walls across the street.
+      float over=smoothstep(-.02,.22,mirrorRay.y+.05*sin(floor(atan(mirrorRay.x,mirrorRay.z)*9.)*2.7));
+      env=mix(mix(vec3(.10,.10,.105),vec3(.012,.014,.022),night)+.10*skyL,env,over);
+      sum=sum*.55+env*(Fe+.26);
+    }else sum+=env*Fe*(1.-rough*.72)*open3*(metal?1.4:1.);
+    vec3 lamps=lampPool*lampPool*.9+alb*lampPool*1.5;
+    lit=pow(max(sum+lamps,vec3(0.)),vec3(1./2.2));
+  }
   lit*=grip;
+  // By day a lit room hardly shows through its window.
+  if(paint<.5){base=mix(natural(base),base,.3*night);glow*=mix(k==8?.06:.55,1.,night);}
   lit=mix(lit,base*max(1.,glow),clamp(glow,0.,1.));
   /* finish */
+  // Painted windows and trims take the real colours of glass and stone.
+  if(paint<.5)lit=mix(natural(lit),lit,.72*night);
   // A cool shadow on the masonry picks up the same copper as the
   // high windows on the opposite side of the avenue.
   vec3 rooftops=air(max(lit,vec3(.002)),p);

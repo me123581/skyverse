@@ -112,11 +112,11 @@ test('each setting shows only to the players it is for, where the device can do 
   assert.equal(SETTINGS.at(-1).do,'toggleMusic')
   // What each player is offered with everything the device can do.
   const shown = (mode, device) => SETTINGS.filter(s=>offered(s,mode,device)).map(s=>s.name)
-  assert.deepEqual(shown('touch',everything),['Sound','Sky','Graphics','Auto cam','Vibrate','Radio'])
-  assert.deepEqual(shown('touch',{pulse:false, fullscreen:true}),['Sound','Sky','Graphics','Auto cam','Radio'])
-  assert.deepEqual(shown('keys',{...everything, rumble:true}),['Sound','Sky','Graphics','Auto cam','Fullscreen','Radio'])
-  assert.deepEqual(shown('controller',{...everything, rumble:true}),['Sound','Sky','Graphics','Auto cam','Vibrate','Fullscreen','Radio'])
-  assert.deepEqual(shown('controller',{...everything, rumble:false}),['Sound','Sky','Graphics','Auto cam','Fullscreen','Radio'])
+  assert.deepEqual(shown('touch',everything),['Sound','Sky','Style','Graphics','Auto cam','Vibrate','Radio'])
+  assert.deepEqual(shown('touch',{pulse:false, fullscreen:true}),['Sound','Sky','Style','Graphics','Auto cam','Radio'])
+  assert.deepEqual(shown('keys',{...everything, rumble:true}),['Sound','Sky','Style','Graphics','Auto cam','Fullscreen','Radio'])
+  assert.deepEqual(shown('controller',{...everything, rumble:true}),['Sound','Sky','Style','Graphics','Auto cam','Vibrate','Fullscreen','Radio'])
+  assert.deepEqual(shown('controller',{...everything, rumble:false}),['Sound','Sky','Style','Graphics','Auto cam','Fullscreen','Radio'])
   // The card starts as the first player sees it.
   const hidden = (card, name) => new RegExp('data-do="'+name+'"[^>]* hidden>').test(card)
   const keys = markup({state:{}, device:everything, mode:'keys'})

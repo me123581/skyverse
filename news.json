@@ -1,13 +1,25 @@
 {
- "title": "The Any Name update",
+ "title": "The Real City update",
  "notes": [
   [
-   "Name your hero",
-   "Load a character in Skins, type any name you like and press Save name. The name of the file does not matter."
+   "Comic or Realistic",
+   "Open the menu and press Style. Realistic has natural light, soft shadows, window reflections and brick."
   ],
   [
-   "Sharing goes through GitHub",
-   "Share with everyone opens GitHub again. Drop your file there and press Commit changes."
+   "Scan your face",
+   "In Skins, press Scan my face, point your phone at the code, and wear your own face."
+  ],
+  [
+   "Touch buttons for everything",
+   "Wings, hand, map, mission and dance buttons on phones and tablets."
+  ],
+  [
+   "Loads on more devices",
+   "Older iPhones and iPads can start the game, and simple graphics turn on by themselves if needed."
+  ],
+  [
+   "Better bodies",
+   "Squashed characters are straightened out. Hair and loose clothes swing as you move. Coming down from a roof works."
   ]
  ]
 }

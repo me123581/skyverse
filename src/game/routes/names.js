@@ -39,7 +39,11 @@ export const plain = name => squash(String(name).toLowerCase())
 // anywhere one.
 function foul(raw) {
   const humps = fold(raw).replace(/([A-Z]+)([A-Z][a-z])/g,'$1 $2').replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase()
-  const ends = humps.replace(/(?<![a-z\d@$])\d+|\d+(?![a-z\d@$])/g,' ')
+  const ends = humps.replace(/\d+/g,(run,at,all)=>{
+    // Written without a look behind, which older Safari cannot read at all.
+    const inner = c => !!c && /[a-z\d@$]/.test(c)
+    return inner(all[at-1]) && inner(all[at+run.length]) ? run : ' '
+  })
   const read = (text,one) => text.replace(/[\d@$]/g,c=>c === '1' ? one : leet[c])
   const texts = [humps,ends].flatMap(text=>['i','l'].map(one=>read(text,one))).concat(humps)
   for (const text of texts.concat(texts.map(text=>text.replace(/v/g,'u')))) {

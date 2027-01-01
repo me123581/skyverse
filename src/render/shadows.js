@@ -11,11 +11,21 @@ uniform vec4 solar_cityEye, solar_coreEye, solar_roofsEye, solar_actorEye;
 uniform vec3 solar_cityScale, solar_coreScale, solar_roofsScale, solar_actorScale;
 uniform int solar_active;
 uniform bool solar_low, solar_expanded;
+uniform float solar_soft;
 uniform float solar_skew;
 
 float solar_pcf(highp sampler2DShadow depthMap, vec3 p, float radius) {
   if (solar_low) return texture(depthMap,p);
   vec2 r=vec2(radius)/vec2(textureSize(depthMap,0));
+  if (solar_soft>.5) {
+    // Realistic: a round, wider edge, turned at every pixel so it has no steps.
+    float a=fract(52.9829189*fract(dot(floor(p.xy*4./r),vec2(.06711056,.00583715))))*6.2832,sum=0.;
+    for (int i=0;i<10;i++) {
+      float k=sqrt((float(i)+.5)/10.)*3.3,b=a+float(i)*2.39996;
+      sum+=texture(depthMap,p+vec3(vec2(cos(b),sin(b))*r*k,0.));
+    }
+    return sum*.1;
+  }
   return .25*(texture(depthMap,p+vec3( r.x, r.y,0.))+
               texture(depthMap,p+vec3(-r.x, r.y,0.))+
               texture(depthMap,p+vec3( r.x,-r.y,0.))+
@@ -271,6 +281,7 @@ export function makeShadows(ctx) {
   u.solar_axes={value:new T.Matrix3()}
   u.solar_low={value:!!ctx.low}
   u.solar_expanded={value:false}
+  u.solar_soft={value:0}
 
   const plain=new T.MeshDepthMaterial({
     side:T.DoubleSide,colorWrite:false,

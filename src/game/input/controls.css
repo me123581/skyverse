@@ -149,7 +149,7 @@
 .ink-controls .play button {
   position:absolute;
   touch-action:none;
-  opacity:.66;
+  opacity:.86;
   color:#fff2d9;
   transition:opacity .13s;
 }
@@ -190,6 +190,14 @@
 .ink-controls [data-hold="jump"],.ink-controls [data-hold="dive"] {width:calc(62px*var(--u));height:calc(62px*var(--u))}
 .ink-controls [data-hold="jump"] {right:calc(var(--bx) + 6px*var(--u));bottom:calc(var(--by) + 174px*var(--u))}
 .ink-controls [data-hold="dive"] {right:calc(var(--bx) + 83px*var(--u));bottom:calc(var(--by) + 8px*var(--u))}
+.ink-controls [data-tap] {width:calc(54px*var(--u));height:calc(54px*var(--u))}
+.ink-controls [data-tap="wings"] {right:calc(var(--bx) + 84px*var(--u));bottom:calc(var(--by) + 176px*var(--u))}
+.ink-controls [data-tap="strike"] {right:calc(var(--bx) + 134px*var(--u));bottom:calc(var(--by) + 104px*var(--u))}
+.ink-controls [data-tap="map"],.ink-controls [data-tap="missionGo"],.ink-controls [data-tap="dance"] {
+  width:calc(44px*var(--u));height:calc(44px*var(--u));bottom:calc(var(--by) + 122px)}
+.ink-controls [data-tap="map"] {left:calc(var(--left) + var(--edge))}
+.ink-controls [data-tap="missionGo"] {left:calc(var(--left) + var(--edge) + 54px*var(--u))}
+.ink-controls [data-tap="dance"] {left:calc(var(--left) + var(--edge) + 108px*var(--u))}
 .ink-controls .stick {
   display:grid;
   place-items:center;

@@ -69,7 +69,7 @@ test('the page: a tab for each device, the one in use chosen, its list a table o
   assert.match(html,/data-device="keyboard" aria-selected="false"/)
   assert.match(list('keyboard'),/<dt>Radio on or off<\/dt><dd><kbd>M<\/kbd><\/dd>/)
   assert.match(list('keyboard'),/<dt>Pause<\/dt><dd><kbd>Esc<\/kbd><i>or<\/i><kbd>P<\/kbd><\/dd>/)
-  assert.match(list('touch'),/<dt>Big map<\/dt><dd><span>Tap the map<\/span><\/dd>/)
+  assert.match(list('touch'),/<dt>Big map<\/dt><dd><span>Map button<\/span><\/dd>/)
   // Offered to the menu, opened on the device in use.
   assert.match(read('src/main.js'),/ui\.menu\.offer\(controlsPanel\(\{device:\(\)=>ui\.device,sense\}\),'controls'\)/)
 })

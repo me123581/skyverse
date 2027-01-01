@@ -138,6 +138,10 @@ void main() {
     vec3 sky = air(c,water)+vec3(.121,.071,.014)*(1.-night);
     c = mix(c,sky,.8*haze);
   }
+  if (paint < .5) {
+    float calm = .16/(1.+dist*.004);
+    c = air(openWater(water,vec2(chop,stroke)*calm,vec4(ink.rgb*2.,ink.a*strength),foam*.6*(1.-smoothstep(900.,2600.,dist)),deck+tint*lamp*near*night*.5,normalize(sun),night),water);
+  }
   gl_FragColor = vec4(max(c,vec3(.002)),1.);
 }
 `

@@ -23,11 +23,12 @@ import {area,reverse} from './polygon.js'
 import {planFile} from './planFile.js'
 import {waterfront} from './water/walk.js'
 import {make} from './approach/makers.js'
+import {gunzip} from '../gunzip.js'
 
 async function bytes(url) {
   const response = await fetch(url)
   if (!response.ok) throw new Error(response.status+' '+url)
-  return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+  return gunzip(response)
 }
 
 // A tile's detail is drawn on batches, part by part, and a tenth of it is

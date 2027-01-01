@@ -25,6 +25,8 @@ import {perf} from './perf.js'
 import {firstView,atBottom,picked,probe} from './probe.js'
 import {figureShadows} from './player/shade.js'
 import {graphics,returns} from './graphics.js'
+import {goSafe,blank,safe,leaveSafe} from './safe.js'
+import {styles,chosenStyle,setStyle} from './render/real.js'
 import {looker} from './render/fault.js'
 import {vitals,refusal,family,unlinked} from './vitals.js'
 import {leaderboard,ownBest,player,follow} from './game/routes/board.js'
@@ -156,6 +158,7 @@ function gone(e){
   // restored in place. Reload, at the same settings.
   const ended=ending()
   again=gfx.lost({playing:started,...ended})
+  if(lived&&!started&&!proof&&goSafe())return
   // Where every context was lost at birth (render/open.js), nothing the page
   // can ask for helps: the browser must start afresh.
   const button=()=>failed(lived?'The graphics connection was lost. Try again.':
@@ -255,6 +258,7 @@ function realtime(ctx,game,wardrobe){
   // the city's course is raced from the Map page. The browser tests' build
   // keeps the course first unless ?roam asks.
   const padKind=()=>kindOf([...navigator.getGamepads?.()??[]].find(g=>g?.connected)?.id)
+  state.style=proof?'comic':chosenStyle()
   const missions=island&&!proof&&!linkedMap()&&(!__QA__||params.has('roam'))
   let racing=false,story=null,rides=null
   const chapter=()=>{try{const i=sessionStorage.getItem('skyverse-chapter');sessionStorage.removeItem('skyverse-chapter');return /^[0-9]$/.test(i)?Number(i):null}catch{return null}}
@@ -279,6 +283,12 @@ function realtime(ctx,game,wardrobe){
       try{localStorage.setItem('swing-sky',state.sky)}catch{/* This page only. */}
       sync()
     },
+    // Comic or realistic: the same city, lit another way (render/real.js).
+    toggleStyle(){
+      state.style=styles[(styles.indexOf(state.style)+1)%styles.length]
+      setStyle(ctx,state.style)
+      sync()
+    },
     togglePause(){
       // The course maker and a course's own cards hold the game until done.
       if(courses?.holds)return
@@ -298,7 +308,8 @@ function realtime(ctx,game,wardrobe){
       }
       sync()
     },
-    quality(){gfx.cycle();sync()},
+    // Simple graphics were turned on for a device that failed: this is the way back.
+    quality(){if(safe()){leaveSafe();location.reload();return}gfx.cycle();sync()},
     toggleSound(){sound.toggle();sync()},
     // M, and the tuner's power switch: the music on or off, the radio or the
     // game's own score.
@@ -420,6 +431,7 @@ function realtime(ctx,game,wardrobe){
       const answer=wardrobe.choose(id)
       if(!answer.locked)design?.off()
       game.actor.wear(answer.set)
+      design?.apply()
       refresh=true
       return answer
     },
@@ -945,7 +957,9 @@ async function start(){
   lived=true
   report?.opened(opened.tried)
   // A program the card will not link draws nothing: an error like any other.
-  opened.renderer.debug.onShaderError=(...told)=>{const said=unlinked(...told);console.error(said);report?.error(said)}
+  opened.renderer.debug.onShaderError=(...told)=>{const said=unlinked(...told);console.error(said);report?.error(said)
+    // Found while loading: once more, with the plainest graphics.
+    if(!started&&!proof)setTimeout(goSafe,0)}
   const apple=!proof&&family(opened.renderer.getContext())==='apple'
   // What this device gives the game to hold (budget.js), now that its card
   // is known: the same on every visit, whatever pages before it went
@@ -1058,6 +1072,7 @@ async function start(){
   const game=play(ctx,asset,first,{sky:skies.includes(hours)?hours:__QA__&&!params.has('roam')||proof?'sunset':'moving'})
   if(__QA__)globalThis.stage={ctx,game}
   // The outfit and rope color this browser chose, on before the first frame.
+  setStyle(ctx,proof?'comic':chosenStyle(),false)
   game.actor.wear(wardrobe.worn)
   globalThis.skyverseApp?.hero(wardrobe.person.id)
   game.web(wardrobe.web)
@@ -1113,6 +1128,11 @@ async function start(){
   if(!proof)gfx.measure(()=>game.render(0),ctx.renderer.getContext(),w,h)
   report?.started(gfx.started)
   if(lost)return
+  // A device that drew nothing at all gets the plainest graphics instead.
+  if(!proof){
+    game.render(0,true)
+    if(blank(ctx.renderer.getContext())&&goSafe())return
+  }
   started=true
   // The figures' shadows from fewer triangles, now that loading is over:
   // in Manhattan, where the city's shade hides most of the difference, and
@@ -1151,6 +1171,7 @@ start().catch(error=>{
   // been passed over, while it was being tried.
   if(!lived&&stillborn(canvas))gone()
   if(lost)return
+  if(lived&&!started&&!proof&&goSafe())return
   // With no context at all, tally why, beside the error itself.
   if(String(error).includes('Error creating WebGL')){
     report?.error('WebGL 2 refused: '+refused)
@@ -1163,7 +1184,7 @@ start().catch(error=>{
     }
   }
   failed(String(error).includes('WebGL')?
-    'This scene needs a browser with WebGL 2 enabled.':'The scene could not load.',error)
+    'This device’s browser has 3D graphics (WebGL 2) turned off or is too old. Update the browser or device, or try Chrome, Edge or Safari.':'The city could not load. Check your internet, then try again.',error)
 })
 
 // The cue for a checkpoint: a bright bell, a step up a five-note scale each time,

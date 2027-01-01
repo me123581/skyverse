@@ -257,6 +257,7 @@ void main() {
     vec3 sky = air(c,water) + vec3(.121,.071,.014)*(1.-night);
     c = mix(c,sky,.87*haze);
   }
+  if (paint < .5) c = air(openWater(water,vec2(chop,stroke)*.16/(1.+dist*.004),vec4(0.),0.,vec3(0.),normalize(sun),night),water);
   gl_FragColor = vec4(max(c,vec3(.002)),1.);
 }
 `

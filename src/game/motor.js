@@ -127,8 +127,9 @@ export function createMotor(ctx) {
   // Put on the floor underfoot, whatever the body was doing: for one who has
   // just been set down inside a vehicle (rides/).
   function stand() {
-    support = feet.below(p.x,p.y+.055,p.z,.11)
-    if (!support) return false
+    // A cabin that climbs or sinks has moved on a little since its floor was
+    // last looked at: look further for it, and stand there even so.
+    support = feet.below(p.x,p.y+.055,p.z,.11) || feet.below(p.x,p.y+.5,p.z,1)
     ascent.clear()
     rope.release()
     endLine()

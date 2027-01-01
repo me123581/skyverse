@@ -72,7 +72,7 @@ export function makePlayer(asset, shared = {}, look = {}, sewn = null) {
     night:u(0), lit:u(1), time:u(0), ...shared,
     art:u(print()), twill:u(denim()),
     look:u(new T.Vector4()), motion:u(new T.Vector4()), recognition:u(new T.Vector3()),
-    flow:u(new T.Vector3()), curlLag:u(new T.Vector3()), damp:u(new T.Vector2(-1e4,0))
+    flow:u(new T.Vector3()), curlLag:u(new T.Vector3()), sway:u(new T.Vector3()), damp:u(new T.Vector2(-1e4,0))
   }
   const {actor,bones,bind,index,exits} = assemble(asset,uniforms,look,sewn)
   // Its own shadow from fewer triangles, once play has begun (shade.js).
@@ -131,6 +131,21 @@ export function makePlayer(asset, shared = {}, look = {}, sewn = null) {
     player.uniforms=uniforms
     globalThis.rook=player
   }
+  // Loose cloth hangs on a soft spring: it stays behind when the body starts,
+  // runs on when it stops, and comes to rest after a swing or two.
+  const last=new T.Vector3(),push=new T.Vector3(),pace=new T.Vector3()
+  function settle(dt,reset,velocity){
+    const sway=uniforms.sway.value
+    if(reset||!(dt>0)){last.copy(velocity);pace.setScalar(0);if(reset)sway.setScalar(0);return}
+    push.copy(velocity).sub(last).divideScalar(dt).clampLength(0,60).applyAxisAngle(up,-root.rotation.y)
+    last.copy(velocity)
+    for(let left=Math.min(dt,.1);left>1e-5;left-=1/120){
+      const h=Math.min(left,1/120)
+      pace.addScaledVector(sway,-170*h).addScaledVector(push,-3.2*h).multiplyScalar(Math.exp(-7.5*h))
+      sway.addScaledVector(pace,h)
+    }
+    sway.clampLength(0,1)
+  }
   function update(t,dt,speed,reset,action) {
     player.action=action
     // The solvers read the motor's state through one place: see phases.js.
@@ -154,6 +169,7 @@ export function makePlayer(asset, shared = {}, look = {}, sewn = null) {
     const velocity = action?.velocity || where.set(0,0,speed).applyAxisAngle(up,root.rotation.y)
     draft.lerp(velocity,reset ? 1 : 1-Math.exp(-dt*13))
     uniforms.flow.value.copy(draft).applyAxisAngle(up,-root.rotation.y)
+    settle(dt,reset,velocity)
     for(let i=0; i<2; i++) {
       wrists[i].setScalar(0)
       for(const {point,bone,weight} of exits[i]){

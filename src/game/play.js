@@ -168,7 +168,7 @@ export function play(ctx,asset,first,{sky='sunset'}={}){
   }
 
   function render(dt,hide=false){
-    u.paint.value=+state.paint
+    u.paint.value=+(state.paint&&ctx.style!=='real')
     routes.draw(camera,{paused:state.paused,hide})
     ctx.render(t,dt,motor.position,actor)
     routes.painted(dt,ctx.canvas)

@@ -10,6 +10,7 @@ import { extras, applyDesign, tailorModel } from './apply.js'
 import { cast, lineup, choose, drop, at as poster } from '../lineup.js'
 import { check, hang, build, slim } from './rig.js'
 import { portrait, poses, views } from './icon.js'
+import { facePanel } from '../face/panel.js'
 import './designer.css'
 
 const key = 'swing-design', size = 512
@@ -37,6 +38,7 @@ export function parse(text) {
     art:typeof v.art === 'string' && v.art.startsWith('data:image/') ? v.art : null,model:typeof v.model === 'string' ? v.model.slice(0,80) : null,
     mine:typeof v.mine === 'string' ? v.mine.slice(0,80) : null,
     remake:v.remake === true,borrowed:v.borrowed === true,
+    face:{on:v.face?.on === true,hair:isColour(v.face?.hair) ? v.face.hair : null,bald:v.face?.bald === true,light:Number.isFinite(v.face?.light) ? Math.max(-.8,Math.min(.8,v.face.light)) : 0},
     icon:{pose:Object.hasOwn(poses,v.icon?.pose) ? v.icon.pose : 'hero',view:Object.hasOwn(views,v.icon?.view) ? v.icon.view : 'chest',
       turn:Number.isFinite(v.icon?.turn) ? Math.max(-80,Math.min(80,v.icon.turn)) : 25,back:/^#[0-9a-f]{6}$/i.test(v.icon?.back) ? v.icon.back : null}}
 }
@@ -56,6 +58,7 @@ function shelf(mode,act) {
 }
 // `remake` sets the model's own skeleton aside for one made here.
 async function load(bytes,remake = false) {
+  bytes = bytes.slice(0)
   const {GLTFLoader} = await import('three/addons/loaders/GLTFLoader.js')
   const {MeshoptDecoder} = await import('meshoptimizer/decoder')
   const {unpacker} = await import('./unpack.js')
@@ -75,9 +78,20 @@ async function load(bytes,remake = false) {
   return {scene,report}
 }
 async function open(bytes,parts,remake = false) {
-  const {scene,report} = await load(bytes,remake)
+  let {scene,report} = await load(bytes,remake)
   report.slimmed = await slim(scene)
-  const made = tailorModel(scene,parts)
+  let made = tailorModel(scene,parts)
+  // Squashed or pulled about by its own skeleton: one is made from the
+  // body's shape, and whichever keeps the body truer is worn.
+  if (!report.made && made.strain > .75) try {
+    const other = await load(bytes.slice(0),true)
+    other.report.slimmed = await slim(other.scene)
+    const next = tailorModel(other.scene,parts)
+    if (next.strain < made.strain*.8) {
+      made.geometry.dispose(); made.texture.dispose()
+      made = next; scene = other.scene; report = other.report; report.squashed = true
+    } else { next.geometry.dispose(); next.texture.dispose() }
+  } catch { /* Its own it is. */ }
   made.portrait = portrait(scene)
   made.report = report
   return made
@@ -168,8 +182,8 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
   }
   function present() {
     const list = people().filter(id=>!gone(id))
-    cards?.guests({list:list.map(id=>({id,name:titled(id.slice(2)),face:pictures.get(id)?.face})),
-      playing:()=>design.on && model ? (design.borrowed ? 's:' : 'm:')+design.model : null,pick:summon,opened:()=>takePictures()})
+    cards?.guests({list:[...face.card ? [{id:'f:me',name:'You',face:face.card}] : [],...list.map(id=>({id,name:titled(id.slice(2)),face:pictures.get(id)?.face}))],
+      playing:()=>face.on ? 'f:me' : design.on && model ? (design.borrowed ? 's:' : 'm:')+design.model : null,pick:summon,opened:()=>takePictures()})
     for (const b of node.querySelectorAll('[data-star^="guest:"]')) b.remove()
     for (const id of list) if (pictures.get(id)?.poster) {
       const b = document.createElement('button')
@@ -203,6 +217,8 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     taking = false
   }
   async function summon(id,say) {
+    if (id === 'f:me') { if (model) design.on = false; await face.wear(true); return say('Playing as you') }
+    design.face.on = false
     if (design.on && model && id === (design.borrowed ? 's:' : 'm:')+design.model) return
     if (model && id.slice(2) === design.model && (id[0] === 's') === design.borrowed) { change(); present(); return say('Playing '+titled(design.model)) }
     say(titled(id.slice(2))+' is on the way')
@@ -214,6 +230,10 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     } catch (error) { say(error.message,true) }
   }
 
+  const face = facePanel({design,shelf,tell,actor,person:()=>cards?.person?.() ?? 'rook',become:id=>{ staying = true; return Promise.resolve(cards?.call(id)).finally(()=>{ staying = false }) },
+    keep,change:()=>{ if (design.face.on && model) design.on = false; change(false); present() }})
+  let staying = false
+  $('.bench').before(face.node)
   const stars = list => { for (const b of node.querySelectorAll('[data-star]')) b.setAttribute('aria-pressed',String(list.includes(b.dataset.star))) }
   stars(lineup())
   function show() {
@@ -234,6 +254,7 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     const who = actor()
     who.wear(design.on ? {...design.set} : worn())
     applyDesign(who,{...design,art:drawn ? canvas : null},model)
+    face.dress()
     fresh(who.root)
     changed()
     badge()
@@ -301,7 +322,7 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     const r = model?.report
     $('.bones').hidden = !r
     if (!r) return
-    $('.verdict').textContent = (r.made && r.good ? 'Using a skeleton made here instead of its own ('+r.bones+' bones).' :
+    $('.verdict').textContent = (r.squashed ? 'Its own skeleton squashed the body, so a new one was made to match its shape.' : r.made && r.good ? 'Using a skeleton made here instead of its own ('+r.bones+' bones).' :
       r.made && r.bones ? 'Its skeleton had missing or unknown parts, so a new one was made.' :
       r.made ? 'It had no skeleton, so one was made.' : 'Its own skeleton works ('+r.bones+' bones).')+(r.slimmed ? ' It was very detailed, so it was made lighter.' : '')
     $('.bones ul').replaceChildren(...r.parts.map(([name,ok,needed])=>{
@@ -332,6 +353,7 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
       design.model = file.name.slice(0,80)
       design.borrowed = borrowed
       design.remake = anew
+      design.face.on = false
       const id = (borrowed ? 's:' : 'm:')+design.model
       if (!borrowed && !again) design.mine = design.model
       if (!again || !pictures.get(id)?.face) try {
@@ -525,11 +547,12 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
         draw()
       } catch { design.model = null }
     }
+    await face.ready
     show()
-    if (design.on) apply()
+    if (design.on || design.face.on) apply()
     present()
   })()
-  return {node,ready,icon:()=>design.on && model ? icon : null,apply:()=>{ if (design.on || actor().parts.actor.userData.design) apply() },bring,
+  return {node,ready,icon:()=>design.on && model ? icon : null,apply:()=>{ if (design.on || design.face.on || actor().parts.actor.userData.design) apply() },bring,
     // An outfit or person picked above takes the design off, or keeps it.
     // A hero of the game's own was picked: the loaded one steps aside.
     // For the story (missions/): who else could play a part, and a figure
@@ -541,6 +564,6 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
       if (!bytes) throw new Error('Gone')
       applyDesign(who,{on:true,set:dusk,wear:[],colour:0},await open(bytes,who.parts))
     },
-    leave() { if (design.on && model) { design.on = false; show(); keep() } },
+    leave() { if (!staying && design.face.on) { design.face.on = false; keep(); present() } if (design.on && model) { design.on = false; show(); keep() } },
     off() { if (design.on) { design.on = false; show(); apply(); keep() } }}
 }

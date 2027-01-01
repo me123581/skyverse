@@ -124,6 +124,53 @@ export function moves(from,to) {
   return out
 }
 
+// Some exporters leave the hips on the floor or bunch the spine together.
+// Joints like that are put where the body around them says they belong.
+export function settle(from,to) {
+  const a = from.get('thigh_l'), b = from.get('thigh_r'), head = from.get('head'), at = from.get('pelvis')
+  if (!a || !b || !head || !at) return
+  const hips = a.clone().add(b).multiplyScalar(.5), tall = head.distanceTo(hips)
+  const ours = to.get('thigh_l').clone().add(to.get('thigh_r')).multiplyScalar(.5)
+  const lift = to.get('pelvis').distanceTo(ours)/Math.max(1e-6,to.get('head').distanceTo(ours))
+  if (at.distanceTo(hips) > tall*.3) at.copy(hips).addScaledVector(head.clone().sub(hips),lift)
+  // The spine's joints go along its own curve, spaced as ours are.
+  const top = from.has('neck_01') && to.has('neck_01') ? 'neck_01' : 'head'
+  const chain = ['spine_01','spine_02','spine_03'].filter(n=>from.has(n) && to.has(n))
+  if (!chain.length) return
+  const line = [at,...chain.map(n=>from.get(n)),from.get(top)].map(v=>v.clone())
+  const axis = line.at(-1).clone().sub(line[0]), long = axis.lengthSq() || 1
+  // Only those that go on up are part of the curve.
+  let last = 0
+  const path = line.filter((v,i)=>{
+    const t = v.clone().sub(line[0]).dot(axis)/long
+    if (i && i < line.length-1 && (t <= last+.02 || t > .97)) return false
+    last = Math.max(last,t); return true
+  })
+  const steps = path.slice(1).map((v,i)=>v.distanceTo(path[i])), whole = steps.reduce((s,x)=>s+x,0)
+  const run = [to.get('pelvis'),...chain.map(n=>to.get(n)),to.get(top)], gaps = run.slice(1).map((v,i)=>v.distanceTo(run[i])), all = gaps.reduce((s,x)=>s+x,0)
+  let share = 0
+  chain.forEach((n,i)=>{
+    share += gaps[i]/all
+    let left = share*whole, k = 0
+    while (k < steps.length-1 && left > steps[k]) left -= steps[k++]
+    from.get(n).copy(path[k]).lerp(path[k+1],Math.min(1,left/(steps[k]||1)))
+  })
+}
+
+// How far a fitted body is squashed or pulled out of its own shape: about 0
+// for none, over 1 for one that looks wrong.
+export function strain(rest,made,indices) {
+  const list = [], step = Math.max(3,3*Math.floor(indices.length/3/20000)), d = (v,i,j)=>Math.hypot(v[3*i]-v[3*j],v[3*i+1]-v[3*j+1],v[3*i+2]-v[3*j+2])
+  for (let t = 0; t+2 < indices.length; t += step) for (const [a,b] of [[0,1],[1,2],[2,0]]) {
+    const i = indices[t+a], j = indices[t+b], was = d(rest,i,j)
+    if (was > 1e-9) list.push(d(made,i,j)/was)
+  }
+  if (list.length < 30) return 0
+  list.sort((a,b)=>a-b)
+  const at = q => Math.max(1e-6,list[Math.floor(q*(list.length-1))]), mid = at(.5)
+  return Math.max(Math.log(mid/at(.04)),Math.log(at(.96)/mid))
+}
+
 // Our skeleton's own names, where they differ from the common ones used here.
 const ours = {pelvis:'hip',neck_01:'neck',clavicle:'shoulder',thigh:'upperleg',calf:'lowerleg'}
 const local = n => { const side = n.match(/_[lr]$/)?.[0] ?? '', stem = side ? n.slice(0,-2) : n; return (ours[stem] ?? stem)+side }
@@ -146,9 +193,11 @@ export function fit(scene,{bind,index:own}) {
   if (triangles > most) throw new Error('This model is too detailed ('+Math.round(triangles/1000)+'k triangles; the most is '+most/1000+'k).')
   const from = new Map([...anchors].map(([n,b])=>[n,V().setFromMatrixPosition(b.matrixWorld)]))
   const to = new Map([...from.keys()].filter(n=>n in index).map(n=>[n,V().setFromMatrixPosition(bind[index[n]])]))
+  settle(from,to)
   const carry = moves(from,to)
   const turns = new Map([...carry].map(([n,{matrix}])=>[n,new Matrix3().getNormalMatrix(matrix)]))
   const position = [], normal = [], uv = [], skinIndex = [], skinWeight = [], indices = [], groups = []
+  const rest = []
   const p = V(), q = V(), n = V(), m = V(), sum = V(), lean = V(), blend = new Matrix4(), bone = new Matrix4()
   let low = Infinity
   for (const mesh of meshes) {
@@ -180,6 +229,7 @@ export function fit(scene,{bind,index:own}) {
       }
       lean.normalize()
       position.push(sum.x,sum.y,sum.z)
+      rest.push(p.x,p.y,p.z)
       normal.push(lean.x,lean.y,lean.z)
       low = Math.min(low,sum.y)
       uv.push(a.uv ? a.uv.getX(i) : .5,a.uv ? a.uv.getY(i) : .5)
@@ -193,5 +243,5 @@ export function fit(scene,{bind,index:own}) {
       groups.push({start,count:indices.length-start,material:[mesh.material].flat()[cut.materialIndex||0]})
     }
   }
-  return {position,normal,uv,skinIndex,skinWeight,indices,groups,low}
+  return {position,normal,uv,skinIndex,skinWeight,indices,groups,low,strain:strain(rest,position,indices)}
 }

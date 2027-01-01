@@ -10,6 +10,10 @@ const touch = (role, label) => `
     ${ring}${icon(role)}
   </button>`
 
+// Buttons that do their thing at a touch, beside the three that are held.
+const tap = (action, label, glyph) => `
+  <button data-tap="${action}" type="button" aria-label="${label}">${ring}${icon(glyph)}</button>`
+
 function markup(options) {
   return `
     <div class="play">
@@ -33,6 +37,7 @@ function markup(options) {
       </div>
       <div class="pad">
         <div class="stick" aria-hidden="true">${ring}<i></i></div>
+        ${tap('wings','Wings','wings')}${tap('strike','Strike, talk, or get in','hand')}${tap('map','Map','map')}${tap('missionGo','Go to the mission','flag')}${tap('dance','Dance','note')}
         ${touch('jump','Jump')}${touch('dive','Dive')}${touch('grip','Hold and drag to swing')}
       </div>
       <output></output>

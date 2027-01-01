@@ -3,6 +3,7 @@
 // tiles near the player arrive in full, with roofs to land on, walls to
 // climb and edges to swing from, and leave again behind. Decoding and
 // building run in workers; the page only adds what they send.
+import {gunzip} from '../gunzip.js'
 import * as T from 'three'
 import {unpacker} from '../world/parcel.js'
 import {panes} from '../world/uptown/panes.js'
@@ -1627,7 +1628,7 @@ export async function island(ctx,progress) {
   // file when the map first opens (routes/atlas.js).
   ctx.basemap = () => fetch(path(index.files.base)).then(r => {
     if (!r.ok) throw new Error(r.status+' '+index.files.base)
-    return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+    return gunzip(r)
   }).then(decodeBase)
   // Its canyons stand about twice as tall as the city's and its falls are
   // longer and slower (no dive held): the shade looks further down a fall,

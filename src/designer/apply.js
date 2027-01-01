@@ -153,7 +153,7 @@ export function tailorModel(scene,parts) {
       }
     }
   }
-  return {geometry:geometryOf(s),texture,tint:chest(s,texture.image)}
+  return {geometry:geometryOf(s),texture,tint:chest(s,texture.image),strain:made.strain}
 }
 
 // Dress `player` in a design: {on, set, art, wear, colour}, and a model

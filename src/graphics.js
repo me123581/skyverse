@@ -2,6 +2,7 @@ import {createQuality,createGovernor,resolution,modes,levels} from './quality.js
 import {keep,kept,store,startFrom} from './start.js'
 import {createHud} from './hud.js'
 import {lightTier} from './budget.js'
+import {safe} from './safe.js'
 
 // The page's side of live quality: the saved Graphics choice, the reload
 // after a lost context, and the governor and HUD for the frame loop.
@@ -61,13 +62,13 @@ export function graphics(params,proof,{city=''}={}){
   // nothing this page draws.
   const noted=proof?null:stored(session,lostKey),before=losses(noted,now)
   if(before.ended)stored(session,lostKey,JSON.stringify({at:before.at,own:before.own}))
-  const low=proof?params.has('low'):lightTier({coarse,memory:navigator.deviceMemory,mode})
+  const low=proof?params.has('low'):safe()||lightTier({coarse,memory:navigator.deviceMemory,mode})
   // In the capture build ?level=0..3 pins one quality level and ?effort=0..2
   // one main-thread effort, for measurements.
   const pin=proof&&params.has('level')?Number(params.get('level')):undefined
   const hold=proof&&params.has('effort')?Number(params.get('effort')):undefined
   const light=createQuality({tier:'low'})
-  const limit=!proof&&coarse?{most:light.budget.most,samples:light.samples}:undefined
+  const limit=!proof&&(coarse||safe())?{most:light.budget.most,samples:light.samples}:undefined
   const quality=createQuality({tier:low?'low':'high',mode,pin,hold,limit})
   // Where Auto starts (start.js): on a phone or tablet from the step kept
   // for this city, else from a measure of the first view; on a desktop as

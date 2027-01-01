@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {daylightCode} from './real.js'
 
 export function firmament(ctx,sky){
   const mat=new T.ShaderMaterial({
@@ -19,6 +20,7 @@ export function firmament(ctx,sky){
       uniform sampler2D dye,leeward;
       uniform vec3 sun;
       varying vec3 direction;
+      ${daylightCode}
       float skySeed(vec3 p) {
         p=fract(p*vec3(.1142,.1031,.1227));
         p+=dot(p,p.yzx+29.17);
@@ -43,8 +45,30 @@ export function firmament(ctx,sky){
         float face=(1.-smoothstep(.017,.0187,dist))*(.115+(.89+bands)*lit);
         return vec3(.449,.638,.96)*(glow+light*.72)+vec3(1.18,1.12,1.04)*face;
       }
+      float puff(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+        vec4 h=fract(sin(vec4(dot(i,vec2(127.1,311.7)),dot(i+vec2(1,0),vec2(127.1,311.7)),dot(i+vec2(0,1),vec2(127.1,311.7)),dot(i+1.,vec2(127.1,311.7))))*43758.5453);
+        return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}
+      float billow(vec2 p){float a=.5,v=0.;for(int i=0;i<5;i++){v+=a*puff(p);p=mat2(1.6,1.2,-1.2,1.6)*p+3.7;a*=.5;}return v;}
+      vec3 realSky(vec3 ray){
+        vec3 s=normalize(sun),c=openSkyColour(ray,s,night);
+        float low=lowSun(s.y);
+        if(ray.y>.015){
+          // One sheet of fair-weather cloud, lit from where the sun stands.
+          vec2 q=ray.xz/(ray.y+.13)*1.15+vec2(time*.0022,time*.0011);
+          float body=billow(q),toSun=billow(q+normalize(s.xz)*.16);
+          float thick=smoothstep(.50,.80,body),lit=clamp(.62+2.4*(body-toSun),0.,1.);
+          vec3 bright=mix(vec3(1.18,1.16,1.12),vec3(1.35,.74,.46),low),shade=mix(vec3(.50,.56,.66),vec3(.34,.29,.38),low);
+          vec3 cloud=mix(mix(shade,bright,lit),vec3(.030,.034,.052),night);
+          c=mix(c,cloud,thick*.86*smoothstep(.015,.2,ray.y));
+          if(night>.001)c+=pow(max(twilight(ray,asin(ray.y)),0.),vec3(2.2))*night*(1.-thick);
+        }
+        float d=dot(ray,s);
+        c+=(1.-night)*smoothstep(.99989,.99994,d)*mix(vec3(9.,8.4,7.),vec3(8.,4.,1.6),low);
+        return pow(max(c,0.),vec3(1./2.2));
+      }
       void main(){
         vec3 ray=normalize(direction);
+        if(paint<.5){gl_FragColor=vec4(realSky(ray.y<0.?normalize(vec3(ray.x,-ray.y*.15,ray.z)):ray),1.);return;}
         vec2 east=ray.xz/max(length(ray.xz),.001);
         float arc=atan(east.x,-east.y);
         float height=asin(clamp(ray.y,-1.,1.));

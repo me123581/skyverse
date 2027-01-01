@@ -13,13 +13,14 @@ import {inPortions} from './portions.js'
 import {held} from './held.js'
 import {first} from './open.js'
 import {records} from './record.js'
+import {safe} from '../safe.js'
 
 const prop=value=>({value})
 // The renderer on a canvas, its flat fields read at a face's first corner
 // (open.js). Throws when the canvas has no live context.
 export function makeRenderer(canvas,powerPreference='high-performance'){
-  const renderer=new T.WebGLRenderer({canvas,alpha:false,antialias:false,depth:false,powerPreference,reversedDepthBuffer:true})
-  first(renderer.getContext())
+  const renderer=new T.WebGLRenderer({canvas,alpha:false,antialias:false,depth:false,powerPreference,reversedDepthBuffer:!safe()})
+  if(!safe())first(renderer.getContext())
   return renderer
 }
 // sheets: the painted sheets' shares on this page (render/budget.js).

@@ -204,10 +204,28 @@ export const glazing = /* glsl */`
     city+=vec3(.126,.034,-.042)*(bay-.44)*clear;
     city+=vec3(.094,.044,.026)*(weather-.5)*paint;
     city=mix(city,city*vec3(.18,.29,.65),night);
+    if(paint<.5){
+      // Realistic panes: each hangs a little out of true, so the sky and the
+      // block across the street break from window to window.
+      vec3 tilt=normalize(N+(temper-.5)*vec3(.030,.022,.030)),back=reflect(-eye,tilt),s=normalize(sun);
+      float over=smoothstep(-2.5,2.5,street.y-8.-reflection*(30.+p.y*.16)+back.y*26.);
+      vec3 open3=openSkyColour(normalize(vec3(back.x,abs(back.y)+.02,back.z)),s,night);
+      vec2 far=vec2(avenue*.31,street.y*.29);
+      float rows=step(.34,fract(far.x))*step(.38,fract(far.y));
+      vec3 block=mix(vec3(.17,.155,.14),vec3(.045,.052,.062),rows)*(.45+.75*reflection)*mix(1.,.08,night);
+      block+=rows*step(.8,apartment(floor(far)).x)*vec3(.55,.33,.14)*night;
+      city=pow(max(mix(block,open3,over),0.),vec3(1./2.2));
+    }
     float silver=clamp(.157+.387*clear+.22*rim+.15*(temper.b-.5),.064,.79);
     silver=clamp(silver+vCoat.a,.05,.81)*(1.-.54*warm);
     float luminous=.71+.29*dimRoom+.24*brightRoom;
     luminous*=1.-night*(.32-.48*warm);
+    if(paint<.5){
+      // By day a room is dark behind its glass; the glass mirrors more edge on.
+      float skim=pow(1.-clamp(dot(eye,N),0.,1.),4.);
+      silver=clamp(.34+.30*clear+.6*skim,.0,.92)*(1.-.55*warm*night);
+      luminous*=mix(.34+.20*warm,1.,night);
+    }
     vec3 glassColor=mix(room*luminous,city,silver);
     if(tower||horizontal){
       // A broken diagonal catches only on uninterrupted ribbons of glass.
@@ -229,6 +247,23 @@ export const glazing = /* glsl */`
     // In shadow the reveal stays much darker than the view through it.
     vec3 reveal=lit*vec3(.48,.49,.72)+vec3(.018,.008,.025);
     glassColor=mix(reveal,glassColor,deep);
+    if(paint<.5){
+      // Panes sit back in the wall: its head and side shade the glass.
+      float set=smoothstep(.0,.16,1.-offset.y)*smoothstep(.0,.09,min(offset.x,1.-offset.x));
+      glassColor*=mix(.50,1.,mix(1.,set,1.-clear*.8));
+      // Masonry up close: courses, joints and blocks that took the kiln apart.
+      if(masonry||fluted||style==5){
+        float fine=1.-smoothstep(16.,70.,dist);
+        vec2 unit=masonry?vec2(.235,.075):vec2(1.15,.52);
+        vec2 q=wallUV/unit;q.x+=.5*mod(floor(q.y),2.);
+        vec2 gap=min(fract(q),1.-fract(q))*unit,w2=max(fwidth(wallUV),vec2(.0008));
+        vec2 m=smoothstep(vec2(.003),vec2(.008)+w2,gap);
+        float each=apartment(floor(q)+17.).y;
+        lit*=mix(1.,(.80+.20*min(m.x,m.y))*(.86+.28*each),fine);
+      }
+      // No two parcels are quite the same stone; soot gathers low and in folds.
+      lit*=(.88+.24*seed)*(1.-.16*smoothstep(.55,.3,brush.g)*summer*2.);
+    }
     lit=mix(lit,glassColor,aperture);
   }
 }

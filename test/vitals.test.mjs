@@ -1307,7 +1307,7 @@ test('a program the card will not link is told as an error, by its material\'s n
   assert.equal(unlinked(card({}),{},'other','f'),'Not linked: unnamed: ')
   // The renderer tells the page of each, and the page tells it on.
   const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8')
-  assert.match(main,/opened\.renderer\.debug\.onShaderError=\(\.\.\.told\)=>\{const said=unlinked\(\.\.\.told\);console\.error\(said\);report\?\.error\(said\)\}/)
+  assert.match(main,/opened\.renderer\.debug\.onShaderError=\(\.\.\.told\)=>\{const said=unlinked\(\.\.\.told\);console\.error\(said\);report\?\.error\(said\)/)
   // The same moment the renderer writes its own line at, and only there.
   const three=readFileSync(new URL('../node_modules/three/src/renderers/webgl/WebGLProgram.js',import.meta.url),'utf8')
   assert.match(three,/renderer\.debug\.onShaderError\( gl, program, glVertexShader, glFragmentShader \)/)

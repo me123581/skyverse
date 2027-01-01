@@ -65,7 +65,7 @@ test('one gain can be changed alone and the base rendering turns the print off',
   ctx.u.paint.value=0
   frame(1/60)
   for(const name of ['tone','grade'])assert.equal(ctx.u[name].value.x,0)
-  assert.equal(ctx.u.mist.value.x,0)
+  assert.equal(ctx.u.mist.value.x,-1,'the air of the realistic look')
   assert.equal(ctx.u.extra.value.x,0)
 })
 

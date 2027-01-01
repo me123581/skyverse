@@ -43,10 +43,14 @@ export const GUIDE = {
     ['Aim the swing', '~Drag on Swing'],
     ['Take a corner', '~Throw Swing sideways'],
     ['Jump', '~Jump button'],
-    ['Get in, board, or get out', '~Tap the button that comes up'],
+    ['Get in, board, or get out', '~Hand button'],
     ['Dive', '~Dive button'],
+    ['Wings, or the view in a car', '~Wings button'],
+    ['Strike, or talk to someone', '~Hand button'],
+    ['Go to the mission', '~Flag button'],
+    ['Dance', '~Note button'],
     ['Face the checkpoint', '~Tap the arrow'],
-    ['Big map', '~Tap the map'],
+    ['Big map', '~Map button'],
     ['Pause', '~Pause, top right']
   ], note:'Slide between Swing, Jump and Dive without lifting your thumb.'},
   gamepad: {name:'Gamepad', rows:[

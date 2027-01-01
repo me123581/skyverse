@@ -40,6 +40,8 @@ export const SETTINGS = [
   // The time of day: a sun that moves, or one hour held (render/day.js).
   {do:'toggleNight', name:'Sky', label:'Time of day', choice:true,
     show:s=>({value:hours[s.sky]||'Sunset', icon:s.sky==='night'?'moon':'sun'})},
+  // Comic or realistic (render/real.js).
+  {do:'toggleStyle', name:'Style', label:'Look of the game', choice:true, show:s=>({value:s.style === 'real' ? 'Realistic' : 'Comic', icon:'eye'})},
   {do:'quality', name:'Graphics', choice:true, show:s=>({value:title(s.quality||'auto'), icon:'gauge'})},
   // The camera assist: on, the view turns by itself to follow the player.
   {do:'toggleAssist', name:'Auto cam', label:'Auto camera, follows you', show:onOff('assist','auto','manual')},

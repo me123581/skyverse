@@ -7,6 +7,7 @@ import {contactInk,wallShade} from './touch.js'
 import {shadowCode} from './shadows.js'
 import {scatter as streetLight} from './scatter.js'
 import {edgeActor} from '../player/edge.js'
+import {safe} from '../safe.js'
 
 const quad=/* glsl */`
 varying vec2 point;
@@ -42,7 +43,7 @@ const value=value=>({value})
 
 export function film(ctx){
   const {renderer:r,scene,camera,u,low}=ctx
-  const half=r.extensions.has('EXT_color_buffer_float')
+  const half=r.extensions.has('EXT_color_buffer_float')&&!safe()
   const type=half?T.HalfFloatType:T.UnsignedByteType
   const test=typeof __CAPTURE__!=='undefined'&&__CAPTURE__&&new URLSearchParams(location.search)
   const samples=low||test&&test.has('single')?0:Math.min(test&&test.has('two')?2:4,r.capabilities.maxSamples)

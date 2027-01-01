@@ -136,9 +136,10 @@ export function look(ctx){
     const fov=2*Math.tan(camera.fov*Math.PI/360)
     tone.value.set(gain.screen*paint,gain.hatch*paint,fov*pitch,gain.rooms*paint)
     grade.value.set(gain.group*paint,gain.rim*paint,gain.glass*paint,gain.layers*paint)
-    press.value.set(gain.ink,gain.plates,gain.ghost,gain.glow)
+    press.value.set(gain.ink*paint,gain.plates*paint,gain.ghost*paint,gain.glow*paint)
     extra.value.set(gain.flourish*paint,0,0,0)
-    mist.value.set(gain.layers*paint,u.dusk?.value??0)
+    // Below zero, the far air is the realistic look's own (aerial.js).
+    mist.value.set(paint<.5?-1:gain.layers*paint,u.dusk?.value??0)
     for(const mark of marks){
       const age=(t-mark.start)/mark.life
       const live=age>=0&&age<1

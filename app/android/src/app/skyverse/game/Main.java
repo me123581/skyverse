@@ -100,6 +100,16 @@ public class Main extends Activity {
       public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { recreate(); return true; }
     });
     web.setWebChromeClient(new WebChromeClient() {
+      // The camera, for the page that scans a face and for no other.
+      @Override public void onPermissionRequest(PermissionRequest r) {
+        boolean video = false;
+        for (String what : r.getResources()) video |= PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(what);
+        if (!video || !"me123581.github.io".equals(r.getOrigin().getHost())) { r.deny(); return; }
+        if (checkSelfPermission(android.Manifest.permission.CAMERA) == android.content.pm.PackageManager.PERMISSION_GRANTED) { r.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE}); return; }
+        if (asking != null) asking.deny();
+        asking = r;
+        requestPermissions(new String[]{android.Manifest.permission.CAMERA},2);
+      }
       @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> done, FileChooserParams p) {
         if (picking != null) picking.onReceiveValue(null);
         picking = done;
@@ -128,6 +138,13 @@ public class Main extends Activity {
     } }.start();
   }
   void outside(Uri u) { if ("https".equals(u.getScheme())) try { startActivity(new Intent(Intent.ACTION_VIEW,u)); } catch (ActivityNotFoundException e) { /* No browser. */ } }
+  PermissionRequest asking;
+  @Override public void onRequestPermissionsResult(int code, String[] names, int[] answers) {
+    if (code != 2 || asking == null) return;
+    if (answers.length > 0 && answers[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) asking.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+    else asking.deny();
+    asking = null;
+  }
   @Override protected void onActivityResult(int code, int result, Intent data) {
     if (code != 1 || picking == null) return;
     picking.onReceiveValue(result == RESULT_OK && data != null && data.getData() != null ? new Uri[]{data.getData()} : null);

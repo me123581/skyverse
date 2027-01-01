@@ -6,7 +6,7 @@ const repo = 'me123581/skyverse'
 export const safe = name => /^[\p{L}\p{N}_][\p{L}\p{M}\p{N}_ .()'!&-]{0,60}\.glb$/iu.test(name)
 // Any name will do. Only these exact files (by GitHub's own hash) stay out:
 // the film models once uploaded to the folder, which are not ours to hand out.
-const held = new Set(['3bbf453c03207d9ab594c0ec09380c221b2c90ee','040f715ed5724f26082eb01d8fa8b4cba17e4b5e','24dfe229426a30e13246a6efb4e3aa10f9acb868'])
+const held = new Set(['3bbf453c03207d9ab594c0ec09380c221b2c90ee','040f715ed5724f26082eb01d8fa8b4cba17e4b5e','24dfe229426a30e13246a6efb4e3aa10f9acb868','852b2c37df8431a0baad468c52be8a0e9091e213'])
 export const ours = sha => !held.has(sha)
 export async function hash(bytes) {
   const head = new TextEncoder().encode('blob '+bytes.byteLength+'\0'), all = new Uint8Array(head.length+bytes.byteLength)

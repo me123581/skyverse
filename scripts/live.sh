@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 [ "${KEEP_MANIFEST:-}" ] || node scripts/manifest.mjs
 # The home page goes beside the game for the website; the apps do not fetch it.
-site=$PWD/out/live; rm -rf "$site"; cp -r out/build "$site"; cp -r site/home "$site/home"; touch "$site/.nojekyll"
+site=$PWD/out/live; rm -rf "$site"; cp -r out/build "$site"; cp -r site/home "$site/home"; cp -r site/scan "$site/scan"; mkdir "$site/scan/face"; cp src/face/{build,mesh,link}.js "$site/scan/face/"; touch "$site/.nojekyll"
 # A new version has a new address, so no browser goes on with an old one.
 v=$(cat site/home/home.js site/home/home.css | sha1sum | cut -c1-8); sed -i "s/home\.css\"/home.css?v=$v\"/; s/home\.js\"/home.js?v=$v\"/" "$site/home/index.html"
 [ "${ONLY_SITE:-}" ] && exit

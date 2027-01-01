@@ -197,6 +197,18 @@ export function pointers(on, canvas, state, held, ui, invoke, feel=()=>{}) {
   function down(e) {
     const touch = e.pointerType === 'touch'
     const id = e.pointerId
+    // One of the buttons that act at a touch: nothing is held or turned.
+    const quick = e.target.closest?.('[data-tap]')
+    if (quick) {
+      prevent(e)
+      if (state.paused || e.pointerType === 'mouse' && e.button) return
+      quick.classList.add('down')
+      setTimeout(()=>quick.classList.remove('down'),160)
+      feel('jump')
+      invoke(quick.dataset.tap,e)
+      ui.activity('touch')
+      return
+    }
     if (state.paused || active.has(id) || !touch && (e.button === 1 || e.button > 2)) return
     // A thumb finds its button by feel: the nearest, from well outside its
     // drawn edge. It can slide from there onto the others.
@@ -357,6 +369,8 @@ export function pointers(on, canvas, state, held, ui, invoke, feel=()=>{}) {
   on(ui.pad,'pointerdown',down)
   // Screen readers can activate a focused button without a pointer event.
   on(ui.pad,'click',e=>{
+    const quick = e.target.closest('[data-tap]')
+    if (quick && e.detail === 0 && !state.paused) return invoke(quick.dataset.tap,e)
     const action = e.target.closest('[data-hold]')?.dataset.hold
     if (e.detail !== 0 || !action || state.paused) return
     held[action].set('click',true)

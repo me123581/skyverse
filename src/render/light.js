@@ -4,6 +4,7 @@ import {aerial} from './aerial.js'
 import {shadowCode} from './shadows.js'
 import {paper} from './paper.js'
 import {frameBlock} from './frame.js'
+import {safe} from '../safe.js'
 import vert from './wash.vert?raw'
 import frag from './wash.frag?raw'
 
@@ -44,7 +45,7 @@ export function paintStudio(ctx) {
   // in one block. A capture build can keep the plain uniforms (?plain) to
   // compare the two pictures; so does a driver that fails the block's test.
   const plain=typeof __CAPTURE__!=='undefined'&&__CAPTURE__&&typeof location!=='undefined'&&
-    new URLSearchParams(location.search).has('plain')
+    new URLSearchParams(location.search).has('plain')||safe()
   const block=ctx.frame=plain?null:frameBlock(ctx)
   if(ctx.look)ctx.look.shared=block?block.units?2:1:0
   const fragmentShader=frag.replace('/* aerial */',aerial).replace('/* shadows */',shadowCode)

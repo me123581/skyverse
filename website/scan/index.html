@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Scan your face for Skyverse</title><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#120f2a">
+<link rel="stylesheet" href="scan.css"></head><body>
+<main>
+<section id="start"><h1>Be the hero</h1>
+<p>Your camera looks at your face from five sides. It takes under a minute.</p>
+<ul><li>Face a window or a lamp.</li><li>Take off glasses and hats.</li><li>Push hair off your face, and close your mouth.</li></ul>
+<button id="go">Start the camera</button>
+<p class="small">Only scan your own face. The photos stay on this device. Only the finished 3D face goes to your game, and nobody else can open it.</p></section>
+<section id="camera" hidden><div class="view"><video playsinline muted autoplay></video><svg viewBox="0 0 300 400" aria-hidden="true"><path class="veil" d="M0 0H300V400H0ZM150 52C81 52 47 116 47 192S92 350 150 350 253 268 253 192 219 52 150 52Z"/><g id="ticks"></g></svg></div>
+<p id="ask" role="status" aria-live="assertive">Starting the camera…</p><button id="skip" class="plain" hidden>Skip this side</button></section>
+<section id="check" hidden><h2>Is this you?</h2><div class="sheet"><canvas id="made" width="520" height="640" aria-label="Your 3D face, turning"></canvas></div>
+<button id="send">Put me in the game</button><button id="again" class="plain">Scan again</button></section>
+<section id="done" hidden><h2>You’re in!</h2><p>Look at your game. You can close this page now.</p></section>
+<section id="wrong" hidden><h2>That didn’t work</h2><p id="why"></p><button id="retry">Try again</button><button id="save" class="plain" hidden>Save my face as a file</button></section>
+</main><script type="module" src="scan.js"></script></body></html>
