@@ -13,7 +13,7 @@ const LARGEST=40e6,MOST=40
 export const blob=data=>createHash('sha1').update('blob '+data.length+'\0').update(data).digest('hex')
 export const sum=data=>createHash('sha256').update(data).digest('hex')
 // As in the game (src/place.js): these exact files are not ours to hand out.
-const held=new Set(['3bbf453c03207d9ab594c0ec09380c221b2c90ee','040f715ed5724f26082eb01d8fa8b4cba17e4b5e','24dfe229426a30e13246a6efb4e3aa10f9acb868','852b2c37df8431a0baad468c52be8a0e9091e213'])
+const held=new Set(['3bbf453c03207d9ab594c0ec09380c221b2c90ee','040f715ed5724f26082eb01d8fa8b4cba17e4b5e','24dfe229426a30e13246a6efb4e3aa10f9acb868','852b2c37df8431a0baad468c52be8a0e9091e213','380d7c63d04225ef879d3a173fa61fc9af856d63'])
 const quiet=path=>readFile(path).catch(()=>null)
 async function take(get,url){
   const r=await get(url,{signal:AbortSignal.timeout(120000)})
