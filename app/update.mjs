@@ -13,7 +13,7 @@ const LARGEST=40e6,MOST=40
 export const blob=data=>createHash('sha1').update('blob '+data.length+'\0').update(data).digest('hex')
 export const sum=data=>createHash('sha256').update(data).digest('hex')
 // As in the game (src/place.js): film and comic characters are not handed out.
-const theirs=/spider.?(man|men|woman|verse|gwen|punk|ham)|gwen.?stacy|miles.?morales|peter.?park(er)?|venom|marvel|avengers|iron.?man|batman|superman/i
+const theirs=/\b(spider ?(man|men|woman|verse|gwen|punk|ham)|gwen stacy|miles morales|peter parker|iron ?man|batman|superman|avengers|marvel (rivals|comics|studios))(?![a-z])|^venom( glb)?$/i
 const offered=name=>!theirs.test(name.replace(/[_\W]+/g,' '))
 const quiet=path=>readFile(path).catch(()=>null)
 async function take(get,url){

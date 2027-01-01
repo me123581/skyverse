@@ -1,21 +1,13 @@
 {
- "title": "The City Calls update",
+ "title": "The Open Door update",
  "notes": [
   [
-   "New kinds of missions",
-   "Follow a thief without being noticed, hold a machine while sparks fly, and face villains who fight harder when cornered."
+   "Sharing works for your own heroes",
+   "Names like Marvelous Fox or Iron Mantis are no longer stopped. Press Share with everyone in Skins."
   ],
   [
-   "Calls for help",
-   "Now and then Static rings with trouble close by: a runaway drone, a blackout, a boiler about to blow. Say yes, or keep swinging."
-  ],
-  [
-   "Better voices",
-   "Every line is recorded again with clearer, more natural voices."
-  ],
-  [
-   "A better swing",
-   "A dive turns into speed when your rope catches, and letting go at the right moment gives a bigger push."
+   "It shares the right one",
+   "If a new model cannot be loaded, the button says so. Before, it quietly went back to an older character."
   ]
  ]
 }

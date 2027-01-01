@@ -2,7 +2,7 @@
 // the back of the jacket, things to wear, and a rigged model of the player's
 // own. Everything stays in this browser; others in the city see the person
 // and outfit chosen above it.
-import {bare,offered,sharedFile,sharedNames,titled} from '../place.js'
+import {bare,borrowed,offered,sharedFile,sharedNames,titled} from '../place.js'
 import { dusk, slots, css } from '../player/wardrobe.js'
 import { latest, remembered } from '../skins.js'
 import { print } from '../player/print.js'
@@ -342,15 +342,16 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
       old?.geometry.dispose(); old?.texture.dispose(); old?.portrait.dispose()
       present()
       last = borrowed ? null : file
+      failed = ''
       let kept = true
       try { await shelf('readwrite',s=>s.put(bytes,'own')); if (!borrowed) await shelf('readwrite',s=>s.put(bytes,'mine')) } catch { kept = false }
       tell(kept ? 'Playing as '+design.model : 'Playing as '+design.model+'. It was too big to remember for next time.')
       return true
-    } catch (error) { tell(error.message,true); return false }
+    } catch (error) { failed = borrowed || again || anew ? '' : file.name; tell(error.message,true); return false }
   }
   // Characters the owner of this game has shared, kept by its server
   // (scripts/shared.mjs). A game hosted without that keeps to itself.
-  let owner = false, keyed = false, last = null
+  let owner = false, keyed = false, last = null, failed = ''
   try { isOwner(localStorage.getItem(code)).then(yes=>{ keyed = yes; $('.owner').hidden = yes; present() }) } catch { /* Not here. */ }
   async function gather() {
     try {
@@ -367,6 +368,8 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
   // Asked for before the owner's code was given: goes on once it is.
   let wanted = false
   async function share() {
+    // Never an older one in place of one that would not load.
+    if (failed) return tell('“'+failed+'” could not be loaded, so there is nothing to share yet. Press Load model and try it again.',true)
     // The one loaded just now, or the one kept from another day.
     if (!last && design.mine) try {
       const kept = await shelf('readonly',s=>s.get('mine'))
@@ -382,7 +385,7 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     }
     // A name the game takes: no brackets or odd signs.
     const name = (last.name.replace(/\.glb$/i,'').replace(/[^\w .-]+/g,' ').trim().replace(/ +/g,'-').slice(0,50).replace(/^[^\w]+/,'') || 'hero')+'.glb'
-    if (!offered(name)) return tell('This looks like a character from a film or comic, so it can’t go out to everyone. It still works just for you. Share one you made yourself.',true)
+    if (borrowed(name)) return tell('The file is named “'+borrowed(name)+'”, a hero from the films and comics, and those can’t go out to everyone. It still works just for you.',true)
     if (name !== last.name) last = new File([last],name,{type:'model/gltf-binary'})
     if (!owner) {
       if (last.size > 25e6) return tell('This file is over 25 MB, which is more than GitHub’s page takes. Make it smaller first.',true)
