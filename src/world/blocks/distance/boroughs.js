@@ -114,6 +114,8 @@ export function silhouettes(put){
     const w=high?27+roll()*38:44+roll()*49
     const d=high?29+roll()*33:34+roll()*48
     const front=(w+d)*.49
+    // Nothing stands on the railway: what would is set back south of it.
+    if(Math.abs(x)<3350 && z+front> -56 && z-front< -28)z=front-28
     if(overWater(x,z-front) || overWater(x,z+front))continue
     const tall=Math.min(notch?123:270,
       (17+Math.max(0,field)*86+surge)*(.37+.59*roll())*(waterfront?.84:1))
@@ -184,7 +186,7 @@ export function silhouettes(put){
   add(2772,126,71,109,24,0x9c685f,2,.03)
   add(3036,202,94,56,66,iron,2,.22)
   add(3022,287,117,51,45,brick,2,.22)
-  add(2881,-64,90,78,27,0x875673,2,.03)
+  add(2881,-97,90,62,27,0x875673,2,.03)
 
   // Apartment slabs following the sidings. The lift cores break
   // the long roof lines and face the same way on each street.
@@ -221,8 +223,8 @@ export function silhouettes(put){
   add(3036,202,78,37,78,0x6b5e73,2,.22,66,.62)
   add(2987,293,27,20,61,iron,10,.22,45)
   add(3042,282,52,36,52,0x75657c,2,.22,45,.71)
-  add(2871,-62,31,52,46,brick,3,.03,27)
-  add(2871,-62,33,54,53,iron,0,.03,46,.57)
+  add(2871,-96,31,52,46,brick,3,.03,27)
+  add(2871,-96,33,54,53,iron,0,.03,46,.57)
 
   // A stepped municipal exchange at the edge of the old grid.
   const copper=0x528988,sand=0xe4a979

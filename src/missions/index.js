@@ -400,3 +400,11 @@ export function missionPlay({ctx,game,cast,city,go,bell = ()=>{},blocked = ()=>f
       glow:'#'+m.villain.glow.toString(16).padStart(6,'0')})).slice(0,reached()) },
     page,begin,get scene(){ return film.on },hurry:()=>film.next(),step,draw,leave,test,act,strike,face,get on(){ return !!now || opening || film.on }, get busy(){ return !!now?.run.villain || !!friend || opening || film.on || !!bound },get run(){ return now?.run }}
 }
+
+// The Story page where the story itself is not: Sunset City. Its parts are
+// cast there just the same; `go(i)` takes the player to Manhattan for a chapter.
+export function storyAway({people,playing,go}) {
+  const roster = makeRoster()
+  const done = () => { try { return saved(localStorage.getItem(key)) } catch { return [] } }
+  return storyPage({people,playing,done,begin:go,roster,note:'The story happens in Manhattan. Press a chapter and you go straight there.'})
+}

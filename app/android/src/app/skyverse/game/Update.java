@@ -83,10 +83,23 @@ final class Update {
   void played() { long[] s = state(); if (s[1] > 0) keep(s[0],0,s[2]); }
 
   // Fetches a newer game than `playing`; true once it is whole.
-  boolean look(File playing) throws IOException {
+  // Git's own list of branches first, which has no limit, then the lookup service.
+  String version() throws IOException {
+    try {
+      Matcher m = Pattern.compile("([0-9a-f]{40}) refs/heads/live\n").matcher(new String(take("https://github.com/"+REPO+".git/info/refs?service=git-upload-pack"),"ISO-8859-1"));
+      if (m.find()) return m.group(1);
+    } catch (IOException e) { /* The other way, then. */ }
     Matcher m = Pattern.compile("\"sha\"\\s*:\\s*\"([0-9a-f]{40})\"").matcher(new String(take("https://api.github.com/repos/"+REPO+"/commits/live"),"UTF-8"));
     if (!m.find()) throw new IOException("No version");
-    return fetch("https://raw.githubusercontent.com/"+REPO+"/"+m.group(1)+"/",playing);
+    return m.group(1);
+  }
+  // Whether a newer game than `playing` is here, whole.
+  boolean waiting(File playing) {
+    long[] s = state();
+    return s[0] > (playing == null ? own() : Long.parseLong(playing.getName())) && new File(new File(home,String.valueOf(s[0])),"index.html").isFile();
+  }
+  synchronized boolean look(File playing) throws IOException {
+    return fetch("https://raw.githubusercontent.com/"+REPO+"/"+version()+"/",playing);
   }
   boolean fetch(String at, File playing) throws IOException {
     byte[] raw = take(at+"game.json");

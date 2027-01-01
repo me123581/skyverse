@@ -6,7 +6,7 @@ import { invent, told } from './cast.js'
 const make = (tag,props = {},...kids) => { const n = Object.assign(document.createElement(tag),props); n.append(...kids); return n }
 // `people()`: everyone who can be chosen, [{id, name, face}]; `done()`: ids of
 // chapters won; `begin(i)`; `roster` (cast.js).
-export function storyPage({people,playing = ()=>null,done,begin,roster,changed = ()=>{}}) {
+export function storyPage({people,playing = ()=>null,done,begin,roster,changed = ()=>{},note = ''}) {
   const node = make('div',{className:'story-page'})
   let close = ()=>{}, back = ()=>{}, open = null
   const face = who => people().find(p=>p.id === (who === 'you' ? playing() : who))?.face
@@ -20,7 +20,7 @@ export function storyPage({people,playing = ()=>null,done,begin,roster,changed =
     }))
     const cast = make('div',{className:'cast'},...Object.entries(parts).map(([id,p])=>role(id,p)))
     node.replaceChildren(make('header',{},make('h2',{textContent:'Story'}),make('button',{type:'button',className:'back',textContent:'Back',onclick:()=>back()})),
-      make('p',{className:'about',textContent:'Under Glass. Five thieves each sell a piece of New York. Somebody is buying.'}),list,
+      make('p',{className:'about',textContent:'Under Glass. Five thieves each sell a piece of New York. Somebody is buying.'}),...note ? [make('p',{className:'about',textContent:note})] : [],list,
       make('h3',{textContent:'Who plays who'}),make('p',{textContent:'Pick a character for each part. Their name, powers and past are made up for you, and you can change the name.'}),cast,
       make('div',{className:'row'},make('button',{type:'button',textContent:'Surprise me: cast everyone',onclick:()=>{ shuffle(); draw(); changed() }}),
         make('button',{type:'button',textContent:'Back to the first cast',onclick:()=>{ roster.reset(); draw(); changed() }})))

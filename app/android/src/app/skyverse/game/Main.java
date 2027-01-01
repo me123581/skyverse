@@ -46,7 +46,19 @@ public class Main extends Activity {
       return new WebResourceResponse("text/plain","utf-8",404,"Not Found",head,new ByteArrayInputStream(new byte[0]));
     }
   }
-  class Page { @JavascriptInterface public void hero(String id) { update.played(); } }
+  class Page { @JavascriptInterface public void hero(String id) { update.played(); }
+    // "Update now": fetched if it is not here yet, then opened again on it.
+    @JavascriptInterface public void update() {
+      new Thread() { @Override public void run() {
+        try { update.look(newer); } catch (Exception e) { /* Told below. */ }
+        final boolean here = update.waiting(newer);
+        runOnUiThread(new Runnable() { @Override public void run() {
+          if (gone) return;
+          if (here) recreate();
+          else web.evaluateJavascript("dispatchEvent(new Event('skyverse-no-update'))",null);
+        } });
+      } }.start();
+    } }
 
   @Override protected void onCreate(Bundle saved) {
     super.onCreate(saved);
@@ -111,7 +123,7 @@ public class Main extends Activity {
     web.loadUrl("https://"+HOST+"/");
     final File playing = newer;
     new Thread() { @Override public void run() {
-      try { Thread.sleep(8000); while (!gone) { try { update.look(playing); } catch (Exception e) { /* At the next look. */ } Thread.sleep(600000); } }
+      try { Thread.sleep(8000); while (!gone) { try { update.look(playing); } catch (Exception e) { /* At the next look. */ } Thread.sleep(180000); } }
       catch (InterruptedException e) { /* Closed. */ }
     } }.start();
   }

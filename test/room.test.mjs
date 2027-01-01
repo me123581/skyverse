@@ -26,3 +26,11 @@ test('the lift goes all the way, and never back',()=>{
   for (let t = 0; t <= end; t += .1) { const k = lifted(t,high); assert.ok(k >= last); last = k }
   assert.equal(lifted(end,high),1); assert.equal(lifted(0,high),0); assert.ok(end < 12)
 })
+
+test('no far building stands on the railway',async()=>{
+  const {silhouettes} = await import('../src/world/blocks/distance/boroughs.js')
+  silhouettes((x,z,w,d,lo,hi,color,kind,a = 0)=>{
+    const c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)), deep = (s*w+c*d)/2
+    if (Math.abs(x) < 3200 && hi > -6) assert.ok(Math.abs(z+42) > deep+4,`${x|0},${z|0}`)
+  })
+})

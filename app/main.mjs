@@ -2,7 +2,7 @@
 // inside the app, to this computer alone, as it is on the web.
 import {app,BrowserWindow,Menu,dialog,ipcMain,nativeImage,net,shell,session} from 'electron'
 import {existsSync,mkdirSync,readFileSync,readdirSync,writeFileSync} from 'node:fs'
-import {characters,choose,game,played} from './update.mjs'
+import {characters,choose,game,played,waiting} from './update.mjs'
 import {createServer} from 'node:net'
 import {join} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
@@ -44,11 +44,12 @@ async function start(){
     if(event.sender!==window?.webContents)return
     for(let i=0;looking&&i<600;i++)await new Promise(done=>setTimeout(done,500))
     await look()
-    app.relaunch()
-    app.quit()
+    // Only open again on a newer game: else the page says it did not come.
+    if(await waiting(games,playing)){app.relaunch();app.quit()}
+    else event.sender.executeJavaScript("dispatchEvent(new Event('skyverse-no-update'))").catch(()=>{})
   })
   setTimeout(look,5000)
-  setInterval(look,600000)
+  setInterval(look,180000)
   ipcMain.once('hero',()=>played(games).catch(()=>{}))
   const {serve}=await import('./game/serve.mjs')
   for(let port=41730;port<41750;port++)if(await free(port)){

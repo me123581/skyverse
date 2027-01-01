@@ -33,7 +33,7 @@ import {closet} from './game/closet.js'
 import {webs,swatch} from './game/fiber/webs.js'
 import {racePanel} from './game/routes/panel.js'
 import {usernameSection} from './game/routes/username.js'
-import {island,remember,linkedMap,mapName,cities} from './map.js'
+import {island,remember,linkedMap,mapName,cities,chooseMap} from './map.js'
 import {multiplayerPanel} from './crowd/panel.js'
 import {invited} from './crowd/rooms.js'
 import {budget} from './budget.js'
@@ -257,6 +257,7 @@ function realtime(ctx,game,wardrobe){
   const padKind=()=>kindOf([...navigator.getGamepads?.()??[]].find(g=>g?.connected)?.id)
   const missions=island&&!proof&&!linkedMap()&&(!__QA__||params.has('roam'))
   let racing=false,story=null,rides=null
+  const chapter=()=>{try{const i=sessionStorage.getItem('skyverse-chapter');sessionStorage.removeItem('skyverse-chapter');return /^[0-9]$/.test(i)?Number(i):null}catch{return null}}
   // This version is for one player: nothing of multiplayer is offered or asked for.
   const solo=!__QA__||params.has('roam')
   if(solo&&online.on)online.set(false)
@@ -471,9 +472,17 @@ function realtime(ctx,game,wardrobe){
       become:id=>character.call(id),
       clothe:(actor,id)=>design.dress(actor,id)})
     ui.menu.offer(story.page,'story')
+    // A chapter picked in Sunset City begins once this city is open.
+    const sent=chapter()
+    if(sent!==null){const open=setInterval(()=>{if(state.paused||trip||document.querySelector('#dawn:not([hidden])'))return;clearInterval(open);story.begin(sent)},400)}
     if(__QA__)globalThis.missions=story
     refresh=true
   }).catch(error=>console.warn('Missions',error))
+  else if(open)import('./missions/index.js').then(m=>{
+    ui.menu.offer(m.storyAway({people:()=>[...character.people(),...design?.guests()??[]],playing:()=>design?.playing()??wardrobe.person.id,
+      go(i){try{sessionStorage.setItem('skyverse-chapter',i)}catch{/* Picked again there. */}chooseMap('manhattan')}}),'story')
+    refresh=true
+  }).catch(error=>console.warn('Story',error))
   // Not in a test build, unless asked: it would stand over what is tested.
   if(!proof&&(!__QA__||params.has('news')))import('./updates.js').then(m=>{const n=m.updates();if(__QA__)globalThis.news=n;n.begin()}).catch(()=>{})
   // The skin designer, under the rope colors: loaded once play has begun.

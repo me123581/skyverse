@@ -59,7 +59,7 @@ export function createMotor(ctx) {
     move:null, moveAge:0, flow:0, slack:0, releaseQuality:0, releaseAge:Infinity, hang:0, speed:0, swivel:0,
     cornerLeft:null, cornerRight:null, runWall:null}
   // `geo` answers what stands where, for whatever asks without moving (courses/place.js).
-  const motor = {position:p, velocity:v, yaw:Math.PI, runSpeed:0, action, reset, step, cast:geo.cast, geo, street:feet.street,
+  const motor = {position:p, velocity:v, yaw:Math.PI, runSpeed:0, action, reset, stand, step, cast:geo.cast, geo, street:feet.street,
     limits:limits(geo)}
   const river = waterAt && water(waterAt,feet,p,v,action,ctx.pond)
   const canopy = awning(geo,p,v)
@@ -119,6 +119,18 @@ export function createMotor(ctx) {
     if (name !== 'vault') action.rise = action.crest = 0
     action.mode = name
     action.age = 0
+  }
+
+  // Put on the floor underfoot, whatever the body was doing: for one who has
+  // just been set down inside a vehicle (rides/).
+  function stand() {
+    support = feet.below(p.x,p.y+.055,p.z,.11)
+    if (!support) return false
+    ascent.clear()
+    rope.release()
+    endLine()
+    mode('ground')
+    return true
   }
 
   function reset(position=home,yaw=Math.PI,start=0) {

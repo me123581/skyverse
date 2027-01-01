@@ -22,25 +22,42 @@ async function take(get,url){
   return Buffer.from(await r.arrayBuffer())
 }
 const json=async(get,url)=>JSON.parse(await take(get,url))
+// The newest version of a branch. Git's own list of branches comes first: it
+// has no limit, where the lookup service turns away an address that asked
+// sixty times in an hour, which a shared connection soon does.
+export async function version(get,branch){
+  try{
+    const list=(await take(get,'https://github.com/'+repo+'.git/info/refs?service=git-upload-pack')).toString('latin1')
+    const sha=new RegExp('([0-9a-f]{40}) refs/heads/'+branch+'\\n').exec(list)?.[1]
+    if(sha)return sha
+  }catch{/* The lookup service, then. */}
+  const {sha}=await json(get,api+'/commits/'+branch)
+  if(!/^[0-9a-f]{40}$/.test(sha))throw new Error('No version')
+  return sha
+}
 
 // Makes `folder` hold what the shared folder holds; answers whether it changed.
 export async function characters(get,folder){
+  // Asked for only when the repository has changed since the last look.
+  const now=await version(get,'main'),mark=join(folder,'version.txt')
+  if(String(await quiet(mark))===now)return false
   const list=await json(get,api+'/contents/shared-characters?ref=main')
   if(!Array.isArray(list))throw new Error('No list')
   const want=new Map(list.filter(f=>f.type==='file'&&/^\w[\w .-]{0,60}\.glb$/i.test(f.name)&&offered(f.name)&&f.size<=LARGEST).slice(0,MOST).map(f=>[f.name,f.sha]))
   await mkdir(folder,{recursive:true})
-  let changed=false
+  let changed=false,whole=true
   for(const name of await readdir(folder))if(/\.glb$/i.test(name)&&!want.has(name)){await rm(join(folder,name));changed=true}
   for(const [name,sha] of want){
     const had=await quiet(join(folder,name))
     if(had&&blob(had)===sha)continue
     try{
       const data=await take(get,raw+'/main/shared-characters/'+encodeURIComponent(name))
-      if(blob(data)!==sha||data.toString('latin1',0,4)!=='glTF')continue
+      if(blob(data)!==sha||data.toString('latin1',0,4)!=='glTF'){whole=false;continue}
       await writeFile(join(folder,name),data)
       changed=true
-    }catch{/* Tried again at the next look. */}
+    }catch{whole=false/* Tried again at the next look. */}
   }
+  if(whole)await writeFile(mark,now)
   return changed
 }
 
@@ -59,13 +76,14 @@ export async function choose(folder,own){
   await write(folder,{...state,tries:(state.tries||0)+1})
   return place
 }
+// Whether a newer game than `playing` is here, whole, for the next start.
+export async function waiting(folder,playing){const s=await read(folder);return s.build>playing&&!!await quiet(join(folder,String(s.build),'index.html'))}
 export async function played(folder){const s=await read(folder);if(s.tries)await write(folder,{...s,tries:0})}
 
 // Fetches a newer build than `playing`, taking files that have not changed
 // from the folders in `from`. Answers its number once it is whole, or null.
 export async function game(get,folder,playing,from){
-  const {sha}=await json(get,api+'/commits/live')
-  if(!/^[0-9a-f]{40}$/.test(sha))throw new Error('No version')
+  const sha=await version(get,'live')
   const at=raw+'/'+sha+'/',next=await json(get,at+'game.json'),state=await read(folder)
   if(!Number.isSafeInteger(next.build)||next.build<=playing||next.build===state.build||next.build===state.bad)return null
   const files=Object.entries(next.files)

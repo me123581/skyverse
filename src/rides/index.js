@@ -333,6 +333,8 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
     motor.position.copy(at)
     motor.velocity.set(ride.speed?.x||0,0,ride.speed?.z||0)
     motor.runSpeed = gone < .05 ? 0 : gone
+    // Dropped in from the roof, or in mid-stride: on their feet from here.
+    if (motor.action.mode !== 'ground') motor.stand()
     ride.set = true
     if (ride.kind === 'lift' && ride.t > tripTime(ride.stop.hi-ride.stop.lo)+.5) out()
   }

@@ -14,20 +14,25 @@ const read = async url => { const r = await fetch(url,{cache:'no-cache'}); if (!
 
 // How this copy takes an update: the newer desktop app by itself, the web page
 // by loading again, any other app the next time it is opened.
-function take(say) {
+function take(say,again = ()=>{}) {
   const app = globalThis.skyverseApp
-  if (app?.update) { say('Getting the update. Skyverse will close and open again by itself…'); app.update(); return }
+  if (app?.update) { 
+    say('Getting the update. Skyverse will close and open again by itself…')
+    addEventListener('skyverse-no-update',()=>{ say('The update could not be fetched. Check your internet and try again in a minute.'); again() },{once:true})
+    app.update()
+    return
+  }
   if (app || location.hostname === 'skyverse.phone') return say('It downloads by itself. In a minute or two, close Skyverse and open it again.')
   location.reload()
 }
-export function updates({first = at,every = 600000} = {}) {
+export function updates({first = at,every = 180000} = {}) {
   let card = null, told = 0, own = 0
   const shut = () => { card?.remove(); card = null }
   function page({title,notes},fresh) {
     shut()
     const say = make('p',{className:'say'}); say.setAttribute('role','status')
     const go = make('button',{type:'button',className:'go',textContent:fresh ? 'Update now' : 'Play'})
-    go.onclick = () => fresh ? take(words=>{ say.textContent = words; go.hidden = true }) : shut()
+    go.onclick = () => fresh ? take(words=>{ say.textContent = words; go.hidden = true },()=>{ go.hidden = false }) : shut()
     card = make('section',{className:'news-page'},make('div',{className:'sheet'},make('small',{textContent:fresh ? 'Hey! There is an update' : 'You are up to date. What is new:'}),make('h2',{textContent:title}),
       make('ul',{},...notes.map(([head,words])=>make('li',{},make('b',{textContent:head}),make('span',{textContent:words})))),say,
       make('div',{className:'acts'},go,...fresh ? [make('button',{type:'button',textContent:'Later',onclick:shut})] : [])))
@@ -52,7 +57,7 @@ export function updates({first = at,every = 600000} = {}) {
     } catch { /* No network: another time. */ }
   }
   async function begin() {
-    try { own = (await read('game.json')).build } catch { return }
+    try { own = (await read('version.json').catch(()=>read('game.json'))).build } catch { return }
     let last = null
     try { last = localStorage.getItem(seen); localStorage.setItem(seen,news.title) } catch { /* Not remembered. */ }
     if (last !== news.title) page(news,false)

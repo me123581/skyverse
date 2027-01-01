@@ -1,9 +1,21 @@
 {
-  "title": "The Step Inside update",
-  "notes": [
-    ["Walk around inside", "The air tram, the train and the bus now have real insides. Get on and walk about while they move. Cars and taxis have a view from the seat, with a button for the outside view."],
-    ["Elevators to the air tram", "Walk up to the tram station from the street and press Z, or Square or X on a controller, to ride up to the platform."],
-    ["No more fence", "The far bank of Sunset City is joined up, with cars and people where the wall used to be, and more city past the last street."],
-    ["Share with everyone", "The button is now always in Skins, right under Load model. It asks for the owner code the first time."]
+ "title": "The Story Everywhere update",
+ "notes": [
+  [
+   "Story in both cities",
+   "Story is now in the menu in Sunset City too. Press a chapter and it takes you to Manhattan and starts it."
+  ],
+  [
+   "Updates that arrive",
+   "The game now always notices a new version. With the newest app, a busy GitHub no longer stops it, and you are told if an update could not be fetched."
+  ],
+  [
+   "Roof and back inside",
+   "Climb out on the roof of a train or the air tram and back in, as often as you like, without getting stuck."
+  ],
+  [
+   "Clear tracks",
+   "Buildings at the far end of the Sunset City railway stood on the track. They are moved, so trains no longer drive through them."
   ]
+ ]
 }
