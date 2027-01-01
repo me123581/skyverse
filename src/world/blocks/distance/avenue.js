@@ -68,7 +68,7 @@ export function avenue(batch,site,k,n,tiles,east=n===17){
   const {roll,pick,step,box,block,cistern}=site
   const paint=boroughColors(k,n)
   const quay=n<1
-  const street=east?30+k:k<0?n+1:59-n
+  const street=east?k< -12?90+k:30+k:k<0?n+1:59-n
   const width=east?56:n===-1?55:54, depth=east?54:56
   const split=roll()<.41?3:2
   const sides=split===2?[step(18,34)]:[step(14,18),step(18,21)]

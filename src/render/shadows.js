@@ -219,7 +219,7 @@ function cityFrame({shapes=[],u,borough,crossing}) {
   const lo=new T.Vector3(wide ? -931 : -357,-22.2,crossing===true ? -1272 : -135)
   const hi=wide ? new T.Vector3(955,460,1219) : new T.Vector3(381,460,553)
   for (const {tag,x,y,z,w,h,d,yaw=0} of shapes) {
-    if (tag!=='building' && tag!=='ground') continue
+    if (tag!=='building' && tag!=='ground' || wide && Math.abs(x-12)>1000) continue
     const c=.5*Math.abs(Math.cos(yaw)),s=.5*Math.abs(Math.sin(yaw))
     const dx=c*w+s*d, dz=c*d+s*w
     lo.x=Math.min(lo.x,x-dx)

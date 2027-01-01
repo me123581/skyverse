@@ -1,6 +1,6 @@
 import { MILL,PIER,LOUVRE } from './panes.js'
 
-function landing(sign){
+export function landing(sign){
   const offset=sign<0?-1370:1430, slope=sign<0?-.25:.2
   const yaw=-Math.atan(slope), c=Math.cos(yaw), u=Math.sin(yaw)
   const x=z=>offset-slope*(z+398)

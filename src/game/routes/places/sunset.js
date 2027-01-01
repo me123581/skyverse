@@ -18,6 +18,9 @@ export const places = [
   ['The Heights',-275,1441,'area',1],
   ['The Mills',-726,1441,'area',1],
   // The race's West Side leg, up the avenue at x 463 (course.js).
+  // The reaches on either side, each with its own towers (reach.js).
+  ['Copperline',-1830,860,'area',1],
+  ['Eastlight',1860,590,'area',1],
   ['West Side',463,220,'area',2],
   ['Waterfront',-350,-88,'area',2],
   // The bank the bridge comes down on, and the river (river.js, the README).
@@ -45,6 +48,6 @@ export const places = [
 export const ways = [
   [-383,131,620,-872,37,'deck'],
   [231,-130,400,-720,2,'cable'],
-  [-946,-42,1022,-42,9,'rail'],
+  [-2747,-42,2790,-42,9,'rail'],
   [-945,1589,969,1589,9,'rail']
 ]

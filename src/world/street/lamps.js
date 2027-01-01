@@ -4,7 +4,7 @@ import {
 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Batch, rng } from '../batch.js'
-import { annex, grid, halfRoad, mills, underPark, walkY } from './map.js'
+import { annex, grid, halfRoad, mills, reachStreets, underPark, walkY } from './map.js'
 import { phase } from './fleet.js'
 
 const pi = Math.PI
@@ -945,7 +945,7 @@ export function lamps(ctx,edges,lights) {
   const inland=ctx.borough?annex:{avenues:[],crossings:[]}
   const west=ctx.borough?mills:{avenues:[],crossings:[]}
   const signals=fixtures(ctx,4*(avenues.length*(crossings.length-1)+inland.avenues.length*inland.crossings.length+
-    west.avenues.length*west.crossings.length),
+    west.avenues.length*west.crossings.length+(ctx.borough?2*reachStreets(1).avenues.length*(reachStreets(1).crossings.length-1):0)),
     signal,span,paint,bake)
   const cells=new Map()
   let id=0
@@ -1006,6 +1006,10 @@ export function lamps(ctx,edges,lights) {
   posts(edges.filter(e=>e.mills),()=>late)
   for(const sx of west.avenues)for(const [j,sz] of west.crossings.entries()) {
     junction(sx,sz,crossings.length+j,late,true)
+  }
+  if(ctx.borough) for(const side of [-1,1]) {
+    const far=reachStreets(side)
+    for(const sx of far.avenues)for(const [j,sz] of far.crossings.entries()) if(j) junction(sx,sz,j,late,true)
   }
   drawList(ctx,[...cells.values()],[...lanterns,...signals])
 }

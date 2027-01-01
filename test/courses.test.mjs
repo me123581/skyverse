@@ -1,6 +1,7 @@
 // Courses players make: the link that carries one, the maker's bench, the
 // figure's flight, the city's checks on where orbs go, the start orb, and a
 // run through one.
+import {reach} from '../src/world/street/map.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Vector3,Scene} from 'three'
@@ -217,11 +218,13 @@ test('the city keeps orbs in the open air, inside its edges and over its streets
   assert.equal(here.orb({x:60,y:-12,z:-400}),null,'over the river')
   assert.equal(here.orb({x:60,y:600,z:0}),'high')
   assert.equal(here.orb({x:5000,y:40,z:0}),'edge')
-  assert.equal(here.orb({x:940,y:40,z:0}),'edge','within the inset')
+  assert.equal(here.orb({x:reach.right-10,y:40,z:0}),'edge','within the inset')
   assert.equal(here.orb({x:900,y:40,z:0}),null)
-  // The inland quarter, past the far edge, is in; beside it is not.
+  // The inland streets and the reaches are in; the river beside the old city is not.
   assert.equal(here.orb({x:0,y:40,z:1500}),null)
-  assert.equal(here.orb({x:940,y:40,z:1500}),'edge')
+  assert.equal(here.orb({x:940,y:40,z:1500}),null)
+  assert.equal(here.orb({x:2000,y:40,z:600}),null)
+  assert.equal(here.orb({x:1400,y:40,z:-400}),'edge')
   // What is under a point: a roof, the street, or the river.
   assert.equal(here.under(5,120,5).y,80.8)
   assert.deepEqual(here.under(60,30,0),{y:-19.2,water:false})

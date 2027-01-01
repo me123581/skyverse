@@ -12,7 +12,7 @@ export const stations = [-726,750]
 // Keep both ends beyond the range where a full train can come into focus.
 // The extra section on the right spans the last playable intersection.
 const core={first:-4,last:5,left:-620,right:644,slots:3}
-const borough={first:-11,last:12,left:-1176,right:1200,slots:7}
+const borough={first:-34,last:35,left:-3062,right:3086,slots:15}
 export function route(expanded) {
   return expanded===true ? borough : core
 }

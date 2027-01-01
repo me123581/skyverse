@@ -45,8 +45,8 @@ function overWater(x,z){
 function unbuilt(x,z){
   const u=Math.abs(x)
   if(z>=-135){
-    return u>2545 || z>2920 ||
-      Math.hypot(Math.max(0,u-984),Math.max(0,z-1256))>1765
+    return u>4350 || z>2920 ||
+      Math.hypot(Math.max(0,u-2790),Math.max(0,z-1256))>1765
   }
   if(z<=-662)return u<2290?z< -3050:u<3640?z< -1790:true
   return false

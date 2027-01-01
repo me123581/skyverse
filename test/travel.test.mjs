@@ -2,6 +2,7 @@
 // the street, never inside a building or in the water, and never so as to
 // start a run or touch a run's record, a run it ends included; and the
 // ways the map opens.
+import {reach} from '../src/world/street/map.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Vector3} from 'three'
@@ -76,8 +77,8 @@ test('a teleport lands on the roof or the street nearest the spot, never inside 
   assert(pin && !here.wet(...pin) && here.within(...pin,INSET),String(pin))
   assert(landing(...pin,here))
   // Past the city's edges, the pin comes back inside them.
-  const edge=aim(1400,0,here)
-  assert(here.within(...edge,INSET) && edge[0] < 960,String(edge))
+  const edge=aim(4000,0,here)
+  assert(here.within(...edge,INSET) && edge[0] < reach.right,String(edge))
 })
 
 test('a teleport passes over what moves, what is wet and where a body has no room',()=>{

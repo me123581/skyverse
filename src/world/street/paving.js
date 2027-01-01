@@ -1,6 +1,6 @@
 import { CanvasTexture, FrontSide } from 'three'
 import { Batch, rng } from '../batch.js'
-import { annex, asphalt, grid, bikeway, halfRoad, mills, walkY } from './map.js'
+import { annex, asphalt, grid, bikeway, halfRoad, mills, walkY, reach, reachStreets } from './map.js'
 import { runoff, roadGlaze } from './rain.js'
 import { ironPrints, streetMetal } from './iron.js'
 
@@ -341,6 +341,7 @@ export function gridPlan(ctx) {
       for(const [l,e] of gaps) blank(l,e,a,c)
     }
     mill(mills)
+    for(const side of [-1,1]) far(side)
   }
   // The mills' avenues come on from the old edge; their cross streets
   // run out to the far frontage.
@@ -362,6 +363,26 @@ export function gridPlan(ctx) {
         tile(x,c,Math.PI,face(),(c-a)/2)
       }
       for(const [l,e] of gaps) blank(l,e,a,c)
+    }
+  }
+  // The reaches' streets: each avenue from the quay to the far frontage.
+  function far(side) {
+    const {avenues:lanes,crossings:streets}=reachStreets(side), edge=side>0 ? east : west
+    const gaps=side>0 ? lanes.map((x,i)=>[i ? lanes[i-1]+9 : edge,x-9]) : lanes.map((x,i)=>[x+9,i<lanes.length-1 ? lanes[i+1]-9 : edge])
+    for(const [j,z] of streets.entries()) {
+      const h=halfRoad(z), below=j===streets.length-1 ? reach.bottom : streets[j+1]-halfRoad(streets[j+1])
+      const key=()=>z===-120?'quay':z===-42?'el':r()<.46?'local':'back', face=()=>r()<.47 ? 'avenue':'express'
+      for(const x of lanes) {
+        tile(x,z-h,0,h===6?'small':'broad',2*h)
+        tile(x,z+h,0,face(),(below-z-h)/2)
+        tile(x,below,Math.PI,face(),(below-z-h)/2)
+      }
+      for(const [a,c] of gaps) {
+        if(c<=a) continue
+        tile(a,z,Math.PI/2,key(),(c-a)/2)
+        tile(c,z,-Math.PI/2,key(),(c-a)/2)
+        blank(a,c,z+h,below)
+      }
     }
   }
   return {tiles,blanks}

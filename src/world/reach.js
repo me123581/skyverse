@@ -1,0 +1,99 @@
+import { build } from './borough/build.js'
+import { Block } from './borough/plan.js'
+import { atlas } from './borough/atlas.js'
+import { fronts } from './borough/fronts.js'
+import { shop } from './borough/shop.js'
+import { makeLetter } from './borough/letter.js'
+import { iron, makeIron } from './borough/iron.js'
+import { attic } from './borough/attic.js'
+import { yards } from './borough/yards.js'
+import { makePark } from './borough/parks.js'
+import { rng } from './batch.js'
+import { row, printYard, court, hotel, hall } from './borough/press/streets.js'
+import { shaft, curve, parallels } from './borough/press/slabs.js'
+import { parcel, ward } from './downtown/plan.js'
+import { raise } from './heights/houses.js'
+import { gardens } from './heights/gardens.js'
+import { block as houses } from './heights/plan.js'
+import { landing } from './blocks/distance/slipways.js'
+import { annex, inPark, reach as area, reaches } from './street/map.js'
+
+// The reaches: as much city again on either side of the old one. Each has a
+// downtown of its own in the middle, lofts round it and row houses at the
+// ends, drawn from the same lots as the rest in an order of their own. They
+// are built as the camera comes near, a few blocks at a time.
+const names = ['oak','currant','print','lilac','cane','bay','bottle','apricot','dusk']
+const lofts = [[row,33,48],[printYard,52,84],[hall,56,80],[hotel,88,118],[court,54,68],[curve,112,150],[parallels,104,140],[shaft,128,176]]
+const signs = ['ALDER','ROWAN','HAZEL','LINDEN']
+
+export function use(k, n) {
+  const c = Math.abs(k)-area.first, roll = rng(70423+k*9173+n*3571)
+  const d = Math.hypot(c-10.5,(n-(k < 0 ? 12 : 8))*.9)+roll()*2.4
+  return d < 5.6 ? 'towers' : d < 10.5 || n < 1 || roll() < .25 ? 'lofts' : 'houses'
+}
+
+// A lot of the towers or the row houses inland, planned by its old address.
+function lent(p, k, n, plan) {
+  const {k:own,n:row} = p
+  p.k = k
+  p.n = n
+  plan(p)
+  p.k = own
+  p.n = row
+}
+
+// The two distant bridges come down in the reaches: their ramps keep their ground.
+const underRamp = (k, n) => {
+  if (n > 1) return false
+  const {x} = landing(Math.sign(k)), z = n === -1 ? -82.5 : 74*n-2
+  return Math.min(Math.abs(x(z-27)-82*k-12),Math.abs(x(z+27)-82*k-12),Math.abs(x(z)-82*k-12)) < 46
+}
+
+export function* sites(ctx) {
+  for (const [k,n] of reaches()) {
+    const roll = rng(5501+k*6007+n*911), kind = underRamp(k,n) ? 'ramp' : use(k,n)
+    const at = (from,to) => from+Math.floor(roll()*(to-from+1))
+    let p
+    if (kind === 'towers') {
+      let a, b
+      do { a = at(annex.downtown.west,annex.downtown.east); b = at(annex.north,annex.south) } while (inPark(a,b))
+      p = new Block(ctx,k,n,ward(a,b))
+      lent(p,a,b,parcel)
+    } else if (kind === 'houses') {
+      let plan
+      do plan = houses(at(annex.heights.west,annex.heights.east),at(annex.north,annex.south))
+      while (plan.square || plan.church || plan.school)
+      p = new Block(ctx,k,n,'garden')
+      p.activity = (f,avenue) => avenue ? .74 : .05
+      raise(p,plan)
+      gardens(p,{...plan,trees:[]})
+    } else {
+      p = new Block(ctx,k,n,'press')
+      if (kind === 'lofts') {
+        const [make,low,high] = lofts[at(0,lofts.length-1)]
+        make(at(0,3),names[at(0,names.length-1)],at(low,high),at(0,3),signs[at(0,3)])(p)
+      }
+    }
+    p.chunk = (k < 0 ? 'West' : 'East')+' Reach '+Math.floor((Math.abs(k)-11)/6)+'.'+Math.floor((n+1)/6)
+    yield p
+  }
+  // The ramps themselves, to run on and under.
+  for (const sign of [-1,1]) {
+    const {yaw,point} = landing(sign), turn = Math.atan(11.03/55)
+    const deck = (a,b,y,slope) => {
+      const [x,,z] = point(0,0,(a+b)/2)
+      ctx.solid(x,y-.5,z,31,1,(b-a)/Math.cos(yaw),{yaw,slope,tag:'bridge'})
+    }
+    deck(-134,15,-8,0)
+    deck(15,70,-8-11.03/2,-Math.tan(turn))
+  }
+}
+
+export function reach(ctx) {
+  if (ctx.borough !== true) return
+  build(ctx,{
+    name:'Reach', coarse:true, later:{wake:560, sleep:720, near:60}, chunks:p=>p.chunk,
+    sites, fronts, shop, iron, attic, yards, makeIron,
+    makeLetter:() => atlas(ctx,makeLetter), makePark:() => atlas(ctx,makePark)
+  })
+}

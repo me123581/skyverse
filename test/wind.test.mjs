@@ -1,9 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {winds} from '../src/game/motion/wind.js'
-import {annex,mills} from '../src/world/street/map.js'
+import {winds,SHORE} from '../src/game/motion/wind.js'
+import {annex,reach} from '../src/world/street/map.js'
 
-const west=mills.avenues[0]+1, east=annex.avenues.at(-1)-1
+const west=reach.left+1, east=reach.right-1, last=annex.crossings.at(-1)
 
 const heading={x:0,z:0}
 
@@ -25,41 +25,38 @@ test('the inland quarter can be entered between its outer avenues',()=>{
   assert.ok(p.z<=annex.crossings.at(-1),'and stops at the last cross street')
 })
 
-test('the old far edge still holds beside the inland quarter',()=>{
-  for(const x of [annex.avenues.at(-1)+30,annex.avenues.at(-1)+60]){
+test('the last inland street is the edge across the whole width',()=>{
+  for(const x of [west+40,-1500,-900,452,482,1500,east-40]){
     const p=fly({x,y:60,z:1100},{x:0,z:30})
-    assert.ok(Math.abs(p.z-1218)<1,'held at the far edge from x='+x)
+    assert.ok(Math.abs(p.z-last)<1.5,'reaches the last inland street from x='+x+' at '+p.z.toFixed(1))
   }
 })
 
-test('the mills open the inland quarter out to the western edge',()=>{
-  for(const x of [-900,-800,annex.avenues[0]-60]){
-    const p=fly({x,y:60,z:1100},{x:0,z:30})
-    assert.ok(Math.abs(p.z-annex.crossings.at(-1))<1.5,'reaches the last inland street from x='+x)
-  }
-  const p=fly({x:-700,y:60,z:1400},{x:-30,z:0})
-  assert.ok(Math.abs(p.x-west)<1,'and stops at the western avenue')
-})
-
-test('the inland quarter is closed on both sides',()=>{
-  const a=fly({x:422,y:60,z:1450},{x:-30,z:0})
-  const b=fly({x:422,y:60,z:1450},{x:30,z:0})
-  assert.ok(Math.abs(a.x-west)<1)
-  assert.ok(Math.abs(b.x-east)<1)
-})
-
-test('a diagonal into the inner corner cannot slip around it',()=>{
-  for(const z of [1150,1180,1210]){
-    const x=annex.avenues.at(-1)-52
-    const p=fly({x,y:60,z},{x:30,z:30})
-    assert.ok(p.x-east<1||p.z<1219,'stayed inside from '+x+','+z+' at '+p.x.toFixed(1)+','+p.z.toFixed(1))
+test('the city is closed at both far sides',()=>{
+  for(const z of [0,700,1450]){
+    const a=fly({x:-1500,y:60,z},{x:-60,z:0})
+    const b=fly({x:1500,y:60,z},{x:60,z:0})
+    assert.ok(Math.abs(a.x-west)<1,'west at '+a.x.toFixed(1))
+    assert.ok(Math.abs(b.x-east)<1,'east at '+b.x.toFixed(1))
   }
 })
 
-test('the western corner of the old edge and the mills holds',()=>{
-  for(const z of [1150,1210,1400]){
-    const p=fly({x:-880,y:60,z},{x:-30,z:30})
-    assert.ok(p.x>=west-1&&p.x>=-930,'held at the western edge from z='+z+' at '+p.x.toFixed(1))
+test('the reaches stop at their quay, and the river keeps its old sides',()=>{
+  for(const x of [-2000,-1000,1000,2000]){
+    const p=fly({x,y:60,z:200},{x:0,z:-30})
+    assert.ok(Math.abs(p.z-SHORE)<1.5,'held at the quay from x='+x+' at '+p.z.toFixed(1))
+  }
+  const a=fly({x:0,y:60,z:-400},{x:-30,z:0}), b=fly({x:0,y:60,z:-400},{x:30,z:0})
+  assert.ok(Math.abs(a.x+929)<2,'west bank at '+a.x.toFixed(1))
+  assert.ok(Math.abs(b.x-953)<2,'east bank at '+b.x.toFixed(1))
+})
+
+test('a diagonal into the corners by the river cannot slip around them',()=>{
+  for(const s of [-1,1]) for(const z of [-60,-100,-180,-300]){
+    const p=fly({x:s*880,y:60,z},{x:s*30,z:-30})
+    assert.ok(p.z>SHORE-2||p.x>-931&&p.x<955,'stayed inside from '+z+' at '+p.x.toFixed(1)+','+p.z.toFixed(1))
+    const q=fly({x:s*880,y:60,z},{x:s*30,z:30})
+    assert.ok(q.x>west-2&&q.x<east+2&&q.z<last+2)
   }
 })
 
@@ -67,7 +64,7 @@ test('you can come back out of the inland quarter and across the city',()=>{
   const p=fly({x:422,y:60,z:1600},{x:-20,z:-30})
   assert.ok(p.z<0&&p.x<annex.avenues[0])
   const q=fly({x:-850,y:60,z:1600},{x:10,z:-30})
-  assert.ok(q.z<0,'and out of the mills')
+  assert.ok(q.z<0,'and from the west')
 })
 
 test('the smaller cities keep their limits',()=>{

@@ -1,7 +1,7 @@
 import { Box3, CanvasTexture, DoubleSide, DynamicDrawUsage, FrontSide, Frustum, InstancedBufferAttribute, InstancedMesh, Matrix4, Vector3 } from 'three'
 import { ranges } from '../ranges.js'
 import { Batch, rng } from '../batch.js'
-import { grid, treePits, walkY } from './map.js'
+import { grid, treePits, walkY, reach, reachStreets } from './map.js'
 
 // Atlas coordinates in quarter panels. Four adjacent flags make an 8 m pour.
 // Keep the kerb in the same image so the pale lip survives grazing views.
@@ -1626,9 +1626,9 @@ export function concrete(ctx,edges) {
   const random=rng(677)
   const map=pavingAtlas(ctx.low,ctx.crossing), b=new Batch()
   const area=grid(ctx.borough), pits=treePits(ctx.borough)
-  const streetSpans=[],sites=[], run=riverRun(area,ctx.crossing,pits)
+  const streetSpans=[],sites=[], run=riverRun(ctx.borough?{left:reach.left-36,right:reach.right+36,avenues:[...reachStreets(-1).avenues,...area.avenues,...reachStreets(1).avenues]}:area,ctx.crossing,pits)
   promenade(ctx,b,rng(1904),run,streetSpans)
-  const quay=bounds((area.left+area.right)*.5,-130.5,(area.right-area.left)*.5+1,4.65)
+  const quay=bounds((run.left+run.right)*.5,-130.5,(run.right-run.left)*.5+1,4.65)
   quay.min.y=walkY-4
   quay.max.y=walkY+4.5
   for(const edge of edges) {

@@ -6,7 +6,7 @@ import {
 import { Batch, rng } from '../batch.js'
 import { motor, motorBend, motorPaint, motorShapes } from './motors.js'
 import { haul, haulBend, haulPaint, haulColors } from './haul.js'
-import { annex, avenue, grid, halfRoad, asphalt } from './map.js'
+import { annex, avenue, grid, halfRoad, asphalt, reach } from './map.js'
 import { nearby } from './nearby.js'
 import { roadSpray } from './spray.js'
 
@@ -270,6 +270,22 @@ export function traffic(borough=false) {
     inland.push(outer.pop())
   }
   for(const pass of inland) route(...pass)
+  // The reaches, after everything older. Their cross streets take up where
+  // the old ones leave off, a block past the last avenue either way.
+  if(south) {
+    const first=outer.length, rows=[...crossings.slice(1),...south.crossings]
+    const run=(a,b)=>Array.from({length:b-a+1},(_,i)=>avenue(a+i))
+    for(const d of [-1,1]) {
+      for(const z of rows) {
+        const deep=south.crossings.includes(z)
+        for(const lanes of [run(-reach.last,deep?-8:-13),run(deep?13:14,reach.last+1)])
+          service(sideStreet(z,d,lanes),false,0,0,false,true)
+      }
+      for(const side of [-1,1]) for(let k=reach.first+2;k<reach.last;k+=2)
+        service(uptown(avenue(side*k+(d===1?0:1)),d,1.58,[...crossings,...south.crossings]),false,0,0,false,true)
+    }
+    for(const pass of outer.slice(first)) route(...pass)
+  }
   // Give each queue a mix of makes. Work only within the common short
   // wheelbase so the reservations, turn clearances and timings stay put.
   let adjacent

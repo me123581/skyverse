@@ -108,6 +108,22 @@ export function build(ctx,program) {
   if (program.collect) return program.collect({blocks,layers,materials})
   const view=sight(blocks)
   const details=stream(ctx,blocks,materials,program.name)
+  if (program.chunks) {
+    // One set of ornament for them all, and one chunk's walls at a time.
+    const groups=new Map(), turn={job:null}
+    for (const p of blocks) {
+      const key=program.chunks(p)
+      if (!groups.has(key)) groups.set(key,[])
+      groups.get(key).push(p)
+    }
+    for (const [name,group] of groups)
+      later(ctx,{...program,name,turn},group,{shells,materials,wall,finish,view:sight(group),details(){}})
+    ctx.tick((time,dt,camera)=>{
+      view.look(camera)
+      details(camera.position,view)
+    })
+    return
+  }
   if (program.later) return later(ctx,program,blocks,{shells,materials,wall,finish,view,details})
   const pages=[]
   for (const key in layers) {

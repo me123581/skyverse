@@ -1,4 +1,7 @@
-import { annex, mills } from '../../world/street/map.js'
+import { reach } from '../../world/street/map.js'
+
+// Where the reaches' land ends at the river, and the river's own edges begin.
+export const SHORE = -128
 
 // Keep directional input intact at the shoreline and district edges.
 // Slow the outward component without turning the player.
@@ -10,23 +13,20 @@ export function winds({expanded,borough,crossing,edges:own}) {
     ['x',24-east,1], ['x',east,-1],
     ['z',crossing ? -1272 : -134,1], ['z',north,-1]
   ]
-  // The inland quarter is a rectangle joined to the far edge, as wide as
-  // the city on the west and narrower on the east.
-  // Together they form a T, so the edges that apply depend on where you are.
-  const inland = borough && !own ? {
-    west:mills.avenues[0]+1, east:annex.avenues.at(-1)-1, end:annex.crossings.at(-1)-1
-  } : null
+  // South of the river the city is three times as wide as the river is open:
+  // together they form a T, so the edges that apply depend on where you are.
+  const inland = borough && !own ? {west:reach.left+1, east:reach.right-1, near:SHORE, end:reach.bottom-65} : null
   const far = ['z',inland?.end,-1]
-  const within = [['x',inland?.west,1], ['x',inland?.east,-1], base[2], far]
-  const mouth = [base[0], base[1], base[2], far]
+  const within = [['x',inland?.west,1], ['x',inland?.east,-1], ['z',SHORE,1], far]
+  const mouth = [['x',inland?.west,1], ['x',inland?.east,-1], base[2], far]
   let edges = base
 
   function locate(p) {
     if (!inland) return
-    const beside = Math.max(inland.west-p.x,p.x-inland.east)
-    if (beside < 0) edges = p.z > north ? within : mouth
-    // Past both rectangles by a step: hold to whichever is nearer.
-    else edges = p.z-north > beside ? within : base
+    const beside = Math.max(24-east-p.x,p.x-east), out = SHORE-p.z
+    if (out <= 0) edges = beside < 0 ? mouth : within
+    // Past both by a step: hold to whichever is nearer.
+    else edges = beside > out ? within : base
   }
 
   function leaving(p,s) {

@@ -3,7 +3,8 @@
 // collision (motion/geometry.js through the motor, and motion/body.js for
 // floors and room to stand), so it agrees with what the player meets.
 import { body } from '../motion/body.js'
-import { annex, mills } from '../../world/street/map.js'
+import { reach } from '../../world/street/map.js'
+import { SHORE } from '../motion/wind.js'
 import { LOW, FEET } from './code.js'
 
 const STREET = -19.2, WATER = -22.2
@@ -30,8 +31,8 @@ export function edgesOf({expanded,borough,crossing,edges:own}) {
   const east = crossing || borough ? 953 : expanded ? 380 : 219
   const north = crossing || borough ? 1218 : expanded ? 553 : 260
   const base = own ?? [['x',24-east,1],['x',east,-1],['z',crossing ? -1272 : -134,1],['z',north,-1]]
-  const inland = borough && !own ? [['x',mills.avenues[0]+1,1],['x',annex.avenues.at(-1)-1,-1],
-    ['z',north-1,1],['z',annex.crossings.at(-1)-1,-1]] : null
+  const inland = borough && !own ? [['x',reach.left+1,1],['x',reach.right-1,-1],
+    ['z',SHORE,1],['z',reach.bottom-65,-1]] : null
   const inside = (box,x,z,inset) => box.every(([axis,limit,sign])=>((axis === 'x' ? x : z)-limit)*sign >= inset)
   return (x,z,inset = 0) => inside(base,x,z,inset) || !!inland && inside(inland,x,z,inset)
 }

@@ -9,13 +9,13 @@ import { distantAir } from './dissolve.js'
 import { slipways } from './slipways.js'
 import { vast,boxed } from './vast.js'
 import { attachment } from '../../attach.js'
-import { annex, inland as within, mills } from '../../street/map.js'
+import { annex, inland as within, reach } from '../../street/map.js'
 
 // Allow the whole orbit of the camera around a player at any edge.
-const borough={center:544,halfWidth:962,halfDepth:696,wall:941,end:1218,ceiling:530}
+const borough={center:544,halfWidth:82*reach.last+60,halfDepth:696,wall:82*reach.last+39,end:1218,ceiling:530}
 const crossing={...borough,center:-27,halfDepth:1268}
 // The inland annex is a second walkable rectangle beyond the old boundary.
-const south={left:mills.avenues[0],right:annex.avenues.at(-1),end:annex.crossings.at(-1)}
+const south={left:reach.left,right:reach.right,end:annex.crossings.at(-1)}
 const inland=area=>{
   const reach=south.end+28, top=area.center-area.halfDepth
   return {...area,center:(top+reach)*.5,halfDepth:(reach-top)*.5,annex:south}
@@ -88,7 +88,7 @@ function parcel(extent,b,k,n,tiles,near=false,row=n===17){
   const roll=rng(66411+73571*k+2611*n)
   // At the edge of town the grid gives way to the winding streets
   // beyond it. Keep the waterfront and nearby lanes straight.
-  const bend=near || n<2?0:Math.min(1,Math.max(0,Math.abs(k)-18,n-23)/9)
+  const bend=near || n<2?0:Math.min(1,Math.max(0,Math.abs(k)-reach.last-5,n-25)/9)
   const district=n*.19+k*.036
   const x=k*82+12+bend*(97*Math.sin(district)+15*Math.sin(k*.56+n*.16))
   const z=center(n)+bend*(69*Math.cos(k*.224+n*.098)+12*Math.sin(k*.15-n*.48))
@@ -117,37 +117,30 @@ export function outskirts(ctx,atlas,washes,tiles){
       // Where the inland district reaches the old side edge, the edge
       // runs on beside it to the inland district's last street.
       const deep=dir<0&&within.west<=-11 ? within.south : 17
-      for(let n=-1;n<=16;n++)row.push(b=>place(b,dir*12,n,tiles,true))
+      for(let n=-1;n<=reach.south;n++)row.push(b=>place(b,dir*(reach.last+1),n,tiles,true))
       for(let n=-1;n<=40;n++)district.push(b=>{
         if(n===0)slipways(b,dir)
+        const off=reach.last-11, first=n<=reach.south?reach.last+2:reach.first
         const a=n<0?-135:n===0?-42:n*74-39, c=n<0?-42:n*74+35
-        let k=n<=deep?13:12
-        for(;k<=31;k++){
+        let k=first
+        for(;k<=reach.last+20;k++){
           // Keep the far corners low in detail and inside the far clip.
-          if(Math.hypot((k-12)*82,Math.max(0,n-17)*74)>1820)break
+          if(Math.hypot(Math.max(0,k-12-off)*82,Math.max(0,n-reach.south)*74)>1820)break
           place(b,dir*k,n)
         }
-        if(k>12)paving(b,12+dir*(n<=deep?1004:943),12+dir*(k*82-29),a,c)
-        if(n===deep)paving(b,12+dir*943,12+dir*1004,deep>17?annex.bottom:1280,c)
+        if(k>first)paving(b,12+dir*(first*82-41),12+dir*(k*82-29),n===reach.south+1?reach.bottom:a,c)
       })
     }else{
       // The inland district pushes the last row inland between two of the
       // avenues and turns a column of fronts to face it on either side.
       const {west,east,north,south:last,bottom}=within
-      for(let k=-12;k<=12;k++){
+      for(let k=-reach.last-1;k<=reach.last+1;k++){
         // A column of fronts faces the mills' western avenue from row 17 on.
-        if(k===west-1&&west<=-11)continue
-        if(k<west||k>east)row.push(b=>place(b,k,17,tiles,true))
-        else row.push(b=>place(b,k,last+1,tiles,true,true))
+        row.push(b=>place(b,k,last+1,tiles,true,true))
       }
-      for(const k of [west-1,east+1])for(let n=north+1;n<=last;n++){
-        row.push(b=>place(b,k,n,tiles,true,false))
-      }
-      if(west<=-11)row.push(b=>place(b,west-1,north,tiles,true,false))
       for(let k=-11;k<=11;k++)district.push(b=>{
-        const beside=k===west-1||k===east+1, within=k>=west&&k<=east
-        paving(b,-29+k*82,53+k*82,beside||within?bottom:1280,2995)
-        for(let n=within?last+2:beside?last+1:18;n<=40;n++)place(b,k,n)
+        paving(b,-29+k*82,53+k*82,bottom,2995)
+        for(let n=last+2;n<=40;n++)place(b,k,n)
       })
     }
     banks.push(strip(ctx,material,row,true),strip(ctx,material,district,false))

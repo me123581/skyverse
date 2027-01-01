@@ -391,7 +391,7 @@ function block(edges,random,k,j,skip){
 // in and around the camera need the finer offset curves and walking cast.
 const column=x=>Math.floor((x+29)/82)
 const row=z=>Math.max(-1,Math.floor((z+39)/74))
-const key=(k,j,island=false)=>j*64+k+(island?2048:0)
+const key=(k,j,island=false)=>j*128+k+(island?8192:0)
 function districts(ctx,players){
   const grid=new Map()
   const expanded=ctx.borough===true,crossing=ctx.crossing===true

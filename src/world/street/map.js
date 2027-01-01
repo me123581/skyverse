@@ -40,6 +40,22 @@ export const mills = {
   crossings:annex.crossings, left:expanded.left, top:annex.top, bottom:annex.bottom
 }
 export const inMills = (k,n) => k>=mills.west && k<=mills.east && n>=mills.north && n<=mills.south
+// The reaches: the city again as wide on either side of the old one, from
+// the esplanade to the last inland street. Listed last of all, so nothing
+// older moves. `corner` is the block the towers inland leave open.
+export const reach = {first:12, last:33, north:-1, south:annex.south,
+  left:avenue(-33), right:avenue(34), top:-120, bottom:annex.bottom}
+export function* reaches() {
+  for (const side of [-1,1]) for (let n=reach.north; n<=reach.south; n++)
+    for (let k=side>0 && n>=annex.north ? annex.east+1 : reach.first; k<=reach.last; k++) yield [side*k,n]
+}
+export const inReach = (k,n) => n>=reach.north && n<=reach.south && Math.abs(k)<=reach.last &&
+  (Math.abs(k)>=reach.first || k===annex.east+1 && n>=annex.north)
+// The streets of a side: its avenues, and every cross street over them.
+export const reachStreets = side => ({
+  avenues:Array.from({length:reach.last-reach.first+1},(_,i)=>avenue(side>0 ? reach.first+1+i : -reach.last+i)),
+  crossings:[...expanded.crossings,...annex.crossings]
+})
 // The inland district as one rectangle of blocks.
 export const inland = {west:mills.west, east:annex.east, north:annex.north, south:annex.south, bottom:annex.bottom}
 // The inland elevated line runs above the street south of the park.
@@ -230,6 +246,9 @@ export function sidewalks(borough=false) {
     block(2,k,j,74*j-29,74*j+25)
   }
   for (let i=older;i<edges.length;i++) edges[i].mills = true
+  const old = edges.length
+  if (borough) for (const [k,j] of reaches()) block(2,k,j,j===-1 ? -110 : 74*j-29,j===-1 ? -55 : 74*j+25)
+  for (let i=old;i<edges.length;i++) edges[i].mills = edges[i].reach = true
   return edges
 }
 

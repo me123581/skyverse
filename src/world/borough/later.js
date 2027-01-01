@@ -94,7 +94,7 @@ function spread(box,p) {
 }
 
 export function later(ctx,program,blocks,{shells,materials,wall,finish,view,details}) {
-  const {name}=program
+  const {name}=program, turn=program.turn ?? {job:null}
   const {wake=650,sleep=820,near=420}=program.later
   const area=new Box3()
   for (const p of blocks) {
@@ -106,7 +106,8 @@ export function later(ctx,program,blocks,{shells,materials,wall,finish,view,deta
   for (const p of blocks) for (const m of p.masses) {
     if (m.faces.some(f=>!f.hidden)) skyline.record(p,m)
   }
-  let cleanup=[standIns(ctx,blocks,name),primers(ctx,[shells().walls.material,...Object.values(materials)],name)]
+  // Chunks far out of the sun's map cast nothing in it, and share their shaders.
+  let cleanup=program.turn ? [] : [standIns(ctx,blocks,name),primers(ctx,[shells().walls.material,...Object.values(materials)],name)]
   ctx.distant?.(name,blocks.map(outline))
   const show=ctx.shells?.get(name)
   let pages=[], job=null, shown=false, ticks=0
@@ -148,7 +149,7 @@ export function later(ctx,program,blocks,{shells,materials,wall,finish,view,deta
   function release() {
     if (job) {
       job.return()
-      job=null
+      job=turn.job=null
       // A half-built set of walls has left its records in the fronts.
       finish({geometry:new BufferGeometry()})
     }
@@ -175,14 +176,14 @@ export function later(ctx,program,blocks,{shells,materials,wall,finish,view,deta
     const distance=spread(area,eye)
     if (distance>sleep) {
       if (job || pages.length) release()
-    } else if (!shown && !job && !pages.length && distance<wake) job=work(eye)
+    } else if (!shown && !job && !pages.length && !turn.job && distance<wake) job=turn.job=work(eye)
     if (job) {
       // Arriving by a cut, a fall or a reset inside the district: finish now.
       const now=distance<near, until=performance.now()+budget
       while (true) {
         const step=job.next()
         if (step.done) {
-          job=null
+          job=turn.job=null
           break
         }
         // Each finished page is uploaded on a frame of its own.
