@@ -96,7 +96,7 @@ async function icons(out){
   writeFileSync(out+'/apple-touch-icon.png',await draw(180))
   for(const size of [192,512])writeFileSync(out+`/icon-${size}.png`,await draw(size))
   writeFileSync(out+'/manifest.webmanifest',JSON.stringify({
-    name:site.title,short_name:'Skyverse',start_url:'./',display:'fullscreen',display_override:['fullscreen','standalone'],
+    name:site.title,short_name:'Skyverse',start_url:'./?play',display:'fullscreen',display_override:['fullscreen','standalone'],
     background_color:site.color,theme_color:site.color,
     icons:[
       {src:'./icon-192.png',sizes:'192x192',type:'image/png'},

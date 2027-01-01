@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Skyverse: swing, glide and save the city</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Skyverse is a free open-world game. Swing and glide over a painted New York, ride its trains, and stop five thieves. Play it in your browser or download it.">
+<meta name="theme-color" content="#120f2a">
+<meta property="og:title" content="Skyverse"><meta property="og:description" content="Swing, glide and save the city. Free, in your browser or on your computer.">
+<meta property="og:image" content="https://me123581.github.io/skyverse/share.jpg">
+<link rel="icon" href="../favicon.ico"><link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preload" as="image" href="film/00.webp">
+<link rel="stylesheet" href="home.css">
+</head>
+<body>
+<header class="bar">
+  <a class="name" href="#top">Skyverse</a>
+  <nav><a href="#heroes">Heroes</a><a href="#get">Download</a><a class="go" href="../?play">Play online</a></nav>
+</header>
+<main id="top">
+  <section class="flight" aria-label="A flight through the city">
+    <div class="stage">
+      <canvas id="film" role="img" aria-label="Flying between towers, over the river and down to a street with a train"></canvas>
+      <svg class="rope" viewBox="0 0 1000 560" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M-20 -10 C 150 330 420 430 610 300 S 900 60 1020 120"/></svg>
+      <div class="say first"><h1>Skyverse</h1><p>Swing off a rooftop. Open your wings over the river. Be home before the streetlights.</p>
+        <div class="acts"><a class="go big" href="../?play">Play online</a><a class="alt big" href="#get">Download</a></div></div>
+      <div class="say" data-in=".34" data-out=".58"><h2>Two cities, nothing fenced off</h2><p>Real Manhattan streets on one map, a sunset harbor town on the other. Drive, take a taxi, or ride inside the train.</p></div>
+      <div class="say" data-in=".68" data-out="2"><h2>Five thieves, one buyer</h2><p>They are selling the city piece by piece. Follow them, chase them, and find out who is paying.</p></div>
+    </div>
+  </section>
+  <section class="heroes" id="heroes">
+    <h2>Pick who flies</h2>
+    <ul>
+      <li style="--c:#0f5a5e"><img src="vespermasked.webp" width="600" height="800" loading="lazy" alt="Vesper in a copper half-visor"><div><h3>Vesper</h3><p>Wore the mask first. Dances across rooftops.</p></div></li>
+      <li style="--c:#d9711f"><img src="relaymasked.webp" width="600" height="800" loading="lazy" alt="Relay in a stitched mask and round goggles"><div><h3>Relay</h3><p>Bike courier by day. Never late, never on the ground.</p></div></li>
+      <li style="--c:#3a22a0"><img src="staticmasked.webp" width="600" height="800" loading="lazy" alt="Static in a wrap with a glowing wave"><div><h3>Static</h3><p>Hears every radio in the city, including yours.</p></div></li>
+    </ul>
+    <p class="more">Or load a character of your own. The game checks the skeleton, and makes one if it is missing.</p>
+  </section>
+  <section class="get" id="get">
+    <h2>Get Skyverse</h2>
+    <div class="pick" role="tablist" aria-label="Your device">
+      <button role="tab" id="t-silicon" aria-controls="p" data-d="silicon">Mac<small>Apple Silicon</small></button>
+      <button role="tab" id="t-intel" aria-controls="p" data-d="intel">Mac<small>Intel</small></button>
+      <button role="tab" id="t-windows" aria-controls="p" data-d="windows">Windows<small>10 and 11</small></button>
+      <button role="tab" id="t-android" aria-controls="p" data-d="android">Android<small>7 and newer</small></button>
+      <button role="tab" id="t-ios" aria-controls="p" data-d="ios">iPhone, iPad<small>No file needed</small></button>
+    </div>
+    <div class="sheet" id="p" role="tabpanel" aria-live="polite"><div class="what"><p class="hint"></p><a class="go big" id="file"></a><p class="note" id="note"></p></div><ol id="steps"></ol></div>
+  </section>
+</main>
+<footer><p>Skyverse is an original game with its own heroes, villains and story. Built on <a href="https://github.com/earthtojake/swingverse">swingverse</a> by earthtojake, MIT License.</p><p><a href="https://github.com/me123581/skyverse">The code on GitHub</a></p></footer>
+<script src="home.js" type="module"></script>
+</body>
+</html>

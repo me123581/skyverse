@@ -76,8 +76,8 @@ export function strand(geo,body,p,v,action) {
 
   function catchSpeed() {
     const speed = v.length()
-    fast = smoothstep(speed,51,80)
-    if (v.y < -49 && fast > 0 && action.catchAge > .68) {
+    fast = smoothstep(speed,42,74)
+    if (v.y < -34 && fast > 0 && action.catchAge > .68) {
       action.catchSpeed = speed
       action.catchAge = 0
     }
@@ -115,7 +115,7 @@ export function strand(geo,body,p,v,action) {
     // Early on the upswing a release throws forward, late it throws up.
     const late = manual ? smoothstep(angle,.16,.42) : 0
     const pull = power*weight*clamp((limit-angle)*.8,0,(manual ? .04+.29*late : .09+.135*rush)+.028*rush)
-    const kick = quality*(manual ? (2+.1*Math.min(speed,60))*(1-.6*late) : 2.5+.075*Math.min(speed,60))*(1-rush)
+    const kick = quality*(manual ? (2.6+.125*Math.min(speed,60))*(1-.55*late) : 2.5+.075*Math.min(speed,60))*(1-rush)
     // A hand's release pays its kick out over the follow-through.
     const paced = manual && pull > 0 && across >= 3
     if (!paced && kick > 0 && speed > 1) v.multiplyScalar(1+kick/speed)
@@ -130,7 +130,7 @@ export function strand(geo,body,p,v,action) {
       action.releaseAge = 0
       // A line left to let go by itself keeps a chain alive but only
       // builds it half way. The rest is earned by hand.
-      const gain = (quality-.42)*.46
+      const gain = (quality-.4)*.52
       action.flow = gain > 0 ? Math.max(action.flow,Math.min(manual ? 1 : .35,action.flow+gain)) :
         Math.max(0,action.flow+gain)
     }

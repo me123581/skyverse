@@ -15,8 +15,11 @@ test('every mission can be won, part by part',()=>{
     const me = {x:-500,y:10,z:0}
     for (let i = 0; i < 60*200 && run.state === 'play'; i++) {
       const light = run.lights.find(l=>l.on)
+      const kind = plan.parts[run.part]?.kind
       if (light) Object.assign(me,{x:light.x,y:light.y,z:light.z})
+      else if (kind === 'tail') me.x = (run.villain?.x ?? 0)-30
       else if (run.villain) me.x = !run.shield && !run.safe ? run.villain.x : 400
+      run.hearts = run.full
       step(dt,me)
     }
     assert.equal(run.state,'won',plan.id)
@@ -120,4 +123,14 @@ test('a scene is set on open, level ground',()=>{
 test('the owner’s list of skins is read safely',()=>{
   assert.deepEqual(skins('{"off":["tam","s:my hero.glb","<x>",4,"tam"]}'),['tam','s:my hero.glb'])
   assert.deepEqual(skins('oops'),[])
+})
+
+test('following is done in sight and never too near',()=>{
+  const plan = {parts:[{kind:'tail',time:5,speed:10}]}, go = x=>{ const m = mission(plan,{spots,flight:still()}); for (let i = 0; i < 60*8 && m.run.state === 'play'; i++) m.step(dt,{x,y:10,z:0}); return m.run }
+  assert.equal(go(60).state,'won'); assert.equal(go(95).state,'lost')
+  const away = go(-60); assert.equal(away.state,'play'); assert.equal(Math.round(away.left),5)
+})
+test('a machine is held only while near it',()=>{
+  const plan = {parts:[{kind:'hold',time:4,every:99}]}, go = x=>{ const m = mission(plan,{spots,flight:still()}); for (let i = 0; i < 60*6 && m.run.state === 'play'; i++) m.step(dt,{x,y:10,z:0}); return m.run }
+  assert.equal(go(5).state,'won'); assert.equal(go(50).state,'play')
 })

@@ -15,7 +15,7 @@ import { wallRun } from './motion/wallrun.js'
 
 // Bumped whenever a change to the movement would alter a timed run. Each
 // leaderboard row records the version it was set on; boards carry over.
-export const PHYSICS_VERSION = '2.9'
+export const PHYSICS_VERSION = '3.0'
 
 export const G = 23.5
 const { clamp } = MathUtils
@@ -28,7 +28,10 @@ const pace = input => input.walk ? 2.55 : input.run ? 17.4 : 7.6
 // and never faster than AIR_TURN rad/s.
 // A swing chain cruises at SWING_PACE m/s and earns up to SWING_FLOW more
 // from well-timed releases.
-const SWING_PACE = 37, SWING_FLOW = 27
+const SWING_PACE = 39, SWING_FLOW = 30
+// What a dive is worth: caught on a line, its fall becomes pace over the
+// ground that bleeds away slowly.
+const DIVE_KEEP = 2.4, DIVE_LEAST = 46
 // Landing faster than SKID m/s skids, faster than ROLL rolls. The slide
 // lasts about a fixed time, a little longer for the fastest landings, so
 // its length grows with the speed.
@@ -768,7 +771,7 @@ export function createMotor(ctx) {
     // whatever a fast catch or a good release has banked, bleeding away.
     // The fall itself is left to gravity and its own terminal speed.
     const limit = dive ? 57 : SWING_PACE+SWING_FLOW*action.flow+(hand && input.run ? 4 : 0)
-    const retention = action.catchAge < 5 && before > 55 ? 2.4 : 8
+    const retention = action.catchAge < 5 && before > DIVE_LEAST ? DIVE_KEEP : 6
     const across = flat(v), most = Math.max(limit,(action.anchor ? before : level)-retention*dt)+paid
     if (across > most) {
       v.x *= most/across

@@ -11,6 +11,13 @@ export const errands = [
   {name:'Runaway Kites',place:'an errand',title:'Fetch the kites',count:3,time:65,ask:'Our kites got loose over the block. Can you bring them back?',thanks:'You got them! The kids will be so happy.'},
   {name:'Lights Out',place:'an errand',title:'Reset the lamps',count:5,time:100,ask:'The lamps on this block keep failing. Tap each one for me?',thanks:'Look at that glow. Thank you!'}
 ]
+// What a call asks for (the words are script.js's `calls`).
+export const alarms = [
+  {call:'drone',name:'Runaway Drone',parts:[{kind:'chase',hits:3,speed:16,title:'Catch the drone'}]},
+  {call:'power',name:'Blackout',parts:[{kind:'gather',count:5,time:75,title:'Reset the power boxes'}]},
+  {call:'boiler',name:'Hot Boiler',parts:[{kind:'hold',time:14,every:2.8,title:'Stay by the boiler'}]}
+]
+export const alarm = a => ({id:'errand',errand:true,call:a.call,name:a.name,place:'close by',villain:{name:a.name,glow:0xff8a3c},end:a.name+': sorted!',parts:a.parts})
 // The nearest person within `reach` metres of the player's feet.
 export function nearest(people,me,reach = 3.6) {
   let best = null, least = reach*reach

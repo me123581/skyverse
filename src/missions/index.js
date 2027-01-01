@@ -7,8 +7,8 @@ import { shell } from '../game/routes/spheres.js'
 import { missions, reach } from './story.js'
 import { mission } from './run.js'
 import { flight } from './flight.js'
-import { nearest, speech, job } from './talk.js'
-import { script, parts as roles } from './script.js'
+import { nearest, speech, job, alarms, alarm } from './talk.js'
+import { script, calls, parts as roles } from './script.js'
 import { roster as makeRoster } from './cast.js'
 import { voices } from './voice.js'
 import { stage, level } from './scene.js'
@@ -41,7 +41,7 @@ export function missionPlay({ctx,game,cast,city,go,bell = ()=>{},blocked = ()=>f
   let now = null, figure = null, coming = 0, t = 0, note = '', noteEnd = 0, rest = 0, floor = null, hold = false
   const me = new Vector3(), v = new Vector3()
   const beacon = shell(ctx), through = shell(ctx,{ghost:true,order:8}), disc = shell(ctx), shield = shell(ctx), ghost = shell(ctx,{ghost:true,order:8})
-  const lights = Array.from({length:8},()=>shell(ctx)), sparks = Array.from({length:8},()=>shell(ctx))
+  const lights = Array.from({length:8},()=>shell(ctx)), sparks = Array.from({length:14},()=>shell(ctx))
   const all = [beacon,through,disc,shield,ghost,...lights,...sparks]
 
   const node = document.createElement('section')
@@ -190,7 +190,7 @@ export function missionPlay({ctx,game,cast,city,go,bell = ()=>{},blocked = ()=>f
     invite(plan).then(actor=>{ if (actor && opening) return perform(told.open,plan_(),go,{[id]:actor}) }).catch(failed)
   }
   let opening = false, again = 0
-  function end(rests = 4) { now = null; opening = false; wait = null; again = 0; rest = rests; task = null; quiet(); dismiss() }
+  function end(rests = 4) { now = null; opening = false; wait = null; again = 0; rest = rests; task = null; offer = null; callAt = t+150; quiet(); dismiss() }
   // A chapter from the Story page: there at once, and begun on arrival.
   let bound = null
   async function begin(i) {
@@ -208,7 +208,9 @@ export function missionPlay({ctx,game,cast,city,go,bell = ()=>{},blocked = ()=>f
   }
   function act(what) {
     if (blocked()) return
-    if (what === 'go' && !now) begin(at)
+    if (what === 'go' && !now && offer) { task = offer; offer = null; start() }
+    else if (what === 'go' && !now) begin(at)
+    else if (what === 'skip' && offer) { offer = null; callAt = t+150 }
     else if (what === 'skip' && !now) { at = (at+1)%reached(); floor = null }
     else if (what === 'quit' && (now || opening)) { say('Mission left'); end() }
   }
@@ -243,7 +245,7 @@ export function missionPlay({ctx,game,cast,city,go,bell = ()=>{},blocked = ()=>f
     for (const n of now.run.news.splice(0)) {
       if (n.type === 'part') {
         const plan = plan_(), line = script[plan.id]?.parts[now.run.part]
-        if (plan.errand) say(n.part.say,7)
+        if (plan.errand) say(n.part.say ?? n.part.title,7)
         else if (n.again) say('Try this part again',3)
         else if (line) { quiet(); tell([line],line[0] === 'partner') }
       }
@@ -253,10 +255,11 @@ export function missionPlay({ctx,game,cast,city,go,bell = ()=>{},blocked = ()=>f
       else if (n.type === 'dropped') say('Shield down. Strike now!',2)
       else if (n.type === 'hurt') { say('Hit! '+n.left+(n.left === 1 ? ' heart' : ' hearts')+' left',2); ctx.flourish?.('burst',game.motor.position,.6) }
       else if (n.type === 'lost') { if (task) { say(n.why+'. Ask again to try once more.',6); return end() } quiet(); say(n.why+'. Get ready to try again…',3); again = 2.5 }
+      else if (n.type === 'tailed') { say('You found it!',2.5); bell(5,false) }
       else if (n.type === 'found') say('They turned up again, close by',2.5)
       else if (n.type === 'won') {
         const plan = plan_()
-        if (plan.errand) { bell(9,true); say(plan.end,6); return end(3) }
+        if (plan.errand) { bell(9,true); say(plan.end,6); end(3); if (plan.call) tell([['partner',calls[plan.call].thanks]],true); return }
         if (!done.includes(plan.id)) done.push(plan.id)
         try { localStorage.setItem(key,JSON.stringify({done})) } catch { /* This page only. */ }
         bell(9,true)
@@ -272,6 +275,16 @@ export function missionPlay({ctx,game,cast,city,go,bell = ()=>{},blocked = ()=>f
     }
   }
 
+  // Now and then somebody needs help close by. Nothing starts unless the
+  // player says yes, and the call goes away by itself.
+  let offer = null, offerEnd = 0, callAt = 75, callNo = Math.floor(Math.random()*alarms.length)
+  function ring() {
+    if (offer) { if (t > offerEnd) { offer = null; callAt = t+150 } return }
+    if (t < callAt || rest || bound || blocked() || queue.length || talking || !ground(me.x,me.z)) return
+    offer = alarm(alarms[callNo++%alarms.length])
+    offerEnd = t+28; callAt = Infinity
+    tell([['partner',calls[offer.call].ask]],true)
+  }
   function step(dt) {
     t += dt
     rest = Math.max(0,rest-dt)
@@ -291,6 +304,7 @@ export function missionPlay({ctx,game,cast,city,go,bell = ()=>{},blocked = ()=>f
       if (bound.left <= 0) { bound = null; say('Could not get there. Fly to the light, or pick the chapter again.',5) }
     }
     if (!now) {
+      ring()
       const plan = missions[at]
       if (!rest && Math.hypot(plan.x-me.x,plan.z-me.z) < reach.start) start()
       return
@@ -318,17 +332,19 @@ export function missionPlay({ctx,game,cast,city,go,bell = ()=>{},blocked = ()=>f
 
   function draw(camera,hidden) {
     node.hidden = hidden
-    const plan = plan_(), run = now?.run, glow = plan.villain.glow
+    const plan = !now && offer ? offer : plan_(), run = now?.run, glow = plan.villain.glow
     for (const s of all) { s.mesh.visible = false; s.uniforms.body.value.copy(me) }
     if (film.on) { lead = null; film.look(camera); return }
     let target = null
     if (!run) {
       if (Math.hypot(plan.x-me.x,plan.z-me.z) < 400) floor ??= city().ground(plan.x,plan.z)?.y ?? null
       target = {x:plan.x,y:(floor ?? 0)+12,z:plan.z}
-      if (!hidden && !rest) for (const s of [beacon,through]) { s.show({...target,r:12},1,1); paint(s,glow) }
+      if (offer) target = null
+      if (!hidden && !rest && target) for (const s of [beacon,through]) { s.show({...target,r:12},1,1); paint(s,glow) }
     } else if (!hidden) {
       const near = run.lights.filter(l=>l.on).sort((a,b)=>Math.hypot(a.x-me.x,a.z-me.z)-Math.hypot(b.x-me.x,b.z-me.z))
-      near.forEach((l,i)=>{ if (lights[i]) { lights[i].show({...l,r:4.5},1,1); paint(lights[i],glow) } })
+      const held = run.plan.parts[run.part]?.kind === 'hold'
+      near.forEach((l,i)=>{ if (lights[i]) { lights[i].show({...l,r:held ? 3+.5*Math.sin(t*6) : 4.5},1,1); paint(lights[i],glow) } })
       target = near[0] ?? run.villain
       if (near[0]) { through.show({...near[0],r:4.5},1,1); paint(through,glow) }
       const w = run.villain
@@ -338,15 +354,18 @@ export function missionPlay({ctx,game,cast,city,go,bell = ()=>{},blocked = ()=>f
         paint(disc,glow)
         ghost.show({x:w.x,y:w.y,z:w.z,r:2.4},1,.9); paint(ghost,glow)
         if (run.shield) { shield.show({x:w.x,y:w.y,z:w.z,r:2.6},1,1); paint(shield,0x8fb7ff) }
-        run.sparks.forEach((s,i)=>{ if (sparks[i]) { sparks[i].show({x:s.x,y:s.y,z:s.z,r:.95},1,1); paint(sparks[i],glow) } })
       }
+      run.sparks.forEach((s,i)=>{ if (sparks[i]) { sparks[i].show({x:s.x,y:s.y,z:s.z,r:.95},1,1); paint(sparks[i],glow) } })
     }
     lead = target
     if (hidden) return
     const p = run?.plan.parts[run.part]
     write('.who',run ? (plan.errand ? plan.villain.name : nameOf(plan.villain.part ?? plan.id)) : (done.includes(plan.id) ? '✓ ' : '')+plan.name)
-    write('.task',p ? p.title : 'Chapter '+(at+1)+' of '+missions.length+' · '+plan.place)
-    write('.count',!run ? Math.round(Math.hypot(plan.x-me.x,plan.z-me.z))+' m away' : !figure && !plan.errand ? 'Get ready…' :
+    write('.task',p ? p.title : offer ? offer.parts[0].title+'?' : 'Chapter '+(at+1)+' of '+missions.length+' · '+plan.place)
+    const hearts_ = run ? '♥'.repeat(run.hearts)+'♡'.repeat(run.full-run.hearts) : ''
+    write('.count',!run && offer ? 'Close by · '+Math.max(0,Math.ceil(offerEnd-t))+' s to answer' : !run ? Math.round(Math.hypot(plan.x-me.x,plan.z-me.z))+' m away' : !figure && !plan.errand ? 'Get ready…' :
+      p?.kind === 'hold' ? (run.close ? 'Hold on · ' : 'Get back to it · ')+Math.ceil(run.left)+' s · '+hearts_ :
+      p?.kind === 'tail' ? (run.doubt > .05 ? 'Too close! Back off' : run.close ? 'In sight · '+Math.ceil(run.left)+' s' : 'Losing them. Get closer') :
       p?.kind === 'gather' ? run.hits+' / '+p.count+' · '+Math.ceil(run.left)+' s' :
       p ? 'Hits '+run.hits+' / '+run.need+(p.kind === 'duel' ? ' · '+'♥'.repeat(run.hearts)+'♡'.repeat(run.full-run.hearts)+(run.shield ? ' · Shield up' : ' · Strike with '+hitKey()+'!') : ' · Get close!') : '')
     for (const b of node.querySelectorAll('[data-m]')) b.hidden = (b.dataset.m === 'quit') !== !!run
@@ -391,7 +410,7 @@ export function missionPlay({ctx,game,cast,city,go,bell = ()=>{},blocked = ()=>f
     return true
   }
   // For checks in the test build: put the player by a point, or at the start.
-  const test = {begin,ctx,game,camera:ctx.camera,talk,city,wet:(x,z)=>ctx.waterAt?.(x,z),people:()=>ctx.passers ?? [],friend:()=>friend,wing:() => ({open:game.wing.open,speed:Math.round(game.wing.speed),mode:game.motor.action.mode,y:Math.round(game.motor.position.y)}),warp(to,off = 0) {
+  const test = {begin,call(){ callAt = 0; rest = 0 },ctx,game,camera:ctx.camera,talk,city,wet:(x,z)=>ctx.waterAt?.(x,z),people:()=>ctx.passers ?? [],friend:()=>friend,wing:() => ({open:game.wing.open,speed:Math.round(game.wing.speed),mode:game.motor.action.mode,y:Math.round(game.motor.position.y)}),warp(to,off = 0) {
     if (to === 'start') { const {x,z} = missions[at], g = city().ground(x,z); to = {x,y:(g?.y ?? 0)+1.2,z} }
     game.motor.position.set(to.x+off,to.y-1+off*.25,to.z+off*.3)
     game.motor.velocity.set(0,0,0)

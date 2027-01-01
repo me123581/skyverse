@@ -4,11 +4,15 @@ An original open-world game in your browser: swing and glide across a painted Ne
 
 Skyverse is built on [swingverse](https://github.com/earthtojake/swingverse) by earthtojake, used under its [MIT License](LICENSE). Its characters, missions, wings and screens are its own.
 
+**[Play it or download it](https://me123581.github.io/skyverse/)**
+
+![Skyverse: flying over the river into the city](site/home/film/22.webp)
+
 ## Publish it
 
-`website/` holds the finished site, ready to send. On Cloudflare: **Workers & Pages**, **Create**, import this repository, leave the build command empty, and deploy with `npx wrangler deploy`. Every push publishes again.
+`bash scripts/live.sh "what is new"` sends the built game and the home page (`site/home`) to the `live` branch. Installed apps update themselves from it. `website/` holds the same finished site, so GitHub Pages works from `main` too.
 
-After changing the game, `npm run site` builds `website/` again. That needs the generated files in `out/`, which are not kept here (see below).
+`scripts/downloads.sh` makes the apps, as a Mac disk image for each kind of Mac and a Windows installer; `scripts/android.sh` makes the Android app. Attach them to a release and the home page's buttons find them.
 
 ---
 

@@ -5,10 +5,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [ "${KEEP_MANIFEST:-}" ] || node scripts/manifest.mjs
+# The home page goes beside the game for the website; the apps do not fetch it.
+site=$PWD/out/live; rm -rf "$site"; cp -r out/build "$site"; cp -r site/home "$site/home"; touch "$site/.nojekyll"
+[ "${ONLY_SITE:-}" ] && exit
 export GIT_INDEX_FILE=$PWD/out/live.index
 rm -f "$GIT_INDEX_FILE"
-touch out/build/.nojekyll
-git --work-tree=out/build add -f -A .
+git --work-tree="$site" add -f -A .
 tree=$(git write-tree)
 git fetch -q origin live 2>/dev/null && parent="-p $(git rev-parse FETCH_HEAD)" || parent=
 commit=$(git commit-tree "$tree" $parent -m "${1:-Update the game}")
