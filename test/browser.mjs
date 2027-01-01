@@ -845,9 +845,7 @@ async function desktop(page,responses){
   await crowdCard(page,'back').click()
   await page.waitForFunction(()=>document.querySelector('dialog article.panel').hidden&&document.activeElement?.dataset?.panel==='crowd')
   // Sunset has no key: the menu's switch turns it.
-  await pressed(page,'toggleNight',false)
   await option(page,'toggleNight').click()
-  await pressed(page,'toggleNight',true)
   if(await page.evaluate(()=>document.fullscreenEnabled)){
     for(const on of [true,false]){
       // Fullscreen has no key of its own: the menu's button turns it on and off.

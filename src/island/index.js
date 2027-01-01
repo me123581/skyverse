@@ -1575,6 +1575,15 @@ export async function island(ctx,progress) {
     try { ctx.rebake('core') } finally { wideCasters(false) }
     roofsDue = true
   }
+  // The sun has moved: every map again, in one frame, as they share its axes.
+  let lastAt = null
+  ctx.relight = () => {
+    if (!lastAt || !Number.isFinite(baked.x)) return
+    wide = true
+    bake(lastAt,lastT)
+    roofsDue = false
+    ctx.rebake('roofs')
+  }
   function wideCasters(on) {
     for (const tile of tiles.values()) {
       if (tile.state !== 'shown' || !tile.shade) continue
@@ -1748,6 +1757,7 @@ export async function island(ctx,progress) {
     props.update(p.x,p.z,SORT_MS)
     // A frame that showed a tile or bakes the light has done enough.
     const busy = version !== before || roofsDue
+    lastAt = p
     for (const region of regions) if (region.urgent) uncover(region)
     if (roofsDue) { roofsDue = false; ctx.rebake('roofs'); frameWork = performance.now()-began; return }
     const moved = Math.hypot(p.x-baked.x,p.z-baked.z)

@@ -7,6 +7,7 @@ import {openContext,stillborn} from './render/open.js'
 import {release} from './render/release.js'
 import {sheetBudget} from './render/budget.js'
 import {play,beat} from './game/play.js'
+import {skies} from './render/day.js'
 import {controls} from './game/controls.js'
 import {outfitPanel} from './game/input/outfits.js'
 import {createSound} from './sound.js'
@@ -270,7 +271,12 @@ function realtime(ctx,game,wardrobe){
     missionNext(){story?.act('skip')},
     missionGo(){story?.act('go')},
     grounded:()=>['ground','land'].includes(game.motor.action.mode),
-    toggleNight(){state.night=!state.night;sync()},
+    // The sun moves, or stays at morning, sunset or night; kept for next time.
+    toggleNight(){
+      state.sky=skies[(skies.indexOf(state.sky)+1)%skies.length]
+      try{localStorage.setItem('swing-sky',state.sky)}catch{/* This page only. */}
+      sync()
+    },
     togglePause(){
       // The course maker and a course's own cards hold the game until done.
       if(courses?.holds)return
@@ -1015,7 +1021,9 @@ async function start(){
   mark=perf.now()
   const first=await joining
   if(!first&&wardrobe.person.look)wardrobe.cast('rook')
-  const game=play(ctx,asset,first)
+  let hours=null
+  try{hours=localStorage.getItem('swing-sky')}catch{/* This page only. */}
+  const game=play(ctx,asset,first,{sky:skies.includes(hours)?hours:__QA__&&!params.has('roam')||proof?'sunset':'moving'})
   // The outfit and rope color this browser chose, on before the first frame.
   game.actor.wear(wardrobe.worn)
   globalThis.skyverseApp?.hero(wardrobe.person.id)

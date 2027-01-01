@@ -49,7 +49,7 @@ export function controls(canvas, config) {
   }
   // `assist` is the view that follows by itself, `haptics` the pulse
   // under a pressed button, and `multiplayer` others in the city.
-  const state = { paused:false, sound:false, music:false, night:false, hide:false, boundary:false, summit:false,
+  const state = { paused:false, sound:false, music:false, sky:'sunset', hide:false, boundary:false, summit:false,
     board:false, quality:'auto', assist:false, haptics:false, multiplayer:false }
   // The saved settings, so the first frame does not announce them.
   state.sound = !!config.sound?.on
@@ -133,7 +133,7 @@ export function controls(canvas, config) {
     for (const key in state) {
       if (next[key] === undefined) continue
       // Every option is a switch except the graphics mode, which has a name.
-      const value = key === 'quality' ? next[key] : !!next[key]
+      const value = key === 'quality' || key === 'sky' ? next[key] : !!next[key]
       if (value === state[key]) continue
       state[key] = value
       dirty = true

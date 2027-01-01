@@ -50,6 +50,7 @@ export function missionPlay({ctx,game,cast,city,go,bell = ()=>{},blocked = ()=>f
   const write = (q,text) => { const n = $(q); if (n.textContent !== text) n.textContent = text }
   const say = (text,time = 5) => { note = text; noteEnd = t+time }
 
+  let scareAt = 0
   // The villain, once per mission, made away from the first moment of it.
   async function invite(plan) {
     const mine = ++coming, {villain} = plan
@@ -172,6 +173,8 @@ export function missionPlay({ctx,game,cast,city,go,bell = ()=>{},blocked = ()=>f
       figure.root.position.set(at_.x,at_.y-.9,at_.z)
       // They face the player in a duel, and the way they fly in a chase.
       const duel = now.run.plan.parts[now.run.part]?.kind === 'duel'
+      // People in the street run from a fight.
+      if (duel && t > scareAt) { scareAt = t+3; ctx.frighten?.(at_.x,at_.y-.9,at_.z,t,22) }
       figure.root.rotation.y = duel ? Math.atan2(me.x-at_.x,me.z-at_.z) : at_.yaw
       figure.update(t,dt,0,hold)
       hold = false
@@ -248,7 +251,7 @@ export function missionPlay({ctx,game,cast,city,go,bell = ()=>{},blocked = ()=>f
     return true
   }
   // For checks in the test build: put the player by a point, or at the start.
-  const test = {game,camera:ctx.camera,talk,city,wet:(x,z)=>ctx.waterAt?.(x,z),people:()=>ctx.passers ?? [],friend:()=>friend,wing:() => ({open:game.wing.open,speed:Math.round(game.wing.speed),mode:game.motor.action.mode,y:Math.round(game.motor.position.y)}),warp(to,off = 0) {
+  const test = {ctx,game,camera:ctx.camera,talk,city,wet:(x,z)=>ctx.waterAt?.(x,z),people:()=>ctx.passers ?? [],friend:()=>friend,wing:() => ({open:game.wing.open,speed:Math.round(game.wing.speed),mode:game.motor.action.mode,y:Math.round(game.motor.position.y)}),warp(to,off = 0) {
     if (to === 'start') { const {x,z} = missions[at], g = city().ground(x,z); to = {x,y:(g?.y ?? 0)+1.2,z} }
     game.motor.position.set(to.x+off,to.y-1+off*.25,to.z+off*.3)
     game.motor.velocity.set(0,0,0)

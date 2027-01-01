@@ -15,7 +15,7 @@ export function firmament(ctx,sky){
         #endif
       }`,
     fragmentShader:`
-      uniform float time,night,paint;
+      uniform float time,night,paint,day,dawn;
       uniform sampler2D dye,leeward;
       uniform vec3 sun;
       varying vec3 direction;
@@ -49,8 +49,10 @@ export function firmament(ctx,sky){
         float arc=atan(east.x,-east.y);
         float height=asin(clamp(ray.y,-1.,1.));
         float glowDir=dot(east,normalize(sun.xz));
-        float west=smoothstep(-.29,.66,glowDir);
-        float starward=dot(ray,normalize(vec3(sun.x,.156,sun.z)));
+        // The paintings hang where they were painted, each over the other's
+        // join, wherever the sun has gone.
+        float west=smoothstep(-.29,.66,dot(east,vec2(.26659,-.96381)));
+        float starward=dot(ray,normalize(vec3(sun.x,sun.y-.0688-.25*night,sun.z)));
         float h=smoothstep(-.12,.94,height);
         // The two paintings meet along a soft crescent that follows the sun.
         // Let the highest cirrus slide just a little faster than the cloud bank.
@@ -85,6 +87,18 @@ export function firmament(ctx,sky){
         vec3 blush=(mix(vec3(.135,-.068,-.067),vec3(.183,-.115,-.126),warmth)*rose+
           (.35+.45*west)*vec3(.089,-.043,-.054)*horizonLight);
         air+=.83*blush*(.94-.34*key);
+        // By day the same painted clouds stand white on a clear blue, with a
+        // band of gold along the horizon while the sun is low.
+        if(day>.001){
+          vec3 clear=mix(vec3(.66,.83,.93),vec3(.13,.37,.76),smoothstep(-.02,.72,height));
+          float low=exp(-max(0.,height)*5.5);
+          vec3 gold=mix(vec3(.98,.80,.66),vec3(1.06,.83,.52),smoothstep(-.2,.9,glowDir));
+          clear=mix(clear,gold,dawn*low*(.45+.4*smoothstep(-.6,.9,glowDir)));
+          float bank=smoothstep(.36,.74,mix(cloud,dot(direct,vec3(.31,.56,.13)),west))*(1.-smoothstep(.45,1.05,height));
+          vec3 white=mix(vec3(.97,.98,1.),vec3(1.05,.88,.76),dawn*.7);
+          clear=mix(clear,white,bank*.62);
+          air=mix(air,clear,day);
+        }
         air=mix(air,evening,night);
         float disc=1.-smoothstep(.000115,.000148,1.-starward);
         vec3 sunset=exp((starward-1.)*19.)*vec3(.223,.117,.068)

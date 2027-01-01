@@ -5,6 +5,7 @@ import { cast, palette, ensemble } from './wardrobe.js'
 import { clamp, pi } from './pattern.js'
 import { furnish } from './places.js'
 import { showtime } from './showtime.js'
+import { simulation } from './sim.js'
 import { column as avenue, row as street, islandBlocks } from './island.js'
 
 const sin=Math.sin, cos=Math.cos
@@ -477,6 +478,10 @@ export function routes(ctx,players,outside) {
   const trail=new Sphere(undefined,5.31)
   const sun=ctx.u?.sun?.value
   let frame=0
+  // What the people do by themselves, and what may frighten them.
+  const sim=simulation()
+  let landed=false
+  ctx.frighten=(x,y,z,t,reach)=>sim.frighten(x,y,z,t,reach)
   person.radius=1.21
   // One block in view: its people placed, and those in sight listed.
   function stroll(g,t,dt,pos,player,reset,sunset){
@@ -486,13 +491,16 @@ export function routes(ctx,players,outside) {
     }
     g.frame=frame
     nearby.length=0
+    if(player)sim.think(g.people,t,dt,player,frame)
+    // Some go home after dark.
+    const late=ctx.u?.dusk?.value??0
     for(const a of g.people){
       // Someone spoken to stands and faces the player, then walks on from there.
       if(a.held>0){
         a.held-=dt
         if(a.route)a.slip=(a.slip??0)+dt
       }
-      if(a.route)place(a,t-(a.slip??0))
+      if(a.route){place(a,t-(a.slip??0));if(player&&!(a.held>0))sim.settle(a,dt,player)}
       else if(a.anchor){a.x=a.anchor.x;a.z=a.anchor.z}
       mingle(a,player,dt,reset||a.lastFrame!==frame-1,nearby)
       a.lastFrame=frame
@@ -503,8 +511,10 @@ export function routes(ctx,players,outside) {
       person.center.set(a.x,a.y+.9,a.z)
       a.distance=person.center.distanceToSquared(pos)
       if(a.distance>far)continue
+      const home=a.route?1-smooth((late-.55-a.seed*5.3%1)*6+1.2):1
+      if(home<.002)continue
       if(frustum.intersectsSphere(person)){
-        a.coverage=visibility(a,pos,player)*smooth((far-a.distance)/(far*.247))
+        a.coverage=home*visibility(a,pos,player)*smooth((far-a.distance)/(far*.247))
         if(a.coverage>.001)list.push(a)
       }else if(sunset&&a.distance<73**2){
         // The walker can leave the shot several strides ahead of their
@@ -521,6 +531,10 @@ export function routes(ctx,players,outside) {
     max=most*(ctx.quality?.crowd??1)
     far=max*max
     frame++
+    // A hard landing in the street sends those nearby running.
+    const hit=ctx.action?.mode==='land'&&ctx.action.impact>.55
+    if(hit&&!landed&&player)sim.frighten(player.x,player.y,player.z,t,10)
+    landed=hit
     list.length=0
     if(outside)outside.length=0
     const sunset=outside&&sun&&(ctx.u.night?.value??0)<.995

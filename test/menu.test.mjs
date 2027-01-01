@@ -65,8 +65,9 @@ test('each setting is a labelled switch that shows its state',()=>{
     }
   }
   const pick = name => SETTINGS.find(s=>s.do === name)
-  assert.equal(pick('toggleNight').show({night:true}).value,'Dusk')
-  assert.equal(pick('toggleNight').show({night:false}).value,'Sunset')
+  assert.equal(pick('toggleNight').show({sky:'night'}).value,'Night')
+  assert.equal(pick('toggleNight').show({sky:'sunset'}).value,'Sunset')
+  assert.equal(pick('toggleNight').show({sky:'moving'}).value,'Moving sun')
   assert.deepEqual(['auto','high','low'].map(quality=>pick('quality').show({quality}).value),['Auto','High','Low'])
   assert(!('on' in pick('quality').show({quality:'auto'})),'Graphics is a choice, not a switch')
   assert.match(setting(pick('quality'),{quality:'low'}),/aria-label="Graphics: Low"/)

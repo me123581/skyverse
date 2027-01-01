@@ -6,6 +6,7 @@ uniform vec2 shaftPx;
 uniform vec2 stepSize;
 uniform float nearZ,farZ,focus,paint,night,vision,inkLoad;
 uniform vec3 sunRay;
+uniform float day,dawn;
 uniform vec4 press,extra,burst,dash,panel;
 varying vec2 point;
 vec4 filmDepths;
@@ -274,5 +275,16 @@ void main(){
   work=impressionInk(work,p,q,dots,grain);
   if(extra.x>.001)work=flourishes(work,p,grain);
   col=mix(col,work,paint);
+  if(day>.001){
+    // Daylight on the same painting: the violet goes out of the shade and
+    // the red out of the sun. The sky has its own day (sky.js).
+    float ground=1.-smoothstep(5200.,6800.,z);
+    vec3 c=col;
+    float l=gray(c);
+    c.g=mix(c.g,.5*(c.r+c.b)*1.02,.5*smoothstep(0.,.25,.5*(c.r+c.b)-c.g+.12));
+    c=mix(c*vec3(.90,1.05,1.07),c*vec3(1.03,1.03,.93),dawn*.75);
+    c=c*(1.+.20*(1.-l))+vec3(.012,.026,.040)*(1.-.5*dawn);
+    col=mix(col,c,day*ground*(1.-night));
+  }
   gl_FragColor=vec4(filmic(max(col,vec3(0.))),1.);
 }

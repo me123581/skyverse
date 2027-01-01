@@ -199,7 +199,13 @@ export function shade(ctx,count){
   mesh.renderOrder=-1
   mesh.userData.dynamic=true
   ctx.scene.add(mesh)
-  const {x,y,z}=ctx.u.sun.value,r=-1/Math.max(.18,y),projection=-r*Math.hypot(x,z)
+  // Where the sun is now: it moves (render/day.js).
+  let x,z,r,projection
+  function aim(){
+    const sun=ctx.u.sun.value
+    x=sun.x;z=sun.z;r=-1/Math.max(.18,sun.y);projection=Math.max(.02,-r*Math.hypot(x,z))
+  }
+  aim()
   function write(a,feet){
     if(a.noShadow||a.distance>73**2)return
     const f=feet[0],g=feet[1],s=Math.sin(a.yaw),c=Math.cos(a.yaw)
@@ -236,6 +242,7 @@ export function shade(ctx,count){
     geometry.instanceCount++
   }
   function draw(t,list,company,outside){
+    aim()
     geometry.instanceCount=0
     company.update(t,list,write)
     if(outside?.length){

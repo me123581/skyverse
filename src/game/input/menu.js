@@ -34,10 +34,12 @@ const title = word => word[0].toUpperCase()+word.slice(1)
 // two-way choice lit both ways. `only` lists the players it is shown to
 // ('touch', 'keys', 'controller'; all when left out), and `able(device, mode)`
 // false leaves it out where the device cannot do it.
+const hours = {moving:'Moving sun', morning:'Morning', sunset:'Sunset', night:'Night'}
 export const SETTINGS = [
   {do:'toggleSound', name:'Sound', show:onOff('sound','sound','muted')},
-  {do:'toggleNight', name:'Sky', choice:true,
-    show:s=>({on:!!s.night, value:s.night?'Dusk':'Sunset', icon:s.night?'moon':'sun'})},
+  // The time of day: a sun that moves, or one hour held (render/day.js).
+  {do:'toggleNight', name:'Sky', label:'Time of day', choice:true,
+    show:s=>({value:hours[s.sky]||'Sunset', icon:s.sky==='night'?'moon':'sun'})},
   {do:'quality', name:'Graphics', choice:true, show:s=>({value:title(s.quality||'auto'), icon:'gauge'})},
   // The camera assist: on, the view turns by itself to follow the player.
   {do:'toggleAssist', name:'Auto cam', label:'Auto camera, follows you', show:onOff('assist','auto','manual')},

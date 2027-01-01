@@ -1,11 +1,11 @@
 // The wings themselves: a flying suit's cloth, from each arm to the side of
-// the body and between the legs, in the colour of what its wearer has on.
+// the body, in the colour of what its wearer has on.
 // Every edge lies inside the body it is sewn to, so no gap shows, whatever
 // the figure. Opened by a pose laid over the falling one.
 import * as T from 'three'
 
 const V = (x=0,y=0,z=0) => new T.Vector3(x,y,z)
-const COLS = 16, ROWS = 8, PANELS = 3
+const COLS = 16, ROWS = 8, PANELS = 2
 
 export function wingsuit(ctx) {
   const n = PANELS*(COLS+1)*(ROWS+1), geometry = new T.BufferGeometry()
@@ -13,7 +13,7 @@ export function wingsuit(ctx) {
   position.setUsage(T.DynamicDrawUsage)
   for (let s = 0; s < PANELS; s++) for (let j = 0; j <= ROWS; j++) for (let i = 0; i <= COLS; i++) {
     const k = s*(COLS+1)*(ROWS+1)+j*(COLS+1)+i
-    place.set([i/COLS,j/ROWS,s === 2 ? 1 : 0],3*k)
+    place.set([i/COLS,j/ROWS,0],3*k)
     if (i < COLS && j < ROWS) index.push(k,k+1,k+COLS+1,k+1,k+COLS+2,k+COLS+1)
   }
   geometry.setAttribute('position',position)
@@ -103,8 +103,8 @@ export function wingsuit(ctx) {
       point(bone('upperarm'+e),bone('lowerarm'+e),dir(s,-.3+bob,-.04),k)
       point(bone('lowerarm'+e),bone('hand'+e),dir(s,-.38+bob,.03),k)
       point(bone('hand'+e),bone('middle_01'+e),dir(s,-.5,.02),k)
-      point(bone('upperleg'+e),bone('lowerleg'+e),dir(s*.3,-1,-.03),k)
-      point(bone('lowerleg'+e),bone('foot'+e),dir(s*.26,-1,-.1),k)
+      point(bone('upperleg'+e),bone('lowerleg'+e),dir(s*.1,-1,-.03),k)
+      point(bone('lowerleg'+e),bone('foot'+e),dir(s*.07,-1,-.1),k)
     }
     // Flat to the wind, turned about the hips so the body stays on its path.
     root.rotation.order = 'YXZ'
@@ -141,11 +141,6 @@ export function wingsuit(ctx) {
       panel([pit,shoulder.clone().lerp(elbow,.6),elbow,elbow.clone().lerp(wrist,.5),wrist],
         [pit,side(chest,.1),side(waist,.085),side(hips,.1),thigh.clone().lerp(knee,.3)],.16)
     }
-    const fork = hips.clone().addScaledVector(spine,-.06), leg = e => {
-      const thigh = at('upperleg'+e), knee = at('lowerleg'+e), foot = at('foot'+e)
-      return [fork,thigh.clone().lerp(knee,.5),knee,knee.clone().lerp(foot,.45),knee.clone().lerp(foot,.86)]
-    }
-    panel(leg('_l'),leg('_r'),.14)
     position.needsUpdate = true
   }
   return {before,after,mesh}

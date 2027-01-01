@@ -9,11 +9,12 @@ import {ends} from './dances.js'
 import {wings} from './motion/wings.js'
 import {wingsuit} from '../player/wingsuit.js'
 import {canyon} from '../render/canyon.js'
+import {daylight} from '../render/day.js'
 
 export const beat=1/60
 
 // `first` is who plays from the start, {id,asset,look}, when it is not Rook.
-export function play(ctx,asset,first){
+export function play(ctx,asset,first,{sky='sunset'}={}){
   const {scene,u,camera}=ctx
   // Each person is built once, when first chosen, and kept for a change back.
   const cast=new Map()
@@ -73,8 +74,11 @@ export function play(ctx,asset,first){
   let routes=own
   const shade=canyon(ctx.towers??ctx.shapes,ctx.canyon)
   const standoff=onSigns(ctx)
-  const state={paused:false,paint:true,night:false,summit:false}
-  let frame=0,t=0,twilight=0,origin=0
+  const sun=daylight(ctx,{sky})
+  const state={paused:false,paint:true,summit:false,
+    get sky(){return sun.sky},set sky(next){sun.choose(next)},
+    get night(){return sun.sky==='night'},set night(on){sun.choose(on?'night':'sunset')}}
+  let frame=0,t=0,origin=0
 
   function animate(first=false){
     const p=motor.position
@@ -84,9 +88,9 @@ export function play(ctx,asset,first){
     u.focus.value=lens.focus
     u.vision.value=lens.flight
     const key=shade(p,motor.velocity,first?0:beat)
-    const phase=twilight*twilight*(3-2*twilight)
+    const phase=sun.dusk
     u.dusk.value=phase
-    u.night.value=phase+(1-phase)*key
+    u.night.value=phase+(1-phase)*key*(1-.8*sun.day)
     suit.before(actor)
     actor.root.rotation.y=motor.yaw
     // The solids the drawn figure may not enter, as the motor sees them now.
@@ -105,7 +109,7 @@ export function play(ctx,asset,first){
     ctx.scoreOffset=scoreTime-start
     ctx.cut?.()
     frame=0
-    twilight=+state.night
+    sun.snap()
     routes.reset()
     wing.close()
     motor.reset(position,heading,start)
@@ -140,7 +144,7 @@ export function play(ctx,asset,first){
     actor.root.position.copy(motor.position).add(standoff(motor.position,motor.action,beat))
     lens.update(beat,input,actor.root.position,routes.target)
     routes.step(t,beat,motor,input)
-    twilight+=Math.min(beat,Math.max(-beat,+state.night-twilight))
+    sun.step(beat)
     animate()
   }
 
@@ -206,6 +210,6 @@ export function play(ctx,asset,first){
   // A person built as the player is, without playing them: for others
   // drawn as the game's own character. The same one when they do play.
   const castOf=(id,model,look)=>build(id,model||asset,look)
-  return {lens,wing,get actor(){return actor},get playing(){return playing},swap,cast:castOf,castLater:later,uncast,motor,step,render,reset,summit,state,listen,race:own,web:fiber.dye,
+  return {lens,wing,sun,get actor(){return actor},get playing(){return playing},swap,cast:castOf,castLater:later,uncast,motor,step,render,reset,summit,state,listen,race:own,web:fiber.dye,
     course,get routes(){return routes},get t(){return t},get challengeOn(){return own.active},get finished(){return own.finished}}
 }

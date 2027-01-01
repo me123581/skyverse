@@ -11,7 +11,7 @@ import {zoneAt} from '../plan.js'
 
 // Metres of a block's round per person, by district (the plan's bands,
 // downtown first): the middle of town busiest, as in the city's quarter.
-const SPACING = [15,20,19,18,14,22,25,30]
+const SPACING = [4.5,6,6,5.5,3.4,6.5,8,10]
 // The theatre blocks round Broadway and Seventh, 42nd to 50th Street.
 const theatre = (x,z) => x > 640 && x < 1300 && z > -620 && z < -250
 // Who walks where: the city's quarter's casts downtown, midtown, uptown.
@@ -22,7 +22,7 @@ const CASTS = [
 const CELL = 128
 // How many people are drawn: close, middle and far figures (the city's
 // own are 6, 21 and 40, and 4, 13 and 28 on a phone, kept there).
-export const CROWD = {high:[6,24,170],low:[4,13,28]}
+export const CROWD = {high:[8,36,204],low:[4,13,28]}
 // On a phone: the share a busier zone keeps of its extra people (its walks
 // too), and of the knots of people standing and the people on seats.
 export const PHONE = {extra:0,knots:0,seats:0}
@@ -77,7 +77,7 @@ export function blocks(plan,{low = false} = {}) {
     first.busy = band === 4 || theatre(cx,cz)
     // A zone's crowd (plan.zones) is its times the district's.
     const more = phone(zoneAt(plan,cx,cz).people,low)
-    first.crowd = Math.max(4,Math.min(60*Math.max(1,more),Math.round(perimeter/(SPACING[band] ?? 22)*(theatre(cx,cz) ? 1.5 : 1)*more)))
+    first.crowd = Math.max(4,Math.min(Math.floor(perimeter/2.3),(low ? 90 : 200)*Math.max(1,more),Math.round(perimeter/((SPACING[band] ?? 10)*(low ? 2 : 1))*(theatre(cx,cz) ? 1.5 : 1)*more)))
     first.cast = CASTS[band <= 1 ? 0 : band >= 5 ? 2 : 1]
     const ring = b.outline
     let radius = 0, x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity
