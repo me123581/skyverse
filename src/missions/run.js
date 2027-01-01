@@ -97,7 +97,7 @@ export function mission(plan,{spots,flight,hero = [],foe = [],random = Math.rand
       run.close = gap < reach.hold
       if (run.close) run.left -= dt
       if (clock > fire && gap < 60) {
-        fire = clock+p.every*(.8+.4*random())
+        fire = clock+p.every*1.7*(.8+.4*random())
         const a = random()*2*Math.PI
         spark({x:me.x+34*Math.cos(a),y:me.y+9,z:me.z+34*Math.sin(a)},me,0,13)
       }

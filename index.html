@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>Skyverse</title>
-<script>/* On GitHub Pages the home page comes first. In the code itself that is the finished site's (scripts/live.sh). */if(/\.github\.io$/.test(location.hostname)&&!/[?&]play\b/.test(location.search)&&!navigator.standalone&&!matchMedia('(display-mode:standalone)').matches)location.replace('website/home/')</script>
+<!--source--><meta name="description" content="Swing, glide and save the city. Free, in your browser or on your computer."><meta property="og:title" content="Skyverse"><meta property="og:description" content="Swing, glide and save the city. Free, in your browser or on your computer."><meta property="og:image" content="https://me123581.github.io/skyverse/website/share.jpg"><meta name="twitter:card" content="summary_large_image"><!--/source-->
+<script>/* On a website the home page comes first; the apps and a test server open the game. In the code itself that page is the finished site's (scripts/live.sh). */if(/\.(github\.io|app|dev|com|net|org|game|games|io)$/.test(location.hostname)&&!window.skyverseApp&&!/[?&]play\b/.test(location.search)&&!navigator.standalone&&!matchMedia('(display-mode:standalone)').matches)location.replace('website/home/'+location.hash)</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#18152f">
 <link rel="icon" href="./favicon.ico" sizes="16x16 32x32 48x48">

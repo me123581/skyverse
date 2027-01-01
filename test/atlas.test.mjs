@@ -282,8 +282,8 @@ test('Sunset City names are the game\'s own and stand where the city puts them',
     .map(f=>readFileSync(new URL('../'+f,import.meta.url),'utf8')).join('\n')
   for (const name of ['Bell Slip','Kiln Gardens']) assert(signs.includes(name),name)
   assert(signs.includes('WEST SLIP'))
-  // The README's words.
-  const readme = readFileSync(new URL('../README.md',import.meta.url),'utf8')
+  // The guide's words.
+  const readme = readFileSync(new URL('../docs/ENGINE.md',import.meta.url),'utf8')
   for (const words of ['summit','far bank','air tram','mooring masts','waterfront','river','bridge'])
     assert(readme.includes(words),words)
 })

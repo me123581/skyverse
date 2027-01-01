@@ -173,7 +173,7 @@ test('no list of the controls mentions the dance',()=>{
     assert(!/dance/i.test(strips+card),mode)
     assert(!/<kbd>G<\/kbd>|\$\{key\('G'\)\}/.test(strips+card),mode)
   }
-  const keys=read('README.md').match(/Keyboard shortcuts:\n\n(\|[^\n]*\n)+/)[0]
+  const keys=read('docs/ENGINE.md').match(/Keyboard shortcuts:\n\n(\|[^\n]*\n)+/)[0]
   assert(keys.includes('| M |'))
   assert(!/dance|^\| G /im.test(keys))
 })

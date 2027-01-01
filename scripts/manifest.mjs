@@ -7,7 +7,7 @@ rmSync(new URL('game.json',home),{force:true})
 // The page carries the number itself: inside an app only the game's own files
 // are served, and not this list, so the page could not ask for it.
 const build=Date.now(),page=new URL('index.html',home)
-const html=readFileSync(page,'utf8').replace(/<meta name="build"[^>]*>/,'').replace("'website/home/'","'home/'").replace('<head>','<head><meta name="build" content="'+build+'">')
+const html=readFileSync(page,'utf8').replace(/<meta name="build"[^>]*>/,'').replace("'website/home/'","'home/'").replace(/<!--source-->[^]*?<!--\/source-->\n?/,'').replace('<head>','<head><meta name="build" content="'+build+'">')
 if(!html.includes('name="build"'))throw new Error('The page has no head')
 writeFileSync(page,html)
 const files={}
