@@ -169,10 +169,10 @@ export function turned(p) {
 }
 
 // What travels from the phone to the game, and the check that it is a face.
-export const pack = ({points,skin,texture,face}) => ({kind:'skyverse-face',v:1,points:Array.from(points,v=>Math.round(v*100)),skin,texture,face})
+export const pack = ({points,skin,texture,face,hair = null}) => ({kind:'skyverse-face',v:1,points:Array.from(points,v=>Math.round(v*100)),skin,texture,face,hair})
 const isPicture = v => typeof v === 'string' && v.length < 3e6 && /^data:image\/(jpeg|png|webp);base64,[\w+/=]+$/.test(v)
 export function unpack(v) {
   if (v?.kind !== 'skyverse-face' || v.v !== 1 || !Array.isArray(v.points) || v.points.length !== 3*COUNT || !v.points.every(n=>Number.isInteger(n) && Math.abs(n) < 30000) ||
     !Array.isArray(v.skin) || v.skin.length !== 3 || !v.skin.every(n=>Number.isInteger(n) && n >= 0 && n < 256) || !isPicture(v.texture) || !isPicture(v.face)) return null
-  return {points:Float32Array.from(v.points,n=>n/100),skin:v.skin,texture:v.texture,face:v.face}
+  return {points:Float32Array.from(v.points,n=>n/100),skin:v.skin,texture:v.texture,face:v.face,hair:v.hair ?? null}
 }
