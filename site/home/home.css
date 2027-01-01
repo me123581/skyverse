@@ -27,6 +27,7 @@ nav a:not(.go):hover{text-decoration:underline;text-decoration-color:var(--sun);
 .rope path{fill:none;stroke:var(--cream);stroke-width:3;vector-effect:non-scaling-stroke;stroke-dasharray:1;stroke-dashoffset:var(--rope,1);filter:drop-shadow(0 0 7px var(--sun))}
 .say{position:absolute;z-index:2;left:var(--pad);right:var(--pad);bottom:clamp(36px,8vh,84px);max-width:780px;opacity:var(--o,0);transform:translateY(calc((1 - var(--o,0))*26px))}
 .say.first{--o:1}
+.say:not(.first){visibility:hidden}
 h1{font-size:clamp(84px,16vw,220px);letter-spacing:-.03em;text-shadow:-.03em .025em 0 var(--coral),-.055em .045em 0 var(--sea);margin-left:.04em}
 .say h2{font-size:clamp(44px,7vw,92px)}
 .say p{max-width:33em;margin-top:16px;font-size:clamp(18px,1.6vw,22px)}
@@ -55,9 +56,14 @@ h1{font-size:clamp(84px,16vw,220px);letter-spacing:-.03em;text-shadow:-.03em .02
 #steps li{padding-left:8px}
 footer{padding:36px var(--pad) 48px;display:flex;flex-wrap:wrap;gap:12px 48px;justify-content:space-between;font-size:16px}
 @media(max-width:760px){
- nav a:not(.go){display:none}
+ nav a:not(.go,.down){display:none}
  .heroes ul{grid-template-columns:1fr;gap:12px}.heroes li{aspect-ratio:4/3.6;margin:0}.card{clip-path:none}.card>div{padding:70px 20px 18px}
  .sheet{grid-template-columns:1fr}.pick button{flex-basis:44%}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 .say.first p{margin-top:clamp(30px,3.6vw,52px)}
+.all{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:28px}
+.all h3{font-size:30px;margin-right:10px}
+.all button{font:600 18px/1.2 Barlow,sans-serif;color:#1c1230;background:var(--sun);border:0;padding:13px 20px;cursor:pointer}
+.all button:hover{background:#ffcb70}
+@media(max-width:760px){.all h3{flex-basis:100%}.all button{flex:1 1 44%}}

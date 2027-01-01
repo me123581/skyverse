@@ -49,7 +49,7 @@ function frame() {
   rope.style.setProperty('--rope',1-ease(clamp(at/.5+.12)))
   for (const s of says) {
     const from = +(s.dataset.in ?? -1), to = +(s.dataset.out ?? .24), o = ease(Math.min(clamp((at-from)/.08),clamp((to-at)/.08)))
-    s.style.setProperty('--o',o); s.style.visibility = o < .01 ? 'hidden' : ''
+    s.style.setProperty('--o',o); s.style.visibility = o < .01 ? 'hidden' : 'visible'
   }
   requestAnimationFrame(frame)
 }
@@ -120,6 +120,13 @@ $('#file').onclick = async e => {
 for (const t of tabs) {
   t.onclick = ()=>show(t.dataset.d)
   t.onkeydown = e=>{ const d = {ArrowRight:1,ArrowLeft:-1}[e.key]; if (!d) return; const n = tabs[(tabs.indexOf(t)+d+tabs.length)%tabs.length]; n.focus(); n.click() }
+}
+// Every file, whatever this device is: picks its page above and starts it.
+for (const b of document.querySelectorAll('[data-get]')) b.onclick = ()=>{
+  if (busy) return
+  show(b.dataset.get)
+  $('.pick').scrollIntoView({block:'start'})
+  $('#file').click()
 }
 const ua = navigator.userAgent
 const mine = /Android/.test(ua) ? 'android' : /iPhone|iPad/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1) ? 'ios' : /Windows/.test(ua) ? 'windows' : 'silicon'
