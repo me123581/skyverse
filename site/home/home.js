@@ -55,8 +55,9 @@ function frame() {
 }
 frame()
 
-// Downloads: the files of the newest release on GitHub.
-const from = 'https://github.com/me123581/skyverse/releases/latest/download/'
+// Downloads: the installers on the `downloads` branch (scripts/publish-downloads.sh).
+// The large ones lie there in parts, which are joined and checked here.
+const from = 'https://raw.githubusercontent.com/me123581/skyverse/downloads/'
 const macs = ['Open the downloaded file. A window opens with Skyverse on the left.','Drag Skyverse along the rope and drop it on Applications.','Open Applications and double-click Skyverse.',
   'The first time, your Mac may say it cannot check the app, because it is not registered with Apple. Press Done, open System Settings, then Privacy & Security, scroll down and press Open Anyway.']
 const kinds = {
@@ -68,16 +69,53 @@ const kinds = {
   ios:{link:'../?play',text:'Open the game',hint:'On iPhone and iPad it goes on your Home Screen straight from Safari.',note:'It needs the internet to start.',steps:['Open this page in Safari and press Open the game.','Press the Share button.','Choose Add to Home Screen, then Add.','Open Skyverse from your Home Screen. It fills the whole screen.']}
 }
 const tabs = [...document.querySelectorAll('[data-d]')], $ = q => document.querySelector(q)
-let files = null
+let list = null, busy = ''
+const mb = n => Math.round(n/1e6)+' MB'
 function show(id) {
-  const k = kinds[id], missing = k.file && files && !files.includes(k.file)
+  const k = kinds[id], f = k.file && list?.files[k.file], b = $('#file')
   for (const t of tabs) { const on = t.dataset.d === id; t.setAttribute('aria-selected',on); t.tabIndex = on ? 0 : -1 }
   $('#p').setAttribute('aria-labelledby','t-'+id)
   $('.hint').textContent = k.hint
-  $('#file').textContent = missing ? 'Play online for now' : k.text
-  $('#file').href = missing ? '../?play' : k.link ?? from+k.file
-  $('#note').textContent = missing ? 'This download has not been added yet. Please look again soon.' : k.note
+  b.dataset.id = id
+  b.href = k.link ?? (f?.parts.length === 1 ? from+f.parts[0] : '#get')
+  b.textContent = busy === id ? 'Downloading…' : k.text+(f ? ' ('+mb(f.size)+')' : '')
+  $('#note').textContent = k.note
   $('#steps').replaceChildren(...k.steps.map(s=>Object.assign(document.createElement('li'),{textContent:s})))
+}
+const listed = async() => list ??= await fetch(from+'list.json',{cache:'no-cache'}).then(r=>{ if (!r.ok) throw 0; return r.json() })
+async function piece(path,heard) {
+  const r = await fetch(from+path)
+  if (!r.ok) throw 0
+  const reader = r.body.getReader(), bits = []
+  for (;;) { const {done,value} = await reader.read(); if (done) return bits; bits.push(value); heard(value.length) }
+}
+$('#file').onclick = async e => {
+  const id = e.currentTarget.dataset.id, k = kinds[id], b = $('#file')
+  if (!k.file || list?.files[k.file]?.parts.length === 1) return
+  e.preventDefault()
+  if (busy) return
+  busy = id
+  const say = text => { if (b.dataset.id === id) b.textContent = text }, note = text => { if (b.dataset.id === id) $('#note').textContent = text }
+  try {
+    say('Starting…')
+    const f = (await listed()).files[k.file], bits = []
+    if (f.parts.length === 1) { location.href = from+f.parts[0]; return }
+    note('Keep this page open until the file is saved.')
+    let got = 0
+    for (const path of f.parts) for (let n = 0;; n++) {
+      const was = got
+      try { bits.push(...await piece(path,more=>{ got += more; say('Downloading… '+Math.min(99,Math.floor(got/f.size*100))+'%') })); break }
+      catch (error) { got = was; if (n === 2) throw error; await new Promise(r=>setTimeout(r,2000*(n+1))) }
+    }
+    const whole = new Blob(bits,{type:'application/octet-stream'})
+    const sum = [...new Uint8Array(await crypto.subtle.digest('SHA-256',await whole.arrayBuffer()))].map(v=>v.toString(16).padStart(2,'0')).join('')
+    if (sum !== f.sha256) throw 0
+    const link = Object.assign(document.createElement('a'),{href:URL.createObjectURL(whole),download:k.file})
+    link.click()
+    setTimeout(()=>URL.revokeObjectURL(link.href),60000)
+    say('Saved. Download again'); note('Look in your Downloads for '+k.file+', then follow the steps.')
+  } catch { say('Try again'); note('The download stopped. Check your internet connection and press Try again.') }
+  busy = ''
 }
 for (const t of tabs) {
   t.onclick = ()=>show(t.dataset.d)
@@ -86,6 +124,4 @@ for (const t of tabs) {
 const ua = navigator.userAgent
 const mine = /Android/.test(ua) ? 'android' : /iPhone|iPad/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1) ? 'ios' : /Windows/.test(ua) ? 'windows' : 'silicon'
 show(mine)
-// Which files the release has; if GitHub will not say, the links are trusted.
-fetch('https://api.github.com/repos/me123581/skyverse/releases/latest').then(r=>r.status === 404 ? {assets:[]} : r.ok ? r.json() : null)
-  .then(r=>{ if (r) { files = r.assets.map(a=>a.name); show(tabs.find(t=>t.getAttribute('aria-selected') === 'true').dataset.d) } }).catch(()=>{})
+listed().then(()=>{ if (!busy) show($('#file').dataset.id) }).catch(()=>{ /* Asked for again when the button is pressed. */ })
