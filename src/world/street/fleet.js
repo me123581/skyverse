@@ -535,6 +535,7 @@ function colliders(cars,positions,sizes=dimensions,profiles=cabins) {
     nearby.length=0
     for (let k=0;k<count;k++) {
       const i=position?ids[k]:k
+      if(position && cars[i].taken) continue
       const j=4*i,x=current[j],z=current[j+1]
       const box=hoods[i]??hoodOf(i),type=cars[i].type,[w,,d]=sizes[type]
       const dx=current[j+2], dz=current[j+3], onX=dz===0, turning=!onX&&dx!==0
@@ -654,6 +655,85 @@ export function fleet(ctx,edges,lights) {
     lights.auto(id,pair?.[0]??w,pair?.[1]??h,sizes[type][2]/2)
   }
 
+  ctx.cars=lending()
+  // Cars for the player (rides/): one may be taken off the street, and a car
+  // of its make driven in its place. Each of these is a mesh of its own.
+  function lending() {
+    const own=[], pose=new Matrix4(), places=4
+    const make=(type,slot)=>{
+      const spec=custom[type], paint=spec?.material??(type==='truck'?cargo:material)
+      const mesh=instances(ctx,type,0,1,paint,spec?.draw)
+      mesh.name='Ride '+slot+' · '+type
+      mesh.visible=false
+      mesh.count=1
+      return mesh
+    }
+    const ready=new Map()
+    for(const type of Object.keys(sizes)) ready.set(type,Array.from({length:type==='bus'||type==='truck'?1:places},(_,i)=>make(type,i)))
+    const hidden=new Map()
+    return {
+      size:type=>sizes[type]??dimensions[type],
+      // Those drawn lately within r metres, nearest first.
+      near(x,z,r) {
+        const list=[]
+        for(const i of active) {
+          const car=cars[i]
+          if(car.taken || onBridge(i) || !ready.has(car.type)) continue
+          const [,,d]=sizes[car.type], dx=poses[4*i+2], dz=poses[4*i+3], u=poses[4*i]-x, v=poses[4*i+1]-z
+          const along=Math.max(0,Math.abs(u*dx+v*dz)-d/2+1), far=Math.hypot(along,u*dz-v*dx)
+          if(far<r) list.push({...this.at(i),far})
+        }
+        return list.sort((a,b)=>a.far-b.far)
+      },
+      at(i) {
+        const car=cars[i]
+        return {i,type:car.type,paint:car.paint,parked:i>=moving,x:poses[4*i],z:poses[4*i+1],dx:poses[4*i+2],dz:poses[4*i+3],speed:i<moving?speed[i]:0}
+      },
+      take(i) {
+        cars[i].taken=true
+        if(i<moving) return
+        // A kerbside car's bodies are out of every search while it is gone.
+        const at=this.at(i), gone=[]
+        for(const s of ctx.solidsNear?.(at.x,at.z,1)??[]) if(s.tag==='parked' && Math.hypot(s.x-at.x,s.z-at.z)<1.5) {
+          gone.push([s,s.maxX])
+          s.maxX=-Infinity
+        }
+        hidden.set(i,gone)
+      },
+      give(i) {
+        delete cars[i].taken
+        for(const [s,x] of hidden.get(i)??[]) s.maxX=x
+        hidden.delete(i)
+      },
+      slot(type,paint) {
+        let mesh=ready.get(type).pop()
+        // None spare: one more of the kind, drawn from then on as the rest.
+        mesh??=make(type,own.length)
+        const k=own.findIndex(m=>!m), slot=k<0?own.length:k
+        own[slot]={mesh,type}
+        mesh.geometry.attributes.coat.setXYZW(0,(paint>>16)/255,((paint>>8)&255)/255,(paint&255)/255,1)
+        mesh.geometry.attributes.coat.needsUpdate=true
+        return slot
+      },
+      drop(slot) {
+        const {mesh,type}=own[slot]
+        mesh.visible=false
+        ready.get(type).push(mesh)
+        own[slot]=null
+      },
+      place({slot,x,y,z,yaw,travel},brake,turn) {
+        const {mesh}=own[slot], dx=-Math.sin(yaw), dz=-Math.cos(yaw)
+        mesh.visible=true
+        pose.set(dz,0,dx,x, 0,1,0,y, -dx,0,dz,z, 0,0,0,1)
+        mesh.setMatrixAt(0,pose)
+        mesh.geometry.attributes.travel.setX(0,travel)
+        mesh.geometry.attributes.movement.setXYZ(0,brake,Math.abs(turn)>.5&&Math.floor(travel/3)%2?-Math.sign(turn):0,1)
+        mesh.instanceMatrix.needsUpdate=true
+        mesh.geometry.attributes.travel.needsUpdate=mesh.geometry.attributes.movement.needsUpdate=true
+      }
+    }
+  }
+
   const clip=new Matrix4(), frustum=new Frustum(), sphere=new Sphere()
   const spray=roadSpray(ctx,{cars,models,sizes,poses,speed,motion})
   const [near,mid,far]=(ctx.low ? [21,52,115] : [33,76,147]).map(range=>range*range)
@@ -669,7 +749,7 @@ export function fleet(ctx,edges,lights) {
     const atCurb=viewer.y<12 && viewer.z> -150
     // The quality setting shortens how far away traffic is animated.
     const reach=317*(ctx.quality?.crowd??1)
-    positions(poses,time,meters,atCurb?speed:null,motion,viewer,reach,active)
+    positions(poses,time,meters,speed,motion,viewer,reach,active)
     passing.length=0
     if(bridge) {
       road=ctx.roadPoses(time,viewer)
@@ -697,6 +777,7 @@ export function fleet(ctx,edges,lights) {
     for (let k=0;k<active.length;k++) {
       const i=active[k]
       const car=cars[i], {type,paint}=car
+      if(car.taken) continue
       const j=i*4, idle=i>=moving
       const x=poses[j], z=poses[j+1]
       const deck=onBridge(i), y=deck?.y??asphalt, rise=deck?.rise??0

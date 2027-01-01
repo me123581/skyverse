@@ -1801,6 +1801,7 @@ export async function island(ctx,progress) {
   // What moves and can be stood on: the streets' movers, if any, with the
   // crossings', trains', trams' and boats' (ctx.islandMovers).
   const moving = ctx.islandMovers ?? [], moversBefore = ctx.movers
+  ctx.railcars = t => ctx.inlandTrains?.(t) ?? []
   if (moving.length) ctx.movers = (t,p) => (moversBefore ? moversBefore(t,p) : []).concat(...moving.map(m => m(t,p)))
   // A phone sends the island to the card a batch a frame, not all of it in
   // the first frame (render/trickle.js).

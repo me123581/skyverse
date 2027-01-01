@@ -398,5 +398,5 @@ export function missionPlay({ctx,game,cast,city,go,bell = ()=>{},blocked = ()=>f
   }}
   return {get places(){ return missions.map((m,i)=>({i,x:m.x,z:m.z,name:m.name,n:i+1,done:done.includes(m.id),here:i === at,
       glow:'#'+m.villain.glow.toString(16).padStart(6,'0')})).slice(0,reached()) },
-    page,begin,get scene(){ return film.on },hurry:()=>film.next(),step,draw,leave,test,act,strike,face,get on(){ return !!now || opening || film.on },get run(){ return now?.run }}
+    page,begin,get scene(){ return film.on },hurry:()=>film.next(),step,draw,leave,test,act,strike,face,get on(){ return !!now || opening || film.on }, get busy(){ return !!now?.run.villain || !!friend || opening || film.on || !!bound },get run(){ return now?.run }}
 }

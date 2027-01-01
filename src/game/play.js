@@ -79,6 +79,8 @@ export function play(ctx,asset,first,{sky='sunset'}={}){
     get sky(){return sun.sky},set sky(next){sun.choose(next)},
     get night(){return sun.sky==='night'},set night(on){sun.choose(on?'night':'sunset')}}
   let frame=0,t=0,origin=0
+  // What the player rides, if anything (rides/index.js).
+  let seat=null
 
   function animate(first=false){
     const p=motor.position
@@ -98,6 +100,7 @@ export function play(ctx,asset,first,{sky='sunset'}={}){
     actor.limits=motor.limits
     actor.update(t,first?0:beat,motor.runSpeed,first,motor.action)
     suit.after(actor,wing,first?1:beat,t)
+    actor.root.visible=!seat?.hidden
     if(!first&&Math.abs(p.y)<3.1&&actor.feet.contact)
       ctx.footfall?.(actor.feet,Math.min(1.,.3+motor.runSpeed*.113),t)
     fiber.step(t,first?0:beat,motor,actor,camera)
@@ -134,9 +137,11 @@ export function play(ctx,asset,first,{sky='sunset'}={}){
         motor.yaw+=actor.flipDance()
       }
     }
+    if(seat)input=seat.before(input)
     motor.step(t,beat,wing.before(input),lens.yaw,lens.pitch)
     const veer=wing.after(beat,input,lens.yaw)
     if(veer)lens.look({dx:veer,locked:look?.locked})
+    seat?.after(beat)
     // A thrown corner swing asks the view to come round with it.
     if(motor.action.swivel)lens.look({dx:motor.action.swivel,locked:look?.locked})
     // Climbing the face of an awning can carry the body well away
@@ -210,6 +215,7 @@ export function play(ctx,asset,first,{sky='sunset'}={}){
   // A person built as the player is, without playing them: for others
   // drawn as the game's own character. The same one when they do play.
   const castOf=(id,model,look)=>build(id,model||asset,look)
-  return {lens,wing,sun,get actor(){return actor},get playing(){return playing},swap,cast:castOf,castLater:later,uncast,motor,step,render,reset,summit,state,listen,race:own,web:fiber.dye,
+  ctx.solidsNear=(x,z,r)=>motor.geo.query(x-r,z-r,x+r,z+r,[])
+  return {lens,wing,sun,seat(next){seat=next},get actor(){return actor},get playing(){return playing},swap,cast:castOf,castLater:later,uncast,motor,step,render,reset,summit,state,listen,race:own,web:fiber.dye,
     course,get routes(){return routes},get t(){return t},get challengeOn(){return own.active},get finished(){return own.finished}}
 }

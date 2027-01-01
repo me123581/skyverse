@@ -256,7 +256,7 @@ function realtime(ctx,game,wardrobe){
   // keeps the course first unless ?roam asks.
   const padKind=()=>kindOf([...navigator.getGamepads?.()??[]].find(g=>g?.connected)?.id)
   const missions=island&&!proof&&!linkedMap()&&(!__QA__||params.has('roam'))
-  let racing=false,story=null
+  let racing=false,story=null,rides=null
   // This version is for one player: nothing of multiplayer is offered or asked for.
   const solo=!__QA__||params.has('roam')
   if(solo&&online.on)online.set(false)
@@ -267,8 +267,8 @@ function realtime(ctx,game,wardrobe){
   const actions={
     sound,
     // The wings open and fold in the air; a strike lunges at a villain near.
-    wings(){if(!state.paused&&!trip&&!courses?.holds)game.wing.toggle(game.lens.yaw)},
-    strike(){if(!state.paused&&!trip)story?.strike()},
+    wings(){if(!state.paused&&!trip&&!rides?.on&&!courses?.holds)game.wing.toggle(game.lens.yaw)},
+    strike(){if(!state.paused&&!trip&&!rides?.act())story?.strike()},
     missionNext(){story?.act('skip')},
     missionGo(){story?.act('go')},
     grounded:()=>['ground','land'].includes(game.motor.action.mode),
@@ -450,6 +450,12 @@ function realtime(ctx,game,wardrobe){
   }})
   ui.menu.offer(character)
   import('./lineup.js').then(m=>document.querySelector('.ink-controls .actions').style.setProperty('--poster',`url("${m.at(m.lineup()[0])}")`))
+  if(solo&&!proof)import('./rides/index.js').then(m=>{
+    rides=m.rides({ctx,game,blocked:()=>state.paused||!!trip||!!courses?.holds||!!story?.scene,
+      busy:()=>!!story?.busy,device:()=>ui.device,pad:()=>padKind()==='playstation'?'□':'X'})
+    if(__QA__)globalThis.rides=rides
+    refresh=true
+  }).catch(error=>console.warn('Rides',error))
   if(missions)import('./missions/index.js').then(m=>{
     story=m.missionPlay({ctx,game,city,go:(x,z)=>{const to=aim(x,z,city());if(to)travel(...to)},
       blocked:()=>state.paused||!!trip||!!courses?.holds,device:()=>ui.device,buttons:()=>({left:padKind()==='playstation'?'□':'X'}),
@@ -759,6 +765,7 @@ function realtime(ctx,game,wardrobe){
       look.span=due-n
       game.step(input,look)
       if(race.roaming)story?.step(beat)
+      rides?.step()
       // A dance ended by a step, a jump or a swing takes its note with it.
       dancing.watch()
       ui.feel?.(game.motor.action)
@@ -795,6 +802,7 @@ function realtime(ctx,game,wardrobe){
     ui.sync({sound:sound.on,music:sound.music,boundary:game.motor.action.boundary})
     const drawing=perf.now()
     story?.draw(ctx.camera,ui.hide||!race.roaming||!!courses?.current)
+    rides?.draw(ui.hide||state.paused||!race.roaming||!!trip||!!story?.scene)
     game.render(n*beat,ui.hide||!!story?.scene)
     frame.render=perf.now()-drawing
     if(n){
