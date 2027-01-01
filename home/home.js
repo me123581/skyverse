@@ -12,7 +12,16 @@ const load = i => new Promise(done=>{ const m = new Image(); m.onload = ()=>{ fi
 function near(i) { for (let d = 0; d < COUNT; d++) for (const k of [i-d,i+d]) if (film[k]) return k; return -1 }
 function size() { const k = Math.min(2,devicePixelRatio||1); canvas.width = canvas.clientWidth*k; canvas.height = canvas.clientHeight*k; seen = -1 }
 addEventListener('resize',size); size()
-if (!still) addEventListener('pointermove',e=>{ want = [(e.clientX/innerWidth-.5)*-14,(e.clientY/innerHeight-.5)*-9] })
+if (!still) addEventListener('pointermove',e=>{ want = [(e.clientX/innerWidth-.5)*2,(e.clientY/innerHeight-.5)*2] })
+const line = document.querySelector('.rope'), words = document.querySelector('.words')
+const cards = [...document.querySelectorAll('.heroes li')].map(box=>{
+  const el = box.querySelector('.card'), c = {box,el,img:el.querySelector('img'),text:el.querySelector('div'),now:[0,0],to:[0,0],near:0}
+  if (!still && matchMedia('(pointer:fine)').matches) {
+    box.onpointermove = e=>{ const b = box.getBoundingClientRect(); c.near = 1; c.to = [((e.clientX-b.left)/b.width-.5)*2,((e.clientY-b.top)/b.height-.5)*2] }
+    box.onpointerleave = ()=>{ c.near = 0; c.to = [0,0] }
+  }
+  return c
+})
 function frame() {
   const goal = clamp(-flight.getBoundingClientRect().top/Math.max(1,flight.offsetHeight-innerHeight))
   at += (goal-at)*(still ? 1 : .12)
@@ -23,7 +32,20 @@ function frame() {
     draw.drawImage(m,(canvas.width-m.width*s)/2,(canvas.height-m.height*s)/2,m.width*s,m.height*s)
   }
   lean = lean.map((v,k)=>v+(want[k]-v)*.06)
-  canvas.style.transform = `translate(${lean[0]}px,${lean[1]}px)`
+  // Three layers at their own depths: the city far off, the rope, the words near.
+  const [x,y] = lean, far = still ? 0 : 1
+  canvas.style.transform = `translate3d(${x*-16}px,${y*-10}px,-60px) rotateY(${x*2.6}deg) rotateX(${y*-2}deg) scale(${1.1+.05*Math.sin(at*Math.PI)*far})`
+  line.style.transform = `translate3d(${x*14}px,${y*9}px,40px) rotateY(${x*4}deg)`
+  words.style.transform = `translate3d(${14+x*14}px,${y*12}px,0) rotateY(${x*6}deg) rotateX(${y*-3}deg)`
+  for (const c of cards) {
+    const b = c.box.getBoundingClientRect(); if (b.bottom < 0 || b.top > innerHeight) continue
+    // Cards swing up to face the reader as they come in, then follow the pointer.
+    const rise = still ? 0 : 1-ease(clamp((innerHeight-b.top)/(innerHeight*.75)))
+    c.now = c.now.map((v,k)=>v+(c.to[k]-v)*.12)
+    c.el.style.transform = `translateY(${rise*90}px) rotateX(${rise*38-c.now[1]*11}deg) rotateY(${c.now[0]*15}deg) translateZ(${c.near*36}px)`
+    c.img.style.transform = `scale(1.1) translate(${c.now[0]*-12}px,${c.now[1]*-9}px)`
+    c.text.style.transform = `translate(${c.now[0]*18}px,${c.now[1]*10}px)`
+  }
   rope.style.setProperty('--rope',1-ease(clamp(at/.5+.12)))
   for (const s of says) {
     const from = +(s.dataset.in ?? -1), to = +(s.dataset.out ?? .24), o = ease(Math.min(clamp((at-from)/.08),clamp((to-at)/.08)))

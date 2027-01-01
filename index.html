@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><meta name="build" content="1798821733472">
+<head><meta name="build" content="1798823297944">
 <meta charset="utf-8">
 <title>Skyverse</title>
 <link rel="canonical" href="https://skyverse.invalid/">
@@ -23,7 +23,7 @@
 <meta name="twitter:player" content="https://skyverse.invalid/">
 <meta name="twitter:player:width" content="1200">
 <meta name="twitter:player:height" content="630">
-<script>/* On GitHub Pages the home page comes first. In the code itself that is the finished site's (scripts/live.sh). */if(/\.github\.io$/.test(location.hostname)&&!/[?&]play\b/.test(location.search)&&!navigator.standalone&&!matchMedia('(display-mode:standalone)').matches)location.replace('home/')</script>
+<script>/* On a website the home page comes first; the apps and a test server open the game. In the code itself that page is the finished site's (scripts/live.sh). */if(/\.(github\.io|app|dev|com|net|org|game|games|io)$/.test(location.hostname)&&!window.skyverseApp&&!/[?&]play\b/.test(location.search)&&!navigator.standalone&&!matchMedia('(display-mode:standalone)').matches)location.replace('home/'+location.hash)</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#18152f">
 <link rel="icon" href="./favicon.ico" sizes="16x16 32x32 48x48">
@@ -126,7 +126,7 @@
   const start=()=>{
     const game=document.createElement('script')
     game.type='module'
-    game.src="./assets/index-CkwsMQhk.js"
+    game.src="./assets/index-Dif-IQhV.js"
     document.head.append(game)
   }
   if(!(function framed(view = globalThis) {
