@@ -1,13 +1,13 @@
 {
- "title": "The Open Door update",
+ "title": "The Any Name update",
  "notes": [
   [
-   "Sharing works for your own heroes",
-   "Names like Marvelous Fox or Iron Mantis are no longer stopped. Press Share with everyone in Skins."
+   "Name your hero",
+   "Load a character in Skins, type any name you like and press Save name. The name of the file does not matter."
   ],
   [
-   "It shares the right one",
-   "If a new model cannot be loaded, the button says so. Before, it quietly went back to an older character."
+   "Easier sharing for the owner",
+   "Add a GitHub key once, and Share with everyone does the rest by itself."
   ]
  ]
 }

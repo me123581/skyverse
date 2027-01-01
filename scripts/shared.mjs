@@ -3,8 +3,8 @@
 import {mkdir,readFile,readdir,rm,writeFile} from 'node:fs/promises'
 export const LARGEST=40e6
 const local=host=>/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host||'')
-const safe=name=>/^[\w][\w .-]{0,60}\.glb$/i.test(name)
-export const clean=name=>(String(name).replace(/\.glb$/i,'').replace(/[^\w .-]+/g,' ').replace(/^[\s.-]+/,'').trim().slice(0,56)||'character')+'.glb'
+const safe=name=>/^[\p{L}\p{N}_][\p{L}\p{M}\p{N}_ .()'!&-]{0,60}\.glb$/iu.test(name)
+export const clean=name=>(String(name).replace(/\.glb$/i,'').replace(/[^\p{L}\p{M}\p{N}_ .()'!&-]+/gu,' ').replace(/^[^\p{L}\p{N}_]+/u,'').trim().slice(0,56)||'character')+'.glb'
 export function shared(folder){
   const reply=(status,body)=>({status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'},body:JSON.stringify(body)})
   return async req=>{

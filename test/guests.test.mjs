@@ -1,14 +1,21 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {offered,titled} from '../src/place.js'
+import {filed,hash,ours,safe,titled} from '../src/place.js'
 import {parse,guests,first} from '../src/lineup.js'
 
 test('a shared file is offered under a name of its own',()=>{
   assert.equal(titled('my_cool-hero.glb'),'My Cool Hero')
-  assert.ok(offered('my_cool-hero.glb'))
-  for (const n of ['spider-man_into_the_spider-verse__spider-man.glb','gwen stacy.glb','Miles-Morales.glb','spider-man_across_the_spider-verse__gwen_stacy.glb','spiderman2.glb','venom.glb','a(1).glb','x.fbx']) assert.ok(!offered(n),n)
-  // Names that only contain such a word are anyone's.
-  for (const n of ['marvelous-fox.glb','captain-marvelo.glb','iron-mantis.glb','venom-fang.glb','spider-mantis.glb','spider-queen.glb','miles.glb','gwendolyn.glb','peter-parkins.glb','batmania.glb','hero.glb']) assert.ok(offered(n),n)
+  // Any name will do, whatever it is.
+  for (const n of ['Tony Star','José','Ж-12','Captain! & Co','it\'s me','Spider Guy','Iron Mantis','a (1)','../../x','<b>','💥']) { const f = filed(n); assert.ok(safe(f),f); assert.ok(titled(f)) }
+  assert.equal(titled(filed('tony star')),'Tony Star')
+  assert.equal(titled(filed('💥')),'Hero')
+  assert.equal(titled('hero (1).glb'),'Hero')
+  assert.ok(!safe('../x.glb') && !safe('a/b.glb') && !safe('x.fbx'))
+})
+test('only the very files that are not ours stay out',async()=>{
+  const sha = await hash(new TextEncoder().encode('hello\n').buffer)
+  assert.equal(sha,'ce013625030ba8dba906f756967f9e9ca394464a')
+  assert.ok(ours(sha)); assert.ok(!ours('040f715ed5724f26082eb01d8fa8b4cba17e4b5e'))
 })
 test('a loaded hero stands on the loading screen only with a sound picture',()=>{
   const g = {name:'Hero',tint:'#112233',poster:'data:image/webp;base64,AAAA'}

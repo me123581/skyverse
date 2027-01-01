@@ -3,18 +3,23 @@
 // then read as it is, and shared characters straight from the repository.
 export const bare = (host=globalThis.location?.hostname ?? '') => host === 'skyverse.phone' || host.endsWith('.github.io')
 const repo = 'me123581/skyverse'
-export const safe = name => /^\w[\w .-]{0,60}\.glb$/i.test(name)
-// Shared with everyone are original characters: ones that belong to the
-// films and comics are not the game's to hand out. Only their whole names
-// count, so Marvelous Fox and Iron Mantis go through.
-const theirs = /\b(spider ?(man|men|woman|verse|gwen|punk|ham)|gwen stacy|miles morales|peter parker|iron ?man|batman|superman|avengers|marvel (rivals|comics|studios))(?![a-z])|^venom( glb)?$/i
-export const borrowed = name => theirs.exec(name.replace(/[_\W]+/g,' '))?.[0].replace(/ glb$/i,'') ?? ''
-export const offered = name => safe(name) && !borrowed(name)
+export const safe = name => /^[\p{L}\p{N}_][\p{L}\p{M}\p{N}_ .()'!&-]{0,60}\.glb$/iu.test(name)
+// Any name will do. Only these exact files (by GitHub's own hash) stay out:
+// the film models once uploaded to the folder, which are not ours to hand out.
+const held = new Set(['3bbf453c03207d9ab594c0ec09380c221b2c90ee','040f715ed5724f26082eb01d8fa8b4cba17e4b5e','24dfe229426a30e13246a6efb4e3aa10f9acb868'])
+export const ours = sha => !held.has(sha)
+export async function hash(bytes) {
+  const head = new TextEncoder().encode('blob '+bytes.byteLength+'\0'), all = new Uint8Array(head.length+bytes.byteLength)
+  all.set(head); all.set(new Uint8Array(bytes),head.length)
+  return [...new Uint8Array(await crypto.subtle.digest('SHA-1',all))].map(b=>b.toString(16).padStart(2,'0')).join('')
+}
+// The name a player types, as a file's: signs a file cannot have are left out.
+export const filed = name => (String(name).normalize('NFC').replace(/\.glb$/i,'').replace(/[^\p{L}\p{M}\p{N}_ .()'!&-]+/gu,' ').replace(/ +/g,' ').replace(/^[^\p{L}\p{N}]+/u,'').slice(0,40).trim() || 'Hero')+'.glb'
 // A file's name as a hero's: my_cool-hero.glb is My Cool Hero.
-export const titled = name => (name.replace(/\.glb$/i,'').replace(/[_\W]+/g,' ').trim().replace(/\b\w/g,c=>c.toUpperCase()).slice(0,22).trim()) || 'Hero'
+export const titled = name => name.replace(/\.glb$/i,'').replace(/\s*\(\d+\)$/,'').replace(/[_\s-]+/g,' ').trim().replace(/(^|\s)\p{L}/gu,c=>c.toUpperCase()).slice(0,28).trim() || 'Hero'
 export async function sharedNames() {
   const r = await fetch('https://api.github.com/repos/'+repo+'/contents/shared-characters?ref=main')
   const list = r.ok ? await r.json() : []
-  return Array.isArray(list) ? list.filter(f=>f.type === 'file' && safe(f.name) && f.size <= 40e6).slice(0,40).map(f=>f.name) : []
+  return Array.isArray(list) ? list.filter(f=>f.type === 'file' && safe(f.name) && ours(f.sha) && f.size <= 40e6).slice(0,40).map(f=>f.name) : []
 }
 export const sharedFile = name => 'https://raw.githubusercontent.com/'+repo+'/main/shared-characters/'+encodeURIComponent(name)
