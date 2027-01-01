@@ -466,10 +466,10 @@ function realtime(ctx,game,wardrobe){
       clothe:(actor,id)=>design.dress(actor,id)})
     ui.menu.offer(story.page,'story')
     if(__QA__)globalThis.missions=story
-    // Not in a test build, unless asked: it would stand over what is tested.
-    if(!proof&&(!__QA__||params.has('news')))import('./updates.js').then(m=>{const n=m.updates();if(__QA__)globalThis.news=n;n.begin()}).catch(()=>{})
     refresh=true
   }).catch(error=>console.warn('Missions',error))
+  // Not in a test build, unless asked: it would stand over what is tested.
+  if(!proof&&(!__QA__||params.has('news')))import('./updates.js').then(m=>{const n=m.updates();if(__QA__)globalThis.news=n;n.begin()}).catch(()=>{})
   // The skin designer, under the rope colors: loaded once play has begun.
   let design=null
   // As an app of its own (app/), the game wears its hero's icon, or the one

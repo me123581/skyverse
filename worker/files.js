@@ -17,6 +17,8 @@ export const fixed={
   '/apple-touch-icon-precomposed.png':['/apple-touch-icon.png','image/png',day],
   '/icon-192.png':['/icon-192.png','image/png',day],
   '/icon-512.png':['/icon-512.png','image/png',day],
+  // The build's number and news, which src/updates.js compares (scripts/manifest.mjs).
+  '/game.json':['/game.json','application/json','no-cache'],
   '/manifest.webmanifest':['/manifest.webmanifest','application/manifest+json',day],
   '/share.jpg':['/share.jpg','image/jpeg','public,max-age=2592000']
 }
