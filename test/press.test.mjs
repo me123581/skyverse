@@ -59,14 +59,14 @@ test('landing with the button still down stands, and a fresh press springs and c
   // The held line swings back and forth along the block, goes over the
   // top and comes off, and the fall comes down on the street.
   const shapes = [ground,block(30,-60,36,300,60)]
-  const {ticks,lines} = fly(shapes,[0,0,60],14,t=>({y:1,grip:!(t > 12 && t < 12.1)}))
+  const {ticks,lines} = fly(shapes,[0,0,60],16,t=>({y:1,grip:!(t > 14 && t < 14.1)}))
   const landed = ticks.findIndex(k=>k.t > .5 && (k.mode === 'land' || k.mode === 'ground'))
-  assert(landed > 0 && ticks[landed].t < 12,'Never came down')
-  const held = ticks.slice(landed).filter(k=>k.t < 12)
+  assert(landed > 0 && ticks[landed].t < 14,'Never came down')
+  const held = ticks.slice(landed).filter(k=>k.t < 14)
   assert(held.every(k=>k.y < .1 && !k.anchor),'Jumped or cast again with the button held')
   assert.equal(lines.length,2)
-  assert(lines[0].t < .3 && lines[1].t > 12.1 && lines[1].t < 12.4,'The second line came with the second press')
-  assert(ticks.some(k=>k.t > 12.1 && k.t < 12.4 && k.vy > 10),'The fresh press springs off the ground')
+  assert(lines[0].t < .3 && lines[1].t > 14.1 && lines[1].t < 14.4,'The second line came with the second press')
+  assert(ticks.some(k=>k.t > 14.1 && k.t < 14.4 && k.vy > 10),'The fresh press springs off the ground')
 })
 
 // Down an avenue at speed on a held line, past the end of the block on the
@@ -150,7 +150,7 @@ test('a dive with the button held hands it back: the line after the dive is caug
 
 test('presses let go before their lines end play out exactly as before',()=>{
   // The motor before one line per press caught on these ticks and came to
-  // rest at this x, to the last bit of the path. The rule must not touch a
+  // rest at this x (recorded again for physics 2.9), to the last bit. The rule must not touch a
   // press that never outlives its line.
   const motor = createMotor({shapes:avenue})
   motor.reset([0,40,30],0,0)
@@ -162,5 +162,5 @@ test('presses let go before their lines end play out exactly as before',()=>{
     had = !!motor.action.anchor
   }
   assert.deepEqual(catches,[8,45,90,135,180,225,270,315])
-  assert.equal(motor.position.x.toFixed(4),'-1.5284')
+  assert.equal(motor.position.x.toFixed(4),'-1.8803')
 })

@@ -3,6 +3,8 @@ import { MathUtils, Vector3 } from 'three'
 const { clamp } = MathUtils
 const RIVER = -22.2
 const REST = .72
+// How far down a held dive takes a swimmer, over the resting depth.
+const DOWN = 1.75
 
 // The collision root stays below the surface while treading. A damped
 // vertical response carries the entry impulse into a short plunge.
@@ -11,7 +13,7 @@ const REST = .72
 export function water(at,body,p,v,action,pond) {
   const target = new Vector3()
   let level = RIVER
-  let initial, plunge, time
+  let initial, plunge, time, dip = 0
   action.splashPoint = new Vector3()
   action.splashVelocity = new Vector3()
 
@@ -34,7 +36,7 @@ export function water(at,body,p,v,action,pond) {
     action.splashAge = Infinity
     action.splash = 0
     action.skim = false
-    time = plunge = 0
+    time = plunge = dip = 0
     initial = REST
     if (!over() || p.y > level) return
     // A water start can now coincide with a passing deck. Stand on the
@@ -79,8 +81,8 @@ export function water(at,body,p,v,action,pond) {
     if (body.clear(p.x,level-initial,p.z)) p.y = level-initial
     else initial = level-p.y
     plunge = clamp((impact-6)*.042,0,1.31)
-    time = 0
-    v.multiplyScalar(.7)
+    time = dip = 0
+    v.multiplyScalar(.78)
     return false
   }
 
@@ -90,8 +92,10 @@ export function water(at,body,p,v,action,pond) {
 
   function swim(dt,intent,input,wind,heading) {
     time += dt
-    const depth = REST+Math.exp(-time*5.5)*((initial-REST)*Math.cos(time*10)+plunge*Math.sin(time*10))
-    const pace = input.walk ? 2.2 : input.run ? 8.4 : 4.8
+    // Held, the dive goes under; let go, the water lifts the swimmer again.
+    dip += ((input.dive ? DOWN : 0)-dip)*(1-Math.exp(-(input.dive ? 3.6 : 2.6)*dt))
+    const depth = REST+dip+Math.exp(-time*5.5)*((initial-REST)*Math.cos(time*10)+plunge*Math.sin(time*10))
+    const pace = (input.walk ? 2.2 : input.run ? 11.5 : 6.4)*(1+.18*dip/DOWN)
     target.copy(intent).multiplyScalar(pace)
     const drag = intent.lengthSq() < .01 ? 3.3 : target.dot(v) < 0 ? 7.4 : 5.6
     v.lerp(target,1-Math.exp(-drag*dt))
@@ -100,5 +104,5 @@ export function water(at,body,p,v,action,pond) {
     return body.move(p,v,dt,false,heading)
   }
 
-  return {observe,reset,contact,enter,launchClear,swim}
+  return {observe,reset,contact,enter,launchClear,swim,get dip(){return dip}}
 }

@@ -110,6 +110,21 @@ function atlas(groups) {
   return {texture,places,share:cell/side}
 }
 
+// The colour most of a model's upper body has, for its wings.
+function chest(s,canvas) {
+  const {width:w,height:h} = canvas, data = canvas.getContext('2d').getImageData(0,0,w,h).data, bins = new Map()
+  for (let i = 0; i < s.position.length/3; i++) {
+    const y = s.position[3*i+1]
+    if (y < 1.02 || y > 1.42 || Math.abs(s.position[3*i]) > .24) continue
+    const at = 4*(Math.min(h-1,Math.floor(s.uv[2*i+1]*h))*w+Math.min(w-1,Math.floor(s.uv[2*i]*w)))
+    const key = (data[at]>>5)<<6|(data[at+1]>>5)<<3|data[at+2]>>5, b = bins.get(key) ?? [0,0,0,0]
+    b[0]++; b[1] += data[at]; b[2] += data[at+1]; b[3] += data[at+2]
+    bins.set(key,b)
+  }
+  const best = [...bins.values()].sort((a,b)=>b[0]-a[0])[0]
+  return best ? Math.round(best[1]/best[0])<<16|Math.round(best[2]/best[0])<<8|Math.round(best[3]/best[0]) : null
+}
+
 // Check and fit a loaded glTF scene; throws, in plain words, when it cannot.
 export function tailorModel(scene,parts) {
   const made = fit(scene,parts)
@@ -138,7 +153,7 @@ export function tailorModel(scene,parts) {
       }
     }
   }
-  return {geometry:geometryOf(s),texture}
+  return {geometry:geometryOf(s),texture,tint:chest(s,texture.image)}
 }
 
 // Dress `player` in a design: {on, set, art, wear, colour}, and a model
@@ -165,6 +180,7 @@ export function applyDesign(player,design,model = null) {
   }
   const own = design?.on && model
   actor.visible = !own
+  had.tint = own ? model.tint : null
   if (own) {
     const u = {...uniforms,art:{value:model.texture}}
     add(model.geometry,layers(u),depth(u),true)

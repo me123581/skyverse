@@ -281,7 +281,7 @@ export function strand(geo,body,p,v,action) {
         v.multiplyScalar(speed/Math.max(1,v.length()))
       }
       // Heavier into the drop, lighter out of it.
-      const heavy = v.y < 0 ? .6+.25*flow() : -.16*smoothstep(v.y,0,9)
+      const heavy = v.y < 0 ? .64+.26*flow() : -.16*smoothstep(v.y,0,9)
       v.y -= 23.5*heavy*help*taut*dt*(1-low)
     }
     const drive = hoisting ? (powered ? 19 : 11)-clamp(pitch,-.82,.84)*6+Math.max(0,-pitch)*6 :

@@ -15,7 +15,7 @@ import { wallRun } from './motion/wallrun.js'
 
 // Bumped whenever a change to the movement would alter a timed run. Each
 // leaderboard row records the version it was set on; boards carry over.
-export const PHYSICS_VERSION = '2.8'
+export const PHYSICS_VERSION = '2.9'
 
 export const G = 23.5
 const { clamp } = MathUtils
@@ -28,12 +28,12 @@ const pace = input => input.walk ? 2.55 : input.run ? 17.4 : 7.6
 // and never faster than AIR_TURN rad/s.
 // A swing chain cruises at SWING_PACE m/s and earns up to SWING_FLOW more
 // from well-timed releases.
-const SWING_PACE = 35, SWING_FLOW = 25
+const SWING_PACE = 37, SWING_FLOW = 27
 // Landing faster than SKID m/s skids, faster than ROLL rolls. The slide
 // lasts about a fixed time, a little longer for the fastest landings, so
 // its length grows with the speed.
 const SKID = 12.5, ROLL = 24, SKID_TIME = .38, ROLL_TIME = .66
-const AIR_HOP = 9, AIR_CARRY = 17, AIR_LEAN = 13, AIR_TURN = .8
+const AIR_HOP = 9, AIR_CARRY = 17, AIR_LEAN = 15, AIR_TURN = .9
 // The swing button thrown sideways asks for the next corner on that side.
 // The request stands for FLICK.wait seconds, or until a corner already in
 // sight arrives, and the view is carried round with the turn.
@@ -1084,7 +1084,10 @@ export function createMotor(ctx) {
   function swim(dt,input,grip,cast) {
     if ((buffer > 0 || grip && (cast || action.age >= .18)) && river.launchClear()) {
       jump(grip,input.run)
-      v.y = Math.max(v.y,16.3)
+      // Up from under the surface is the higher leap, carried forward.
+      const deep = river.dip
+      v.y = Math.max(v.y,16.3+3.4*deep)
+      if (deep > .4 && flat(v) > 2) v.addScaledVector(heading,2.5*deep)
       face(v.x,v.z,dt)
       return
     }

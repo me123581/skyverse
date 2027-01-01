@@ -231,7 +231,8 @@ test('on a wall the view is calm: it comes to the wall for forward alone, and no
 })
 
 // The view without the assist, over a fixed flight with every kind of look:
-// the numbers are what the game gave before the assist became a follow.
+// the numbers are what the game gave before the assist became a follow
+// (recorded again for the movement of physics 2.9).
 test('with the assist off the view is the one the game always had',()=>{
   const s=stage({assist:false,speed:20,height:600}),seen=[]
   s.mark=new Vector3(-300,420,-500)
@@ -243,12 +244,12 @@ test('with the assist off the view is the one the game always had',()=>{
     if(i%150===149)seen.push([s.lens.yaw,s.lens.pitch,s.camera.fov,...s.camera.position.toArray()])
   }
   // Yaw, pitch, field of view and where the eye is, every two and a half seconds.
-  const was=[[0,0.863361,60.101233,0.207685,534.942123,-45.921232],
-    [0.8,1.082791,66.833209,21.507383,357.018593,-95.635769],
-    [0.732639,-0.403727,69.034134,39.425671,128.882271,-138.503972],
-    [-0.467361,-0.145512,44.731473,57.828644,0.593319,-158.333379],
-    [-0.467361,-0.145512,44.004469,62.128193,0.5962,-163.790966],
-    [-0.467361,-0.145512,44.037518,52.745883,0.712146,-145.19926]]
+  const was=[[0,0.863361,60.101233,0.23956,534.942181,-45.919006],
+    [0.8,1.082791,66.833219,22.042193,357.020393,-94.951603],
+    [0.730911,-0.403499,69.034136,39.406909,128.881856,-137.195275],
+    [-0.469089,-0.145299,44.731473,58.596229,0.59443,-156.165672],
+    [-0.469089,-0.145299,44.004469,62.905202,0.597301,-161.615824],
+    [-0.469089,-0.145299,44.037518,53.49079,0.713079,-143.04038]]
   for(const [i,row] of was.entries())for(const [k,n] of row.entries())
     assert(Math.abs(seen[i][k]-n)<1e-4,`after ${(i+1)*2.5} s, ${seen[i][k]} was ${n}`)
 })

@@ -258,7 +258,9 @@ function realtime(ctx,game,wardrobe){
   // This version is for one player: nothing of multiplayer is offered or asked for.
   const solo=!__QA__||params.has('roam')
   if(solo&&online.on)online.set(false)
-  const roamFirst=()=>{if(missions&&!racing&&!courses?.current)race.roam()}
+  // Either city is for roaming in this version; its course is not offered.
+  const open=missions||solo&&!proof&&!linkedMap()
+  const roamFirst=()=>{if(open&&!racing&&!courses?.current)race.roam()}
   roamFirst()
   const actions={
     sound,
@@ -365,7 +367,7 @@ function realtime(ctx,game,wardrobe){
       heard();attempts?.restart();stats?.reset();game.summit();roamFirst();resume()
     },
     // Make a course, from the pause menu (game/courses).
-    maker(){making().then(c=>{if(!c)return;resume();c.make()})},
+    maker(){if(solo)return;making().then(c=>{if(!c)return;resume();c.make()})},
     // Out of a course from a link, into free roam where the player is.
     leaveCourse(){courses?.leave()},
     // On a course this browser published, its page, with its link.
@@ -563,7 +565,7 @@ function realtime(ctx,game,wardrobe){
   ui.menu.dock(course.node)
   ui.menu.offer(mapPanel({courses:{load:()=>import('./game/courses/pick.js'),host:{
     current:()=>courses?.current??null,main:()=>actions.mainCourse(),race:entry=>actions.pickCourse(entry),
-    make:()=>actions.maker()}},look:()=>actions.look(),resume}),'map')
+    make:()=>actions.maker()}},look:()=>actions.look(),resume,solo}),'map')
   // Controls: every control, for the device in use first.
   ui.menu.offer(controlsPanel({device:()=>ui.device,sense}),'controls')
   if(!proof)remember()

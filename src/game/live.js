@@ -366,7 +366,7 @@ export function courseButton({open, current = mapName} = {}) {
 // {code, id}, or null on the city's own), main() (the city's own course),
 // race(course), make()}}. `choose`: off to the other city, on its own
 // course. `look()`: the big map. `resume()`: back to the game.
-export function mapPanel({courses, look, resume, current = mapName, choose = chooseMap}) {
+export function mapPanel({courses, look, resume, current = mapName, choose = chooseMap, solo = false}) {
   const here = cities.find(c=>c.name === current) ?? cities[0]
   const node = document.createElement('div')
   node.className = 'map-page'
@@ -379,7 +379,12 @@ export function mapPanel({courses, look, resume, current = mapName, choose = cho
       `<button type="button" class="row" role="menuitemradio" data-city="${c.name}" aria-checked="false">`+
       `<span class="rank">★</span><span class="what"><span class="name"></span><span class="by">Default</span></span>`+
       `<span class="done"></span></button>`).join('')}<div class="community"><h3>Community courses</h3><p class="note">Loading…</p></div></div>`
-  node.innerHTML = head('map-title','Map')+body
+  const about = {manhattan:'Real New York streets, with all missions.',
+    sunset:'The original city. Free roam, no missions.'}
+  node.innerHTML = head('map-title','Map')+(solo ? `<div class="go"><button type="button" class="view" data-act="view" aria-keyshortcuts="N">${icon('map')}<span>View map</span><kbd>N</kbd></button></div>`+
+    `<div class="courses" role="menu" aria-label="Cities"><h3>Choose a city</h3>${cities.map(c=>
+      `<button type="button" class="row" role="menuitemradio" data-city="${c.name}" aria-checked="false"><span class="rank">★</span>`+
+      `<span class="what"><span class="name"></span><span class="by">${about[c.name]}</span></span></button>`).join('')}</div>` : body)
   for (const c of cities) node.querySelector(`[data-city="${c.name}"] .name`).textContent = c.label
   const list = node.querySelector('.courses'), community = node.querySelector('.community')
   let back = () => {}, close = () => {}, picker = null
@@ -392,7 +397,7 @@ export function mapPanel({courses, look, resume, current = mapName, choose = cho
     const now = courses?.host.current() ?? null
     for (const row of list.querySelectorAll('[data-city]')) row.setAttribute('aria-checked',String(!now && row.dataset.city === here.name))
     panel.append(node)
-    if (courses) {
+    if (courses && !solo) {
       picker ??= courses.load().then(m=>m.picker(community,courses.host,()=>resume?.())).catch(()=>{ picker = null })
       picker.then(p=>{ if (node.isConnected && p) p.open() })
     }
@@ -411,7 +416,7 @@ export function mapPanel({courses, look, resume, current = mapName, choose = cho
     if (!row) return
     e.preventDefault()
     if (row.dataset.city !== here.name) choose(row.dataset.city)
-    else courses?.host.main()
+    else if (!solo) courses?.host.main()
     resume?.()
   })
   return {node, open, label:'Map'}
