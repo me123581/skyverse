@@ -26,7 +26,7 @@ make() { # download's name, platform, processor
   local name=$1 platform=$2 arch=$3 to="$work/$1/Skyverse"
   npx --yes "@electron/packager@$PACKAGER" "$work/app" Skyverse --platform="$platform" --arch="$arch" --electron-version="$ELECTRON" \
     --icon=app/icon --asar --app-bundle-id=app.skyverse.game --app-category-type=public.app-category.action-games \
-    --app-version=1.4.0 --out="$work/$name" --overwrite --quiet
+    --app-version=1.5.0 --out="$work/$name" --overwrite --quiet
   mkdir -p "$to"
   if [ "$platform" = darwin ]; then
     mv "$work/$name/Skyverse-$platform-$arch/Skyverse.app" "$to/"
