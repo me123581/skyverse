@@ -1,0 +1,4 @@
+vision_bundle.mjs, vision_wasm_internal.*, face_landmarker.task: MediaPipe, Copyright The MediaPipe Authors, Apache License 2.0
+https://github.com/google-ai-edge/mediapipe
+peerjs.min.js: PeerJS, Copyright Michelle Bu and Eric Zhang, MIT License
+https://github.com/peers/peerjs

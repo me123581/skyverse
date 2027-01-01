@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><meta name="build" content="1798827064903">
+<head><meta name="build" content="1798833864278">
 <meta charset="utf-8">
 <title>Skyverse</title>
 <link rel="canonical" href="https://skyverse.invalid/">
@@ -33,7 +33,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Skyverse">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="stylesheet" crossorigin href="./assets/index-BSm_NZtT.css">
+  <link rel="stylesheet" crossorigin href="./assets/index-BpYQzjlq.css">
 <style>
 #poster{position:fixed;inset:0;z-index:20;display:grid;place-items:center;width:100%;border:0;padding:0;cursor:pointer;
   background:#18152f url(./share.jpg?v=fe61f19305) center/cover no-repeat}
@@ -122,11 +122,34 @@
 })()
 </script>
 <script>
+// Plain script, so that it runs where the game itself cannot: a browser too
+// old for the code, a file that did not arrive, or a load that stands still.
+(function(){
+  var dawn=document.getElementById('dawn'),say=document.getElementById('dawn-message'),button=dawn.querySelector('button'),dial=document.getElementById('dawn-percent'),last='',still=0
+  function offer(text){
+    if(/ready|error/.test(dawn.className))return
+    say.textContent=text;button.hidden=false;button.textContent='Try simple graphics'
+    button.onclick=function(){try{localStorage.setItem('swing-safe','1')}catch(e){}location.reload()}
+  }
+  window.addEventListener('error',function(e){
+    var t=e.target
+    if(t&&t.tagName==='SCRIPT')offer('Part of the game did not arrive. Check your internet, then try again.')
+    else if(/SyntaxError/.test(String(e.error||e.message)))offer('This browser is too old for the game. Update it, or try another browser.')
+  },true)
+  var timer=setInterval(function(){
+    if(/ready/.test(dawn.className))return clearInterval(timer)
+    if(document.hidden)return
+    if(dial.textContent!==last){last=dial.textContent;if(still>=45&&!/error/.test(dawn.className)){say.textContent='';button.hidden=true}still=0}
+    else if((still+=3)>=45)offer('This is taking longer than usual. You can keep waiting, or try simple graphics.')
+  },3000)
+})()
+</script>
+<script>
 {
   const start=()=>{
     const game=document.createElement('script')
     game.type='module'
-    game.src="./assets/index-CWlaM4uL.js"
+    game.src="./assets/index-D0jeEQ2E.js"
     document.head.append(game)
   }
   if(!(function framed(view = globalThis) {
