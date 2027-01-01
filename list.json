@@ -1,0 +1,42 @@
+{
+ "version": "1.8",
+ "files": {
+  "Skyverse-Mac-Apple-Silicon.dmg": {
+   "size": 137534589,
+   "sha256": "b2221a5dc17823ed7ac0bd474788aa5815f6c71fb6e8bbd2cf6bdb5f7b13b217",
+   "parts": [
+    "1.8/Skyverse-Mac-Apple-Silicon.dmg.0",
+    "1.8/Skyverse-Mac-Apple-Silicon.dmg.1",
+    "1.8/Skyverse-Mac-Apple-Silicon.dmg.2",
+    "1.8/Skyverse-Mac-Apple-Silicon.dmg.3"
+   ]
+  },
+  "Skyverse-Mac-Intel.dmg": {
+   "size": 142557031,
+   "sha256": "a111d7a2d63ee47cbf175c768add587f80b0e2498501c0fa8d57dfeea73c5891",
+   "parts": [
+    "1.8/Skyverse-Mac-Intel.dmg.0",
+    "1.8/Skyverse-Mac-Intel.dmg.1",
+    "1.8/Skyverse-Mac-Intel.dmg.2",
+    "1.8/Skyverse-Mac-Intel.dmg.3"
+   ]
+  },
+  "Skyverse-Setup.exe": {
+   "size": 137089028,
+   "sha256": "e3c2c198b647884a79a13b5e7e91c3032fad5cc302c2aef92f3814805ef2d1c7",
+   "parts": [
+    "1.8/Skyverse-Setup.exe.0",
+    "1.8/Skyverse-Setup.exe.1",
+    "1.8/Skyverse-Setup.exe.2",
+    "1.8/Skyverse-Setup.exe.3"
+   ]
+  },
+  "Skyverse-Android.apk": {
+   "size": 21692878,
+   "sha256": "1c5122a305371e36241280b56a1056d0fa174cbdff4d9f830683f7c65dfbda8c",
+   "parts": [
+    "1.8/Skyverse-Android.apk"
+   ]
+  }
+ }
+}
