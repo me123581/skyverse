@@ -3,6 +3,7 @@
 import {COUNT,pack,paint,shape,turned} from './face/build.js'
 import {places,triangles} from './face/mesh.js'
 import {read,seal} from './face/link.js'
+import {measure} from './face/read.js'
 
 const $ = id => document.getElementById(id), video = document.querySelector('video')
 const here = location.hash === '#here' && parent !== window, code = read(location.hash)
@@ -62,7 +63,7 @@ function snap(marks) {
   const W = video.videoWidth, H = video.videoHeight, xs = [], ys = []
   for (let i = 0; i < COUNT; i++) { xs.push(marks[i].x*W); ys.push(marks[i].y*H) }
   const pad = .12*(Math.max(...ys)-Math.min(...ys)), x = Math.max(0,Math.min(...xs)-pad), y = Math.max(0,Math.min(...ys)-pad)
-  const w = Math.min(W,Math.max(...xs)+pad)-x, h = Math.min(H,Math.max(...ys)+pad)-y, k = Math.min(1,800/Math.max(w,h))
+  const w = Math.min(W,Math.max(...xs)+pad)-x, h = Math.min(H,Math.max(...ys)+pad)-y, k = Math.min(1,1000/Math.max(w,h))
   const c = document.createElement('canvas')
   c.width = Math.max(1,Math.round(w*k)); c.height = Math.max(1,Math.round(h*k))
   const g = c.getContext('2d',{willReadFrequently:true})
@@ -73,6 +74,19 @@ function snap(marks) {
     solid.set([xs[i],-ys[i],-marks[i].z*W],3*i)
   }
   return {solid,canvas:c,photo:{data:g.getImageData(0,0,c.width,c.height).data,width:c.width,height:c.height,points}}
+}
+// The whole picture, for the hair round the face.
+function whole(marks) {
+  const k = Math.min(1,720/Math.max(video.videoWidth,video.videoHeight)), c = document.createElement('canvas')
+  c.width = Math.round(video.videoWidth*k); c.height = Math.round(video.videoHeight*k)
+  const g = c.getContext('2d',{willReadFrequently:true})
+  g.drawImage(video,0,0,c.width,c.height)
+  return {canvas:c,width:c.width,height:c.height,data:g.getImageData(0,0,c.width,c.height).data,points:Float32Array.from({length:2*COUNT},(_,i)=>i%2 ? marks[i>>1].y*c.height : marks[i>>1].x*c.width)}
+}
+async function hairOf(photo) {
+  const {ImageSegmenter} = await import('./vendor/vision_bundle.mjs'), at = new URL('vendor/',location.href).href
+  const finder = await ImageSegmenter.createFromOptions({wasmLoaderPath:at+'vision_wasm_internal.js',wasmBinaryPath:at+'vision_wasm_internal.wasm'},{baseOptions:{modelAssetPath:at+'hair_segmenter.tflite',delegate:'CPU'},runningMode:'IMAGE',outputCategoryMask:true,outputConfidenceMasks:false})
+  try { const r = finder.segment(photo.canvas), m = r.categoryMask, mask = m.getAsUint8Array().slice(); m.close(); return m.width === photo.width ? measure({...photo,mask}) : null } finally { finder.close() }
 }
 const gap = (m,a,b) => Math.hypot(m[a].x-m[b].x,(m[a].y-m[b].y)*video.videoHeight/video.videoWidth)
 
@@ -116,7 +130,7 @@ async function look(mine) {
       if (ok && calm && !hint) still++; else still = Math.max(0,still-1)
       if (still >= 6) {
         shots.push({side,...snap(marks)})
-        if (!side) base = way
+        if (!side) { base = way; shots[0].whole = whole(marks) }
         navigator.vibrate?.(60)
         side++; still = 0; last = null
         next()
@@ -134,14 +148,14 @@ async function look(mine) {
   stop()
   await wait(60)
   try {
-    const form = shape(shots.map(s=>s.solid)), skin = paint(shots.map(s=>s.photo),form)
+    const form = shape(shots.map(s=>s.solid)), skin = paint(shots.map(s=>s.photo),form,1024), hair = shots[0].whole ? await hairOf(shots[0].whole).catch(error=>{ console.warn('Hair',error); return null }) : null
     const sheet = document.createElement('canvas')
     sheet.width = sheet.height = skin.size
     sheet.getContext('2d').putImageData(new ImageData(skin.data,skin.size,skin.size),0,0)
     const front = shots[0].canvas, card = document.createElement('canvas'), side_ = Math.min(front.width,front.height)
     card.width = card.height = 192
     card.getContext('2d').drawImage(front,(front.width-side_)/2,(front.height-side_)*.4,side_,side_,0,0,192,192)
-    made = pack({points:form.points,skin:skin.skin,texture:sheet.toDataURL('image/jpeg',.92),face:card.toDataURL('image/jpeg',.88)})
+    made = pack({points:form.points,skin:skin.skin,texture:sheet.toDataURL('image/jpeg',.92),face:card.toDataURL('image/jpeg',.88),hair})
     page('check')
     show(form.points,sheet,mine)
   } catch (error) { console.warn(error); fail('Your face could not be built from those photos. Try again in better light.') }

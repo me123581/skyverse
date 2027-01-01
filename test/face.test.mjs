@@ -51,3 +51,26 @@ test('only a face gets in, and only with the key',async()=>{
   const sent = await seal(code.key,good); assert.deepEqual(await unseal(code.key,sent),good)
   await assert.rejects(unseal(fresh().key,sent))
 })
+test('every hairstyle grows, stays off the eyes and answers the sliders',async()=>{
+  const {cuts,grow,own,readHair} = await import('../src/face/hair.js'), C = [0,1600,5], ball = ()=>95
+  assert.ok(Object.keys(cuts).length >= 14)
+  for (const [id,[,cut]] of Object.entries(cuts)) for (const tune of [{},{length:1,volume:1,curl:1},{length:-1,volume:-1,curl:-1}]) {
+    const h = grow(cut,ball,C,tune), n = h.position.length/3
+    assert.ok(n > 500 && n < 60000,id+' '+n); assert.ok(h.position.every(Number.isFinite),id); assert.ok(h.index.every(i=>i < n),id)
+    for (let i = 0; i < n; i++) { const [x,y,z] = h.position.slice(3*i,3*i+3); assert.ok(!(Math.abs(x) < 40 && y > 1605 && y < 1628 && z > 70),id+' over the eyes') }
+  }
+  const low = (id,length) => { const y = grow(cuts[id][1],ball,C,{length}).position.filter((_,i)=>i%3 === 1); return y.reduce((a,b)=>Math.min(a,b)) }
+  assert.ok(low('long',.5) < low('long',-.5)-60)
+  assert.equal(readHair({rgb:[1,2,999]}),null); assert.equal(readHair(null),null)
+  assert.equal(own(readHair({rgb:[1,2,3],bald:true})),null)
+  assert.equal(readHair({rgb:[1,2,3],end:1e9}).end,330)
+})
+test('hair is read from a photograph: long, short and none',async()=>{
+  const {measure} = await import('../src/face/read.js'), width = 500, height = 700, k = 1, points = new Float32Array(936)
+  for (const [i,x] of [[33,-46],[133,-17],[362,17],[263,46]]) { points[2*i] = 250+k*x; points[2*i+1] = 300 }
+  const draw = inside => { const mask = new Uint8Array(width*height), data = new Uint8ClampedArray(4*width*height).fill(200)
+    for (let py = 0; py < height; py++) for (let px = 0; px < width; px++) if (inside(px-250,300-py)) { const o = py*width+px; mask[o] = 1; data.set([90,60,40,255],4*o) } return measure({data,width,height,mask,points}) }
+  const cap = (x,y) => y > 45 && Math.hypot(x/85,y/125) < 1
+  const short = draw(cap), long = draw((x,y)=>cap(x,y) || Math.abs(x) > 62 && Math.abs(x) < 92 && y < 60 && y > -150), none = draw(()=>false)
+  assert.equal(short.end,null); assert.ok(Math.abs(long.end-150) < 12,String(long.end)); assert.deepEqual(long.rgb,[90,60,40]); assert.equal(none.bald,true)
+})

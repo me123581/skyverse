@@ -27,6 +27,9 @@ const names = {jacket:'Jacket',lining:'Hood & trim',trousers:'Trousers',shoes:'S
 const hex = css => parseInt(css.slice(1),16)
 const isColour = v => Number.isInteger(v) && v >= 0 && v <= 0xffffff
 
+// Every character loaded here, the newest last: a list of file names.
+const most = 24
+const filesOf = v => [...new Set([...Array.isArray(v.kept) ? v.kept : [],v.mine].filter(n=>typeof n === 'string' && n).map(n=>n.slice(0,80)))].slice(-most)
 export function parse(text) {
   let v
   try { v = JSON.parse(text) } catch { v = null }
@@ -37,8 +40,10 @@ export function parse(text) {
     colour:isColour(v.colour) ? v.colour : 0xf2b632,
     art:typeof v.art === 'string' && v.art.startsWith('data:image/') ? v.art : null,model:typeof v.model === 'string' ? v.model.slice(0,80) : null,
     mine:typeof v.mine === 'string' ? v.mine.slice(0,80) : null,
+    kept:filesOf(v),
     remake:v.remake === true,borrowed:v.borrowed === true,
-    face:{on:v.face?.on === true,hair:isColour(v.face?.hair) ? v.face.hair : null,bald:v.face?.bald === true,light:Number.isFinite(v.face?.light) ? Math.max(-.8,Math.min(.8,v.face.light)) : 0},
+    face:{on:v.face?.on === true,hair:isColour(v.face?.hair) ? v.face.hair : null,bald:v.face?.bald === true,style:typeof v.face?.style === 'string' ? v.face.style.slice(0,12) : null,
+      tune:Object.fromEntries(['length','volume','curl'].map(k=>[k,Number.isFinite(v.face?.tune?.[k]) ? Math.max(-1,Math.min(1,v.face.tune[k])) : 0])),light:Number.isFinite(v.face?.light) ? Math.max(-.8,Math.min(.8,v.face.light)) : 0},
     icon:{pose:Object.hasOwn(poses,v.icon?.pose) ? v.icon.pose : 'hero',view:Object.hasOwn(views,v.icon?.view) ? v.icon.view : 'chest',
       turn:Number.isFinite(v.icon?.turn) ? Math.max(-80,Math.min(80,v.icon.turn)) : 25,back:/^#[0-9a-f]{6}$/i.test(v.icon?.back) ? v.icon.back : null}}
 }
@@ -134,7 +139,7 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     '<details class="allowed" hidden><summary>Which skins players can use</summary><p>Tap a skin to turn it off for everyone. You still see them all.</p><div class="choices"></div><div class="tools"><button type="button" data-do="allow">Save for everyone</button></div></details>'+
     '<details class="published" hidden><summary>Delete shared characters</summary><p>Every character in your GitHub folder. Press Delete, and then Commit changes on the GitHub page that opens. It leaves everyone’s game within about 15 minutes.</p><ul></ul></details>'+
     '<details class="owner"><summary>Game owner</summary><div class="tools"><input type="password" data-d="code" aria-label="Owner code" placeholder="Owner code"><button type="button" data-do="unlock">Unlock</button></div></details>'+
-    '<div class="design-say" role="status"></div></div><input type="file" data-file="picture" accept="image/*" hidden><input type="file" data-file="model" accept=".glb" hidden>'
+    '<div class="design-say" role="status"></div></div><input type="file" data-file="picture" accept="image/*" hidden><input type="file" data-file="model" accept=".glb" multiple hidden>'
   const $ = q => node.querySelector(q)
   canvas.setAttribute('role','img')
   canvas.setAttribute('aria-label','Drawing for the back of your jacket')
@@ -145,13 +150,20 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
   // the main heroes have, taken once and kept. An id is m: or s: and a file.
   const pictures = new Map()
   let shared = [], taking = false
-  const people = () => [...design.mine ? ['m:'+design.mine] : [],...shared.map(n=>'s:'+n)]
+  const people = () => [...design.kept.map(n=>'m:'+n),...shared.map(n=>'s:'+n)]
   const fetched = async name => {
     const r = await fetch(bare() ? sharedFile(name) : '/shared/'+encodeURIComponent(name))
     if (!r.ok) throw new Error('Not there')
     return r.arrayBuffer()
   }
-  const bytesOf = id => id[0] === 'm' ? shelf('readonly',s=>s.get('mine')) : fetched(id.slice(2))
+  // Each has its own place on the shelf. An earlier version kept one only.
+  let moved = (async()=>{
+    const old = design.mine && await shelf('readonly',s=>s.get('mine'))
+    if (!old) return
+    await shelf('readwrite',s=>s.put(old,'file:'+design.mine))
+    await shelf('readwrite',s=>s.delete('mine'))
+  })().catch(()=>{})
+  const bytesOf = async id => { if (id[0] !== 'm') return fetched(id.slice(2)); await moved; return shelf('readonly',s=>s.get('file:'+id.slice(2))) }
   // Turned off by the owner: gone from everyone's cards but the owner's.
   let off = remembered()
   const gone = id => !keyed && off.includes(id)
@@ -379,7 +391,11 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
       design.remake = anew
       design.face.on = false
       const id = (borrowed ? 's:' : 'm:')+design.model
-      if (!borrowed && !again) design.mine = design.model
+      if (!borrowed) {
+        design.mine = design.model
+        if (!design.kept.includes(design.mine)) design.kept.push(design.mine)
+        for (const name of design.kept.splice(0,Math.max(0,design.kept.length-most))) forget(name)
+      }
       if (!again || !pictures.get(id)?.face) try {
         pictures.set(id,next.portrait.card())
         shelf('readwrite',s=>s.put(pictures.get(id),'card:'+id)).catch(()=>{})
@@ -394,10 +410,17 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
       $('[data-d="title"]').value = titled(design.model)
       failed = ''
       let kept = true
-      try { await shelf('readwrite',s=>s.put(bytes,'own')); if (!borrowed) await shelf('readwrite',s=>s.put(bytes,'mine')) } catch { kept = false }
+      try { await shelf('readwrite',s=>s.put(bytes,'own')); if (!borrowed && !again) { await moved; await shelf('readwrite',s=>s.put(bytes,'file:'+design.mine)) } } catch { kept = false }
       tell(kept ? 'Playing as '+titled(design.model) : 'Playing as '+titled(design.model)+'. It was too big to remember for next time.')
       return true
     } catch (error) { failed = borrowed || again || anew ? '' : file.name; tell(error.message,true); return false }
+  }
+  // One kept here goes, with its picture and its place on the loading screen.
+  async function forget(name) {
+    const id = 'm:'+name
+    pictures.delete(id); drop('guest:'+id)
+    await moved
+    for (const k of ['file:'+name,'card:'+id]) await shelf('readwrite',s=>s.delete(k)).catch(()=>{})
   }
   // Characters the owner of this game has shared, kept by its server
   // (scripts/shared.mjs). A game hosted without that keeps to itself.
@@ -423,6 +446,14 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     const was = design.mine, name = filed($('[data-d="title"]').value)
     $('[data-d="title"]').value = titled(name)
     if (name === was) return true
+    if (design.kept.includes(name)) { $('[data-d="title"]').value = titled(was); tell('You already have a hero called '+titled(name)+'. Pick another name.',true); return false }
+    design.kept = design.kept.map(n=>n === was ? name : n)
+    moved = moved.then(async()=>{
+      const bytes = await shelf('readonly',s=>s.get('file:'+was))
+      if (!bytes) return
+      await shelf('readwrite',s=>s.put(bytes,'file:'+name))
+      for (const k of ['file:'+was,'card:m:'+was]) await shelf('readwrite',s=>s.delete(k))
+    }).catch(()=>{})
     const picture = pictures.get('m:'+was), starred = lineup().includes('guest:m:'+was)
     design.mine = design.model = name
     if (last) last = new File([last],name,{type:'model/gltf-binary'})
@@ -441,7 +472,7 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     if (failed) return tell('“'+failed+'” could not be loaded, so there is nothing to share yet. Press Load model and try it again.',true)
     // The one loaded just now, or the one kept from another day.
     if (!last && design.mine) try {
-      const kept = await shelf('readonly',s=>s.get('mine'))
+      const kept = await bytesOf('m:'+design.mine)
       if (kept) last = new File([kept],design.mine,{type:'model/gltf-binary'})
     } catch { /* Nothing was kept. */ }
     if (!last) return tell('Press Load model and pick your character first. Then press this again.',true)
@@ -499,10 +530,10 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     change(false)
     old?.geometry.dispose(); old?.texture.dispose(); old?.portrait.dispose()
     if (!design.borrowed && design.mine) {
-      const id = 'm:'+design.mine
-      pictures.delete(id); drop('guest:'+id); design.mine = null
+      const name = design.mine
+      design.kept = design.kept.filter(n=>n !== name); design.mine = last = null
       present()
-      for (const k of ['mine','card:'+id]) await shelf('readwrite',s=>s.delete(k)).catch(()=>{})
+      await forget(name)
     }
     design.borrowed = false
     keep()
@@ -548,10 +579,12 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     else if (d === 'on') { design.on = e.target.checked; change(false) }
   })
   node.addEventListener('change',e=>{
-    const file = e.target.files?.[0], what = e.target.dataset.file
+    const all = [...e.target.files ?? []], file = all[0], what = e.target.dataset.file
     if (!what) return
     e.target.value = ''
-    if (file) (what === 'picture' ? picture(file) : bring(file))
+    if (file && what === 'picture') picture(file)
+    // Several can be picked at once; the last one is worn.
+    else if (file) all.reduce((before,f)=>before.then(()=>bring(f)),Promise.resolve())
   })
   // Keys typed here are for these controls, not for the game or the swatches.
   node.addEventListener('keydown',e=>{ if (e.key !== 'Escape' && e.key !== 'Tab') e.stopPropagation() })

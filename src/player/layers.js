@@ -36,7 +36,7 @@ export function depth(uniforms) {
 }
 
 const common = /* glsl */`
-uniform float wind, time, paint, lit, night;
+uniform float wind, time, paint, lit, night, scanned;
 varying float pocket;
 uniform vec3 sun, flow, curlLag, sway, recognition;
 uniform vec4 motion, look;
@@ -405,6 +405,17 @@ void main(){
     c=pow(max(sum,0.),vec3(1./2.2));
   }
   if(kind==FACE && rest.z>53.) c=portrait(c,mark,lamp,sky);
+  if(skin && scanned>.5){
+    // A scanned person: the photograph already holds the light and colour of
+    // the skin, so it is kept, and only shaded enough to belong in the city.
+    vec3 s=normalize(sun);
+    float sunny=available*shadow*ss(-.25,.75,diffuse);
+    vec3 fill=mix(vec3(.80,.79,.84),vec3(.93,.92,.95),ss(-.5,.7,N.y));
+    vec3 tone=fill+sunny*mix(vec3(.13,.09,.04),vec3(.17,.13,.07),1.-paint);
+    tone*=mix(1.,ao,.55)*(1.-.18*pocket);
+    c=dye*tone*mix(vec3(1.),vec3(.60,.64,.80),night);
+    c+=mix(vec3(.16,.08,.05),vec3(.05,.09,.20),night)*pow(edge,3.)*(.35+.65*sunny);
+  }
 
   if(kind==HAND){
     float a=clamp(.45*max(fwidth(mark.x),fwidth(mark.y)),.005,2.);

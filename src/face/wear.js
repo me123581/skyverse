@@ -6,6 +6,7 @@ import { layers, depth } from '../player/layers.js'
 import { FACE, HAND, COIL } from '../player/atelier.js'
 import { triangles, places } from './mesh.js'
 import { COUNT, rim } from './build.js'
+import { cuts, grow, own } from './hair.js'
 
 // The middle of the head, millimetres in bind space, and the line of the eyes.
 const C = [0,1600,5], EYES = 1615
@@ -97,6 +98,36 @@ export async function picture(scan,light = 0) {
   return {canvas:c,skin:scan.skin.map(v=>light ? 255*(1-(1-v/255)**k) : v)}
 }
 
+// Hair grown on the head, joined to it, in the same cloth as every hero's.
+function hairOn(actor,uniforms,cut,mm,skins,cover,face,g) {
+  const scalp = radial(mm,skins), W = 72, H = 36, far = new Float32Array(W*H), at = (a,e) => Math.min(H-1,Math.max(0,e))*W+(a%W+W)%W
+  for (let e = 0; e < H; e++) for (let a = 0; a < W; a++) {
+    const t = ((a+.5)/W*2-1)*Math.PI, p = ((e+.5)/H-.5)*Math.PI, d = [Math.sin(t)*Math.cos(p),Math.sin(p),Math.cos(t)*Math.cos(p)]
+    far[at(a,e)] = Math.max(scalp(...d),d[2] > -.2 ? cover(...d) : 0) || 80
+  }
+  // Rounded, and clear of every bump.
+  const ring = [-1,0,1].flatMap(y=>[-1,0,1].map(x=>[x,y])), over = f => (_,k) => f(ring.map(([x,y])=>[k%W+x,Math.floor(k/W)+y]))
+  const wide = far.map(over(n=>.5*Math.max(...n.map(p=>far[at(...p)]))+.5*n.reduce((s,p)=>s+far[at(...p)],0)/9)), shell = wide.map(over(n=>n.reduce((s,p)=>s+wide[at(...p)],0)/9))
+  const radius = (x,y,z) => {
+    const l = Math.hypot(x,y,z) || 1, a = (Math.atan2(x,z)/Math.PI+1)/2*W-.5, e = Math.max(0,Math.min(H-1,(Math.asin(Math.max(-1,Math.min(1,y/l)))/Math.PI+.5)*H-.5)), i = Math.floor(a), j = Math.min(H-2,Math.floor(e)), u = a-i, v = e-j
+    return (shell[at(i,j)]*(1-u)+shell[at(i+1,j)]*u)*(1-v)+(shell[at(i,j+1)]*(1-u)+shell[at(i+1,j+1)]*u)*v
+  }
+  const made = grow(cut,radius,C,face.tune), n = made.position.length/3, bone = actor.skeleton.bones.findIndex(b=>b.name === 'head')
+  const colour = face.hair == null ? face.grown?.rgb ?? [58,36,24] : [face.hair>>16,face.hair>>8&255,face.hair&255]
+  const q = new T.BufferGeometry(), f = (name,data,size) => q.setAttribute(name,new T.Float32BufferAttribute(data,size))
+  f('position',made.position.map(v=>v/1000),3); f('uv',new Float32Array(2*n),2); f('brush',made.brush,4); f('occlusion',new Float32Array(n),1)
+  f('pigment',made.tint.flatMap(t=>[...colour.map(v=>Math.min(1,v/255*t)),COIL]),4)
+  f('skinWeight',Array.from({length:4*n},(_,i)=>i%4 ? 0 : 1),4)
+  q.setAttribute('skinIndex',new T.Uint16BufferAttribute(Array.from({length:4*n},(_,i)=>i%4 ? 0 : bone),4))
+  q.setIndex(made.index); q.computeVertexNormals()
+  const mesh = new T.SkinnedMesh(q,layers(uniforms))
+  mesh.name = 'Hair'; mesh.frustumCulled = false; mesh.castShadow = true; mesh.visible = actor.visible
+  mesh.customDepthMaterial = depth(uniforms)
+  mesh.bind(actor.skeleton,new T.Matrix4())
+  actor.parent.add(mesh)
+  return mesh
+}
+
 // Put `face` on `player`, or take it off (null): {points, canvas, skin, hair,
 // bald}. `hair` is a colour, or null for the hero's own.
 export function wearFace(player,face) {
@@ -107,6 +138,8 @@ export function wearFace(player,face) {
     for (const [i,...p] of had.moved) position.setXYZ(i,...p)
     had.at.forEach((i,k)=>{ pigment.array.set(had.dyes[k],4*i) })
     had.mesh.removeFromParent(); had.mesh.geometry.dispose(); had.mesh.material.uniforms.art.value.dispose(); had.mesh.material.dispose(); had.mesh.customDepthMaterial.dispose()
+    for (const m of had.more) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); m.customDepthMaterial.dispose() }
+    uniforms.scanned.value = 0
     actor.userData.face = null
     position.needsUpdate = pigment.needsUpdate = true
   }
@@ -150,7 +183,8 @@ export function wearFace(player,face) {
   mesh.bind(actor.skeleton,new T.Matrix4())
   actor.parent.add(mesh)
   mesh.visible = actor.visible
-  const moved = [], at = [], dyes = []
+  const moved = [], at = [], dyes = [], more = []
+  uniforms.scanned.value = 1
   let light = 0, hairs = 0
   for (let i = 0; i < pigment.count; i++) if (kind(i) === COIL) { const o = 4*i; light += .3*pigment.array[o]+.59*pigment.array[o+1]+.11*pigment.array[o+2]; hairs++ }
   light /= hairs || 1
@@ -163,10 +197,12 @@ export function wearFace(player,face) {
       const d = [mm[o]-C[0],mm[o+1]-C[1],mm[o+2]-C[2]], l = Math.hypot(...d), r = d[2] > -20 && mm[o+1] > 1470 ? cover(...d) : 0
       if (r && l > r-6) { moved.push([i,position.getX(i),position.getY(i),position.getZ(i)]); const q = Math.max(20,r-6)/l; position.setXYZ(i,...d.map((v,c)=>(v*q+C[c])/1000)) }
     } else if (k === COIL && mm[o+1] > 1400) {
-      if (face.bald) { moved.push([i,position.getX(i),position.getY(i),position.getZ(i)]); position.setXYZ(i,...C.map(v=>v/1000)) }
+      if (face.bald || face.style) { moved.push([i,position.getX(i),position.getY(i),position.getZ(i)]); position.setXYZ(i,...C.map(v=>v/1000)) }
       else if (hair) { const p = 4*i, a = pigment.array, m = Math.max(.35,Math.min(1.9,(.3*a[p]+.59*a[p+1]+.11*a[p+2])/(light || 1))); set(i,hair.map(v=>Math.min(1,v*m))) }
     }
   }
   position.needsUpdate = pigment.needsUpdate = true
-  actor.userData.face = {mesh,moved,at,dyes}
+  const cut = face.style === 'mine' ? face.grown && own(face.grown) : cuts[face.style]?.[1]
+  if (cut && !face.bald) more.push(hairOn(actor,uniforms,cut,mm,skins,cover,face,g))
+  actor.userData.face = {mesh,moved,at,dyes,more}
 }

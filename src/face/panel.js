@@ -5,6 +5,7 @@ import { css } from '../player/wardrobe.js'
 import { unpack } from './build.js'
 import { address, fresh, scanner, unseal } from './link.js'
 import { picture, wearFace } from './wear.js'
+import { cuts, readHair } from './hair.js'
 import './face.css'
 
 export const styles = [['rook','Big puffs'],['tam','Beanie'],['nia','Braids'],['kai','Mohawk'],['vesper','Braid crown'],['relay','Messy'],['static','Short locs']]
@@ -14,26 +15,30 @@ export function facePanel({design,shelf,tell,actor,person,become,change,keep}) {
   node.className = 'scan'
   node.innerHTML = '<p>Your own face on a hero:</p><div class="tools"><button type="button" data-face="scan">Scan my face</button><button type="button" data-face="off"></button><button type="button" data-face="forget">Delete my face</button></div>'+
     '<div class="code" hidden><div class="qr"></div><p class="how"></p><p class="state" role="status"></p><div class="tools"><button type="button" data-face="here">Use this device’s camera</button><button type="button" data-face="file">Open a face file</button><button type="button" data-face="cancel">Cancel</button></div></div>'+
-    '<div class="looks" hidden><p>Hairstyle:</p><div class="tools">'+styles.map(([id,name])=>`<button type="button" data-hair="${id}" aria-pressed="false">${name}</button>`).join('')+'<button type="button" data-hair="none" aria-pressed="false">No hair</button></div>'+
+    '<div class="looks" hidden><p>Hairstyle:</p><div class="tools hairs"><button type="button" data-hair="mine" aria-pressed="false">Copy my own hair</button>'+Object.entries(cuts).map(([id,[name]])=>`<button type="button" data-hair="${id}" aria-pressed="false">${name}</button>`).join('')+styles.map(([id,name])=>`<button type="button" data-hair="${id}" aria-pressed="false">${name}</button>`).join('')+'<button type="button" data-hair="none" aria-pressed="false">No hair</button></div>'+
+    '<div class="tools tune"><label class="wide"><input type="range" data-tune="length" min="-1" max="1" step="0.05"><span>Hair length</span></label><label class="wide"><input type="range" data-tune="volume" min="-1" max="1" step="0.05"><span>Hair volume</span></label><label class="wide"><input type="range" data-tune="curl" min="-1" max="1" step="0.05"><span>Straight or curly</span></label></div>'+
     '<div class="tools"><label><input type="color" data-look="hair"><span>Hair color</span></label><button type="button" data-face="own">Natural hair color</button><label class="wide"><input type="range" data-look="light" min="-0.8" max="0.8" step="0.05"><span>Face lighter or darker</span></label></div>'+
     '<p>For clothes, pick an outfit above, or turn on Wear my design to choose your own colors.</p></div><input type="file" accept=".json,application/json" hidden>'
   const $ = q => node.querySelector(q), state = words => { $('.state').textContent = words }
   let scan = null, drawn = null, peer = null, code = null, late = 0, frame = null, asked = 0
 
+  const grown = () => readHair(scan?.hair)?.rgb ?? [58,36,24]
   function show() {
     const on = !!scan && design.face.on
     $('[data-face="scan"]').textContent = scan ? 'Scan again' : 'Scan my face'
     $('[data-face="off"]').hidden = $('[data-face="forget"]').hidden = !scan
     $('[data-face="off"]').textContent = on ? 'Take it off' : 'Wear my face'
     $('.looks').hidden = !on
-    $('[data-look="hair"]').value = css(design.face.hair ?? 0x3a2418)
+    $('[data-look="hair"]').value = css(design.face.hair ?? grown().reduce((s,v)=>s*256+v,0))
+    $('.tune').hidden = !design.face.style || design.face.bald
+    for (const r of node.querySelectorAll('[data-tune]')) r.value = design.face.tune[r.dataset.tune]
     $('[data-look="light"]').value = design.face.light
-    for (const b of node.querySelectorAll('[data-hair]')) b.setAttribute('aria-pressed',String(design.face.bald ? b.dataset.hair === 'none' : b.dataset.hair === person().replace('masked','')))
+    for (const b of node.querySelectorAll('[data-hair]')) b.setAttribute('aria-pressed',String(design.face.bald ? b.dataset.hair === 'none' : design.face.style ? b.dataset.hair === design.face.style : b.dataset.hair === person().replace('masked','')))
   }
   // On the figure in play, whoever that is now.
   function dress() {
     const who = actor()
-    try { wearFace(who,scan && drawn && design.face.on ? {points:scan.points,...drawn,hair:design.face.hair,bald:design.face.bald} : null) }
+    try { wearFace(who,scan && drawn && design.face.on ? {points:scan.points,...drawn,hair:design.face.hair,bald:design.face.bald,style:design.face.style,tune:design.face.tune,grown:readHair(scan.hair)} : null) }
     catch (error) { console.warn('Face',error); tell('Your face could not be put on this hero.',true) }
     show()
   }
@@ -47,6 +52,9 @@ export function facePanel({design,shelf,tell,actor,person,become,change,keep}) {
     try { await draw() } catch { scan = was; return false }
     close()
     await shelf('readwrite',s=>s.put(value,'face')).catch(()=>tell('This browser is full, so your face will be lost when you close the page.',true))
+    // Their own hair, if the phone could read it.
+    if (readHair(scan.hair) && person() !== 'kai') await become('kai')
+    if (readHair(scan.hair)) Object.assign(design.face,{style:'mine',bald:readHair(scan.hair).bald,hair:null,tune:{length:0,volume:0,curl:0}})
     await wear(true)
     keep()
     tell('That’s you! Now pick your hairstyle and clothes.')
@@ -121,7 +129,7 @@ export function facePanel({design,shelf,tell,actor,person,become,change,keep}) {
     else if (what === 'own') { design.face.hair = null; change() }
     else if (what === 'forget') {
       scan = drawn = null
-      design.face = {on:false,hair:null,bald:false,light:0}
+      design.face = {on:false,hair:null,bald:false,light:0,style:null,tune:{length:0,volume:0,curl:0}}
       change()
       await shelf('readwrite',s=>s.delete('face')).catch(()=>{})
       tell('Your face was deleted from this device.')
@@ -131,7 +139,16 @@ export function facePanel({design,shelf,tell,actor,person,become,change,keep}) {
       design.face.on = design.face.bald = true
       change()
     }
+    else if (hair === 'mine' || cuts[hair]) {
+      const mine = hair === 'mine' ? readHair(scan?.hair) : null
+      if (hair === 'mine' && !mine) return tell('This scan is from before hair was read. Press Scan again, then pick this.',true)
+      // Grown on the one head that wears nothing else.
+      if (person() !== 'kai') { tell('Changing your hair…'); await become('kai'); tell('') }
+      Object.assign(design.face,{on:true,bald:!!mine?.bald,style:hair,tune:{length:0,volume:0,curl:0}})
+      change()
+    }
     else if (hair) {
+      design.face.style = null
       design.face.bald = false
       if (hair !== person()) { tell('Changing your hair…'); await become(hair); tell('') }
       design.face.on = true
@@ -140,12 +157,13 @@ export function facePanel({design,shelf,tell,actor,person,become,change,keep}) {
   })
   let later = 0
   node.addEventListener('input',e=>{
-    const what = e.target.dataset.look
+    const what = e.target.dataset.look ?? e.target.dataset.tune
     if (!what) return
     e.stopPropagation()
     clearTimeout(later)
     later = setTimeout(async()=>{
       if (what === 'hair') { design.face.hair = parseInt(e.target.value.slice(1),16); design.face.bald = false }
+      else if (e.target.dataset.tune) design.face.tune[what] = Number(e.target.value)
       else { design.face.light = Number(e.target.value); await draw().catch(()=>{}) }
       change()
     },120)

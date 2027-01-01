@@ -72,7 +72,7 @@ export function makePlayer(asset, shared = {}, look = {}, sewn = null) {
     night:u(0), lit:u(1), time:u(0), ...shared,
     art:u(print()), twill:u(denim()),
     look:u(new T.Vector4()), motion:u(new T.Vector4()), recognition:u(new T.Vector3()),
-    flow:u(new T.Vector3()), curlLag:u(new T.Vector3()), sway:u(new T.Vector3()), damp:u(new T.Vector2(-1e4,0))
+    flow:u(new T.Vector3()), curlLag:u(new T.Vector3()), sway:u(new T.Vector3()), damp:u(new T.Vector2(-1e4,0)), scanned:u(0)
   }
   const {actor,bones,bind,index,exits} = assemble(asset,uniforms,look,sewn)
   // Its own shadow from fewer triangles, once play has begun (shade.js).

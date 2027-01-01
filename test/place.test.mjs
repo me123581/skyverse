@@ -12,3 +12,12 @@ test('the page asks for nothing at the root of its host, so it may sit in a fold
   for(const [,at] of html.matchAll(/<link[^>]+href="(\/[^"]*)"/g))assert(at.startsWith('/src/'),at)
 })
 test('only plainly named models are offered',()=>{assert(safe('My hero.glb'));assert(!safe('../x.glb'));assert(!safe('x.js'))})
+
+test('every character loaded is kept, and one from an earlier version too',async()=>{
+  const {readFileSync} = await import('node:fs')
+  const code = readFileSync(new URL('../src/designer/index.js',import.meta.url),'utf8')
+  const names = Function('const most = 24\n'+code.match(/const filesOf = v => .*/)[0]+'\nreturn filesOf')()
+  assert.deepEqual(names({mine:'old.glb'}),['old.glb'])
+  assert.deepEqual(names({kept:['a.glb','b.glb',7,'a.glb'],mine:'b.glb'}),['a.glb','b.glb'])
+  assert.equal(names({kept:Array.from({length:40},(_,i)=>i+'.glb')}).length,24)
+})
