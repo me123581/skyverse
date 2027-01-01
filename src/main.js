@@ -10,6 +10,7 @@ import {play,beat} from './game/play.js'
 import {skies} from './render/day.js'
 import {controls} from './game/controls.js'
 import {outfitPanel} from './game/input/outfits.js'
+import {outfit} from './player/wardrobe.js'
 import {createSound} from './sound.js'
 import {cameraAssist} from './game/input/assist.js'
 import {lookSettings} from './game/input/sense.js'
@@ -430,6 +431,7 @@ function realtime(ctx,game,wardrobe){
       const joined=who.look?await join(who):null
       if(who.look&&!joined)return wardrobe.cast(game.playing)
       if(wardrobe.person!==who)return wardrobe.person
+      design?.leave()
       const next=game.swap(who.id,joined?.asset,joined?.look)
       // Their own outfit, unless the player has picked one.
       next.wear(wardrobe.worn)
@@ -455,9 +457,17 @@ function realtime(ctx,game,wardrobe){
       async cast(id){
         const who=someone(id)
         const [asset,look]=await Promise.all([person(who.model??who.id),who.look()])
-        return {asset,look}
-      }})
+        return {asset,look,set:outfit(who.outfit)}
+      },
+      sound:play=>sound.effect(play),
+      people:()=>[...character.people(),...design?.guests()??[]],
+      playing:()=>design?.playing()??wardrobe.person.id,
+      become:id=>character.call(id),
+      clothe:(actor,id)=>design.dress(actor,id)})
+    ui.menu.offer(story.page,'story')
     if(__QA__)globalThis.missions=story
+    // Not in a test build, unless asked: it would stand over what is tested.
+    if(!proof&&(!__QA__||params.has('news')))import('./updates.js').then(m=>{const n=m.updates();if(__QA__)globalThis.news=n;n.begin()}).catch(()=>{})
     refresh=true
   }).catch(error=>console.warn('Missions',error))
   // The skin designer, under the rope colors: loaded once play has begun.
@@ -467,7 +477,7 @@ function realtime(ctx,game,wardrobe){
   const badge=()=>globalThis.skyverseApp?.hero(design?.icon()??wardrobe.person.id)
   if(!proof)import('./designer/index.js').then(m=>{
     design=m.designer({actor:()=>game.actor,worn:()=>wardrobe.worn,
-      changed(){refresh=true},fresh(root){release(ctx,root)},badge})
+      changed(){refresh=true},fresh(root){release(ctx,root)},badge,cards:character})
     character.node.append(design.node)
   }).catch(error=>console.warn('Skin designer',error))
   follow(()=>people?.rename())
@@ -481,7 +491,7 @@ function realtime(ctx,game,wardrobe){
     else ui.menu.view('menu')
   }
   const chart=atlas({host:ui.menu.atlasCard,view:ui.menu.view,race,routes:()=>game.routes,camera:ctx.camera,
-    motor:game.motor,low,device:()=>ui.device,trip:{free:roams,ends:running,aim:(x,z)=>aim(x,z,city()),go:travel},missions:()=>story?.places??[]})
+    motor:game.motor,low,device:()=>ui.device,trip:{free:roams,ends:running,aim:(x,z)=>aim(x,z,city()),go:travel,mission(i){resume();story?.begin(i)}},missions:()=>story?.places??[]})
 
   // Going somewhere from the big map (routes/travel.js), at any time in
   // play: never in the course maker, on the way to a course's start or on
@@ -734,7 +744,12 @@ function realtime(ctx,game,wardrobe){
     while(pending+1e-8+(n<expected?slack:-slack)>=beat&&n<12){
       // The view follows by itself, when the player has asked it to.
       game.lens.assist=assist.on
-      const input=ui.read()
+      let input=ui.read()
+      // A scene of the story: the player holds still, and a jump hurries the words.
+      if(story?.scene){
+        if(input.jump)story.hurry()
+        input=Object.fromEntries(Object.entries(input).map(([k,v])=>[k,typeof v==='number'?0:typeof v==='boolean'?false:v]))
+      }
       if(!moved&&(input.x||input.y||input.jump||input.grip||input.dive)){
         moved=true
         report?.stage('input')
@@ -780,7 +795,7 @@ function realtime(ctx,game,wardrobe){
     ui.sync({sound:sound.on,music:sound.music,boundary:game.motor.action.boundary})
     const drawing=perf.now()
     story?.draw(ctx.camera,ui.hide||!race.roaming||!!courses?.current)
-    game.render(n*beat,ui.hide)
+    game.render(n*beat,ui.hide||!!story?.scene)
     frame.render=perf.now()-drawing
     if(n){
       // The governor sees the wall time between drawn frames and how much

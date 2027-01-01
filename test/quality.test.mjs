@@ -131,9 +131,12 @@ test('fixed modes pin the level and the pixel budget',()=>{
   const phone=resolution(createQuality({tier:'low'}),390,844,3)
   assert(Math.abs(phone.nominal**2*390*844-1100000)<2)
   assert(Math.abs((phone.nominal*phone.lowest)**2*390*844-430000)<2)
-  const desk=resolution(createQuality({tier:'high'}),1920,1080,1)
+  const desk=resolution(createQuality({tier:'high',mode:'high'}),1920,1080,1)
   assert.equal(desk.nominal,1)
   assert(Math.abs(desk.lowest**2*1920*1080-695000)<2)
+  // Auto draws a large screen as a 1080p picture.
+  const wide=resolution(createQuality({tier:'high'}),2560,1440,1)
+  assert(Math.abs(wide.nominal**2*2560*1440-2073600)<2)
   let seen=0
   low.on(q=>{seen++;assert.equal(q.mode,'auto')})
   low.setMode('auto')

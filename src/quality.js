@@ -27,7 +27,9 @@ export const efforts=[1,.8,.62]
 
 // Pixels drawn per frame: the most a tier asks for, and the least that
 // still keeps the linework, street signs and the rope legible.
-export const budgets={high:{most:3110400,least:695000},low:{most:1100000,least:430000}}
+// Auto on a computer draws no more than a 1080p picture: twice the pixels
+// of a large screen cost twice the time and show little in this print.
+export const budgets={auto:{most:2073600,least:560000},high:{most:3110400,least:695000},low:{most:1100000,least:430000}}
 
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
 
@@ -50,7 +52,7 @@ export function createQuality({tier='high',mode='auto',pin,hold,limit}={}){
     on(fn){listeners.add(fn);return()=>listeners.delete(fn)},
     get range(){return range()},
     get budget(){
-      const budget=budgets[mode==='auto'?tier:mode]
+      const budget=budgets[mode==='auto'&&tier==='high'?'auto':mode==='auto'?tier:mode]
       return limit?.most<budget.most?{most:limit.most,least:Math.min(budget.least,limit.most)}:budget
     },
     setLevel(level){
@@ -113,7 +115,7 @@ export const arrival={quiet:1.5,most:10}
 // desktop that needs fewer pixels takes them at once; a phone, whose frames
 // the arrival itself slows, waits. climbs: a step up need not wait for the
 // world either, on clear headroom (for a device that started low).
-export function createGovernor(quality,{goal=50,now=()=>performance.now(),arriving=null,waits=true,climbs=false}={}){
+export function createGovernor(quality,{goal=57,now=()=>performance.now(),arriving=null,waits=true,climbs=false}={}){
   // peak is the best rate this device has shown lately. A display capped at
   // 30 Hz, or a frame bound by something quality cannot change, lowers it, so
   // the governor settles for what is achievable instead of shedding forever.

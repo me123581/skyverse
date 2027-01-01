@@ -46,7 +46,7 @@ export function daylight(ctx,{sky = 'sunset'} = {}) {
   }
   const shade = () => c === held.sunset ? want.copy(cast) : turned(cast,Math.max(slope,low+now.rise),now.round,want)
   // Cast again once the sun has moved enough to see, never at night.
-  const step = ctx.low ? .06 : .028
+  const step = ctx.low ? .09 : .055
   function relight(at_once) {
     if (!ctx.rebake || now.dusk >= .995) return
     const off = shade().angleTo(u.shadowSun.value)

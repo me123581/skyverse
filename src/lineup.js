@@ -6,28 +6,52 @@ export const cast = {
   static:['Static','#3fae8c'],staticmasked:['Static','#5b3fb0'],rook:['Rook','#d8435a'],tam:['Tam','#2f7f97'],nia:['Nia','#7a56c4'],kai:['Kai','#5f7a3a']
 }
 export const first = ['vespermasked','relaymasked','staticmasked']
-export function parse(text) {
+// Loaded and shared characters chosen for it bring their own picture, kept
+// here as the game's own code is not there yet: {id: {name, tint, poster}}.
+const shelf = 'skyverse-guests'
+export function guests(text) {
+  let v
+  try { v = JSON.parse(text === undefined ? localStorage.getItem(shelf) : text) } catch { v = null }
+  return Object.fromEntries(Object.entries(v && typeof v === 'object' ? v : {}).filter(([id,g])=>id.startsWith('guest:') && typeof g?.name === 'string' &&
+    /^#[0-9a-f]{6}$/i.test(g.tint) && /^data:image\/(webp|png);base64,[\w+/=]+$/.test(g.poster)).slice(0,3))
+}
+export function parse(text,own = {}) {
   let v
   try { v = JSON.parse(text) } catch { v = null }
-  const list = Array.isArray(v) ? [...new Set(v.filter(id=>typeof id === 'string' && Object.hasOwn(cast,id)))].slice(0,3) : []
+  const list = Array.isArray(v) ? [...new Set(v.filter(id=>typeof id === 'string' && (Object.hasOwn(cast,id) || Object.hasOwn(own,id))))].slice(0,3) : []
   return list.length ? list : first
 }
-export function lineup() { try { return parse(localStorage.getItem(key)) } catch { return first } }
-export function choose(id) {
+export function lineup() { try { return parse(localStorage.getItem(key),guests()) } catch { return first } }
+// `guest` is the picture of one who is not of the game's own cast.
+export function choose(id,guest = null) {
   const now = lineup()
   const next = now.includes(id) ? now.filter(x=>x !== id) : [...now,id].slice(-3)
   if (!next.length) return now
-  try { localStorage.setItem(key,JSON.stringify(next)) } catch { /* This page only. */ }
-  return next
+  try {
+    const own = {...guests(),...guest ? {[id]:guest} : {}}
+    localStorage.setItem(shelf,JSON.stringify(Object.fromEntries(Object.entries(own).filter(([k])=>next.includes(k)))))
+    localStorage.setItem(key,JSON.stringify(next))
+  } catch { return now }
+  return lineup()
 }
+// One who is gone leaves the loading screen too.
+export function drop(id) { if (lineup().includes(id)) { const now = lineup().filter(x=>x !== id); try { localStorage.setItem(key,JSON.stringify(now)) } catch { /* As it was. */ } } return lineup() }
 const posters = typeof document === 'undefined' ? {} : import.meta.glob('../art/posters/*.webp',{eager:true,query:'?url',import:'default'})
-export const at = id => posters['../art/posters/'+id+'.webp']
+export const at = id => posters['../art/posters/'+id+'.webp'] ?? guests()[id]?.poster
 
 const tips = ['Open your wings at the top of a swing for the longest glide.','Dive first, then pull up: speed turns into height.',
   'Wait for a villain’s shield to drop, then strike.','Pick any spot on the map to travel there.','Draw your own jacket in Skins.']
 export function stage(node) {
   if (!node) return
-  node.innerHTML = lineup().map((id,i)=>`<figure style="--c:${cast[id][1]};--i:${i}"><img src="${at(id)}" alt="" decoding="async"><figcaption>${cast[id][0]}</figcaption></figure>`).join('')
+  const own = guests()
+  node.replaceChildren(...lineup().map((id,i)=>{
+    const [name,tint] = cast[id] ?? [own[id].name,own[id].tint]
+    const figure = document.createElement('figure')
+    figure.style.cssText = `--c:${tint};--i:${i}`
+    figure.append(Object.assign(document.createElement('img'),{src:at(id),alt:'',decoding:'async'}),
+      Object.assign(document.createElement('figcaption'),{textContent:name}))
+    return figure
+  }))
   const tip = document.getElementById('dawn-tip')
   if (tip) tip.textContent = tips[Math.floor(Math.random()*tips.length)]
 }

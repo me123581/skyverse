@@ -12,6 +12,9 @@ const api='https://api.github.com/repos/'+repo,raw='https://raw.githubuserconten
 const LARGEST=40e6,MOST=40
 export const blob=data=>createHash('sha1').update('blob '+data.length+'\0').update(data).digest('hex')
 export const sum=data=>createHash('sha256').update(data).digest('hex')
+// As in the game (src/place.js): film and comic characters are not handed out.
+const theirs=/spider.?(man|men|woman|verse|gwen|punk|ham)|gwen.?stacy|miles.?morales|peter.?park(er)?|venom|marvel|avengers|iron.?man|batman|superman/i
+const offered=name=>!theirs.test(name.replace(/[_\W]+/g,' '))
 const quiet=path=>readFile(path).catch(()=>null)
 async function take(get,url){
   const r=await get(url,{signal:AbortSignal.timeout(120000)})
@@ -24,7 +27,7 @@ const json=async(get,url)=>JSON.parse(await take(get,url))
 export async function characters(get,folder){
   const list=await json(get,api+'/contents/shared-characters?ref=main')
   if(!Array.isArray(list))throw new Error('No list')
-  const want=new Map(list.filter(f=>f.type==='file'&&/^\w[\w .-]{0,60}\.glb$/i.test(f.name)&&f.size<=LARGEST).slice(0,MOST).map(f=>[f.name,f.sha]))
+  const want=new Map(list.filter(f=>f.type==='file'&&/^\w[\w .-]{0,60}\.glb$/i.test(f.name)&&offered(f.name)&&f.size<=LARGEST).slice(0,MOST).map(f=>[f.name,f.sha]))
   await mkdir(folder,{recursive:true})
   let changed=false
   for(const name of await readdir(folder))if(/\.glb$/i.test(name)&&!want.has(name)){await rm(join(folder,name));changed=true}

@@ -134,3 +134,6 @@ body:has(.ink-controls dialog[open]>.panel:not([hidden])>.outfits)::after {backg
   .ink-controls .outfits .swatch.person i {width:36px;height:36px}
   .ink-controls .outfit-say {min-height:14px;font-size:13px;line-height:1.1}
 }
+
+/* A shared character whose picture is still being taken. */
+.ink-controls .outfits .person i.coming {display:grid;place-items:center;background:var(--ink);color:var(--sheet);font:italic 800 26px/1 'Barlow Condensed',sans-serif}

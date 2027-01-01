@@ -169,11 +169,12 @@ export function strand(geo,body,p,v,action) {
 
   function coast(heading,rise,scale) {
     if (action.age < .22 || course.dot(heading) < .4) return .12
-    // Leave space for the upswing. Allow a deliberate recast or a turn
+    // Leave a little space for the upswing: a held grip throws again near the
+    // top of it, not once the speed has gone. Allow a deliberate recast or a turn
     // to interrupt the coast. Look far enough ahead to clear the next
     // roof, without throwing again while the feet are still near this one.
     drift.copy(heading)
-    const free = clamp((rise+8)/23.5,.22,1.2+.19*smoothstep(v.length(),55,90))
+    const free = clamp((rise+4)/36,.16,.62+.12*smoothstep(v.length(),55,90))
     const lead = free+.32
     const steps = Math.ceil(lead/.09)
     let wait = free

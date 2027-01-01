@@ -15,6 +15,8 @@ export const poses = {
   crouch:['Crouch',{upperarm:[.5,-.7,.5],lowerarm:[-.1,-.8,.6],thigh:[.55,-.1,.8],calf:[.05,-.85,-.5]}]
 }
 export const views = {face:'Face',chest:'Chest',full:'Whole body'}
+// How the game's own heroes stand for their pictures.
+const stand = {upperarm:[.24,-.97,0],lowerarm:[.1,-.98,.16],thigh:[.1,-1,0],calf:[.02,-1,0]}
 const next = {upperarm:'lowerarm',lowerarm:'hand',thigh:'calf',calf:'foot'}
 const place = b => new T.Vector3().setFromMatrixPosition(b.matrixWorld)
 
@@ -26,7 +28,7 @@ export function facing(anchors) {
   return {left,up,front:new T.Vector3().crossVectors(left,up)}
 }
 export function strike(root,anchors,frame,id) {
-  const pose = poses[id][1]
+  const pose = id === 'stand' ? stand : poses[id][1]
   for (const [side,sign] of [['_l',1],['_r',-1]]) for (const limb of ['upperarm','lowerarm','thigh','calf']) {
     const aim = (side === '_r' && pose.r?.[limb]) || pose[limb]
     const bone = anchors.get(limb+side), tip = anchors.get(next[limb]+side)
@@ -40,16 +42,23 @@ export function strike(root,anchors,frame,id) {
   root.updateMatrixWorld(true)
 }
 
-// A background that sets the character off: opposite their strongest colour.
+// A background that sets the character off: the hue furthest from all they
+// wear, and, of those as far, the one opposite their strongest colour.
 export function backdrop(data) {
-  let x = 0, y = 0
-  const c = new T.Color(), h = {}
+  const worn = new Float32Array(36), c = new T.Color(), h = {}
   for (let i = 0; i < data.length; i += 16) {
     if (data[i+3] < 200) continue
     c.setRGB(data[i]/255,data[i+1]/255,data[i+2]/255).getHSL(h)
-    x += h.s*Math.cos(h.h*2*Math.PI); y += h.s*Math.sin(h.h*2*Math.PI)
+    worn[Math.floor(h.h*36)%36] += h.s
   }
-  return '#'+c.setHSL(((Math.atan2(y,x)/(2*Math.PI)+.5)%1+1)%1,.68,.5).getHexString(T.LinearSRGBColorSpace)
+  const total = worn.reduce((a,b)=>a+b,0) || 1
+  let best = 0, least = Infinity
+  for (let k = 0; k < 36; k++) {
+    let near = 0
+    worn.forEach((w,i)=>{ const d = Math.min(Math.abs(i-k),36-Math.abs(i-k))*10; near += w/total*(Math.exp(-((d/45)**2))+.05*Math.cos(d*Math.PI/180)) })
+    if (near < least) { least = near; best = k }
+  }
+  return '#'+c.setHSL((best+.5)/36,.68,.5).getHexString(T.LinearSRGBColorSpace)
 }
 
 const size = 512
@@ -113,6 +122,34 @@ export function portrait(root) {
     g.globalAlpha = 1; g.drawImage(r.domElement,50,50,412,412)
     g.restore()
     return {url:canvas.toDataURL('image/png'),back}
+  },
+  // The picture the main heroes have: the same stance, turn, framing and flat
+  // colour. {poster} for the loading screen, {face} for the cards in Skins.
+  card() {
+    for (const [b,q] of rest) b.quaternion.copy(q)
+    strike(root,anchors,frame,'stand')
+    const head = place(anchors.get('head')), tall = head.distanceTo(place(anchors.get('pelvis')))
+    const centre = head.clone().addScaledVector(frame.up,-.2*tall), half = .64*tall, a = -32*Math.PI/180
+    const way = frame.front.clone().multiplyScalar(Math.cos(a)).addScaledVector(frame.left,Math.sin(a))
+    const across = new T.Vector3().crossVectors(frame.up,way), lens = new T.PerspectiveCamera(24,.75,half/10,half*40)
+    lens.position.copy(centre).addScaledVector(way,half/Math.tan(12*Math.PI/180))
+    lens.up.copy(frame.up); lens.lookAt(centre)
+    const light = (l,x,y,z)=>{ l.target.position.copy(centre); l.position.copy(centre).addScaledVector(across,x*half).addScaledVector(frame.up,y*half).addScaledVector(way,z*half) }
+    light(sun,-2,2.5,3); light(rim,3,1,-2)
+    const r = card()
+    try {
+      r.setSize(600,800,false); r.setClearColor(0,0); r.render(scene,lens)
+      const canvas = document.createElement('canvas'), g = canvas.getContext('2d',{willReadFrequently:true})
+      canvas.width = 600; canvas.height = 800
+      g.drawImage(r.domElement,0,0)
+      const tint = backdrop(g.getImageData(0,0,600,800).data)
+      g.globalCompositeOperation = 'destination-over'
+      g.fillStyle = tint; g.fillRect(0,0,600,800)
+      const small = document.createElement('canvas')
+      small.width = small.height = 112
+      small.getContext('2d').drawImage(canvas,60,0,480,480,0,0,112,112)
+      return {tint,poster:canvas.toDataURL('image/webp',.82),face:small.toDataURL('image/webp',.85)}
+    } finally { r.setSize(size,size,false) }
   },dispose() {
     steps.dispose()
     for (const m of meshes) { m.geometry.dispose(); for (const k of [m.material].flat()) k.dispose() }

@@ -26,12 +26,15 @@ test('a mission is lost when time runs out, and when the last heart goes',()=>{
   const late = mission(missions[0],{spots,flight:still()})
   for (let i = 0; i < 60*(missions[0].parts[0].time+1); i++) late.step(dt,{x:-900,y:0,z:0})
   assert.equal(late.run.state,'lost')
+  // The same part begins again, with its time.
+  late.retry()
+  assert.equal(late.run.state,'play'); assert.equal(late.run.part,0); assert.equal(late.run.left,missions[0].parts[0].time)
   const duel = {...missions[0],parts:[missions[0].parts[2]]}
   const {run,step} = mission(duel,{spots,flight:still()})
   for (let i = 0; i < 60*60 && run.state === 'play'; i++) step(dt,{x:70,y:10,z:0})
   assert.equal(run.state,'lost')
   assert.equal(run.hearts,0)
-  assert.equal(hearts,3)
+  assert.equal(hearts,4)
 })
 test('a shield turns a strike away',()=>{
   const {run,step} = mission({...missions[0],parts:[missions[0].parts[2]]},{spots,flight:still()})
@@ -77,4 +80,44 @@ test('wings glide far, trade height for speed, and fold for a line or a landing'
   w.before({gripDown:true}); assert.equal(w.open,false)
   w.toggle(0); motor.action.mode = 'ground'; w.after(dt,{},0); assert.equal(w.open,false)
   assert.equal(w.toggle(0),false,'never from the ground')
+})
+
+import {script,lines,parts} from '../src/missions/script.js'
+import {invent,parse,powers,kind} from '../src/missions/cast.js'
+import {level} from '../src/missions/scene.js'
+import {parse as skins} from '../src/skins.js'
+import {readFileSync} from 'node:fs'
+test('every chapter has its words, each recorded in both voices',()=>{
+  for (const m of missions) assert.equal(script[m.id].parts.length,m.parts.length,m.id)
+  for (const n of [0,1]) {
+    const times = JSON.parse(readFileSync(new URL(`../art/voices/times${n}.json`,import.meta.url)))
+    for (const l of lines) { assert(Object.hasOwn(parts,l.part)); assert(times[l.key]?.[1] > .4,l.words) }
+  }
+})
+test('a cast is made up, kept and read back safely',()=>{
+  for (const id of Object.keys(parts)) {
+    const made = invent(id,['Nightlark'])
+    assert(made.name && made.name !== 'Nightlark' && made.tale)
+    assert.equal(new Set(made.powers).size,2)
+    for (const p of made.powers) assert(Object.hasOwn(powers[kind(id)],p))
+    assert.equal(parse(JSON.stringify({[id]:{who:'rook',...made}}))[id].name,made.name)
+  }
+  assert.equal(parse('{"hero":{"who":"<b>","powers":["nope"]}}').hero.who,'you')
+})
+test('the hero’s powers count in a mission',()=>{
+  const run = (hero,plan = missions[0])=>mission(plan,{spots,flight:still(),hero}).run
+  assert.equal(run(['tough']).hearts,hearts+2)
+  assert(run(['time']).left > run([]).left*1.3)
+  const duel = {...missions[0],parts:[missions[0].parts[2]]}, drop = hero=>{ const m = mission(duel,{spots,flight:still(),hero}); let t = 0; while (m.run.shield) { m.step(dt,{x:-900,y:0,z:0}); t += dt } return t }
+  assert(drop(['crack']) < drop([])*.7)
+})
+test('a scene is set on open, level ground',()=>{
+  const ground = (x,z)=>({y:Math.hypot(x-40,z) < 14 ? 30 : Math.abs(Math.sin(x)*Math.cos(z))*9})
+  const s = level(ground,0,0)
+  assert.equal(s.y,30)
+  assert.equal(level(()=>null,0,0),null)
+})
+test('the owner’s list of skins is read safely',()=>{
+  assert.deepEqual(skins('{"off":["tam","s:my hero.glb","<x>",4,"tam"]}'),['tam','s:my hero.glb'])
+  assert.deepEqual(skins('oops'),[])
 })

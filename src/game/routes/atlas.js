@@ -300,12 +300,16 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
   // A spot picked: a pin on the nearest place on land, and Go here to go,
   // or during a run End run & go here. Nothing at all while the player may
   // not be moved.
+  let chosen = null, plain = null
   function pick(x,y) {
     if (!roam || !v || !trip) return
     // A mission's mark takes a press near it.
     const near = missions().find(m=>{ const [mx,my] = project(v,m.x,m.z); return Math.hypot(mx-x,my-14-y) < 24 })
-    const at = near ? trip.aim(near.x+90,near.z) : trip.aim(...unproject(v,x,y))
+    const at = near ? [near.x,near.z] : trip.aim(...unproject(v,x,y))
     pin = at
+    chosen = near ?? null
+    const go_ = bar.querySelector('[data-go="yes"]')
+    if (near) { plain ??= go_.innerHTML; go_.textContent = 'Play '+near.name } else if (plain) { go_.innerHTML = plain; plain = null }
     bar.hidden = !at
     if (at) bar.querySelector('[data-go="yes"]').focus({preventScroll:true})
     ask()
@@ -317,8 +321,9 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
     ask()
   }
   function go() {
-    const at = pin
+    const at = pin, mission = chosen
     drop()
+    if (at && mission && trip?.mission && trip.free()) return trip.mission(mission.i)
     // Asked again: the game may have moved on since the pin went down.
     if (at && trip?.free()) trip.go(...at)
   }

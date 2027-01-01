@@ -19,7 +19,7 @@ export function flight({ground,home,range = 260,random = Math.random}) {
     turn = at.yaw; look = 0; high = best.y; last = {x:at.x,z:at.z,since:0}
     return at
   }
-  function step(dt,pace,me) {
+  function step(dt,pace,me,hover = 8) {
     look -= dt
     if (look <= 0) {
       look = .25
@@ -40,7 +40,7 @@ export function flight({ground,home,range = 260,random = Math.random}) {
     // Slower into a sharp corner, so it does not swing wide into a wall.
     const v = pace*(burst ? 1.8 : 1)*(1-.6*Math.min(1,Math.abs(lean)/1.4))
     const x = at.x+v*dt*Math.sin(at.yaw), z = at.z+v*dt*Math.cos(at.yaw)
-    const y = high+8+1.5*Math.sin((at.t = (at.t||0)+dt)*1.3)
+    const y = high+hover+1.2*Math.sin((at.t = (at.t||0)+dt)*1.3)
     // Never through a wall: rise beside it first.
     if (height(x,z) < at.y-1) { at.x = x; at.z = z }
     at.y += Math.max(-14*dt,Math.min(16*dt,Math.max(y,height(x,z)+3)-at.y))

@@ -78,7 +78,27 @@ export function outfitPanel({wardrobe, name = null}) {
   cast.innerHTML = personMarkup(wardrobe.people,wardrobe.person.id)
   const backButton = node.querySelector('.back')
   if (name) node.querySelector('header').after(name.node)
-  let drawn = '', back = () => {}
+  let drawn = '', back = () => {}, hidden = new Set()
+  // Characters loaded or shared (designer/), each a card after the game's own:
+  // {list: [{id, name, face}], playing(), pick(id)}.
+  let visitors = {list:[],playing:()=>null,pick(){}}
+  function guests(next) {
+    visitors = next
+    const had = document.activeElement?.dataset?.guest
+    for (const b of cast.querySelectorAll('[data-guest]')) b.remove()
+    for (const g of next.list) {
+      const b = document.createElement('button'), i = document.createElement('i'), name = document.createElement('b')
+      b.type = 'button'; b.className = 'swatch person'; b.dataset.guest = g.id; b.title = g.name
+      b.setAttribute('aria-label',g.name)
+      if (g.face) i.append(Object.assign(document.createElement('img'),{src:g.face,alt:'',width:56,height:56}))
+      else { i.className = 'coming'; i.textContent = g.name[0] }
+      name.textContent = g.name
+      b.append(i,name)
+      cast.append(b)
+      if (g.id === had) b.focus()
+    }
+    paint()
+  }
 
   function tell(text, locked=false) {
     say.textContent = text
@@ -96,7 +116,8 @@ export function outfitPanel({wardrobe, name = null}) {
     }
     for (const b of grid.children) b.setAttribute('aria-pressed',String(b.dataset.outfit === worn))
     for (const b of lines.children) b.setAttribute('aria-pressed',String(b.dataset.web === wardrobe.web.id))
-    for (const b of cast.children) b.setAttribute('aria-pressed',String(b.dataset.person === wardrobe.person.id))
+    const guest = visitors.playing()
+    for (const b of cast.children) b.setAttribute('aria-pressed',String(b.dataset.guest !== undefined ? b.dataset.guest === guest : !guest && b.dataset.person === wardrobe.person.id))
   }
   const swatches = () => [...grid.children]
   const worn = () => grid.querySelector('[aria-pressed="true"]')
@@ -113,7 +134,7 @@ export function outfitPanel({wardrobe, name = null}) {
   async function call(id) {
     const name = wardrobe.people.find(p=>p.id === id)?.name
     asked = id
-    if (id !== wardrobe.person.id) tell(name+' is on the way')
+    if (id !== wardrobe.person.id || visitors.playing()) tell(name+' is on the way')
     const who = await wardrobe.cast(id)
     if (asked !== id) return
     paint()
@@ -121,6 +142,8 @@ export function outfitPanel({wardrobe, name = null}) {
   }
   node.addEventListener('click',e=>{
     if (e.target.closest('.back')) return back()
+    const guest = e.target.closest('[data-guest]')
+    if (guest) { asked = null; return visitors.pick(guest.dataset.guest,tell) }
     const person = e.target.closest('[data-person]')
     if (person) return call(person.dataset.person)
     const line = e.target.closest('[data-web]')
@@ -138,7 +161,7 @@ export function outfitPanel({wardrobe, name = null}) {
     // Swatches a row as laid out: all six on one row on a short screen.
     const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').length || COLUMNS
     if (Math.abs(by) === COLUMNS) by = Math.sign(by)*columns
-    const all = swatches(), webs = [...lines.children], people = [...cast.children], at = document.activeElement
+    const all = swatches(), webs = [...lines.children], people = [...cast.children].filter(b=>!b.hidden), at = document.activeElement
     // Back, then the name's Save, then the people.
     const above = name ? name.keep : backButton
     if (name && at === name.keep) {
@@ -185,6 +208,7 @@ export function outfitPanel({wardrobe, name = null}) {
   function open(panel, done) {
     back = done
     panel.append(node)
+    visitors.opened?.()
     name?.fill()
     paint()
     tell('')
@@ -198,7 +222,9 @@ export function outfitPanel({wardrobe, name = null}) {
     if (document.activeElement === name.field) return backButton.focus()
     return false
   }
-  return {node, open, paint, navigate,
+  return {node, open, paint, navigate, guests, people:()=>wardrobe.people.filter(p=>!hidden.has(p.id)).map(p=>({id:p.id,name:p.name,face:p.picture})),
+    call:id=>id.startsWith('guest:') ? visitors.pick(id.slice(6),tell) : call(id),
+    limit(next) { hidden = next; for (const b of cast.children) if (b.dataset.person) b.hidden = hidden.has(b.dataset.person) },
     // For the menu's entry: its words, and the portrait of the person playing.
     label:'Skins',
     swatch() {

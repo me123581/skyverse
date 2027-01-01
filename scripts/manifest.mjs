@@ -10,5 +10,5 @@ for(const e of readdirSync(home,{recursive:true,withFileTypes:true}))if(e.isFile
   if(!/^\w/.test(path))continue
   files[path]=createHash('sha256').update(readFileSync(new URL(path,home))).digest('hex')
 }
-writeFileSync(new URL('game.json',home),JSON.stringify({build:Date.now(),files}))
+writeFileSync(new URL('game.json',home),JSON.stringify({build:Date.now(),news:JSON.parse(readFileSync(new URL('../news.json',import.meta.url))),files}))
 console.log(Object.keys(files).length+' files')

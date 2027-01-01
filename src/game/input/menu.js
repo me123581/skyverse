@@ -86,6 +86,7 @@ export function markup({signup=false, state={}, device={}, mode='keys'}={}) {
           ${button('resume','Resume','play','Esc')}
         </header>
         <div class="actions" role="group" aria-label="Menu">
+          ${tile('story','Story','play')}
           ${tile('entry','Skins','swatch')}
           ${tile('crowd','Multiplayer','people')}
           ${button('board','Leaderboard','trophy','Tab')}

@@ -2,11 +2,12 @@
 // the back of the jacket, things to wear, and a rigged model of the player's
 // own. Everything stays in this browser; others in the city see the person
 // and outfit chosen above it.
-import {bare,sharedFile,sharedNames} from '../place.js'
+import {bare,offered,sharedFile,sharedNames,titled} from '../place.js'
 import { dusk, slots, css } from '../player/wardrobe.js'
+import { latest, remembered } from '../skins.js'
 import { print } from '../player/print.js'
 import { extras, applyDesign, tailorModel } from './apply.js'
-import { cast, lineup, choose, at as poster } from '../lineup.js'
+import { cast, lineup, choose, drop, at as poster } from '../lineup.js'
 import { check, hang, build, slim } from './rig.js'
 import { portrait, poses, views } from './icon.js'
 import './designer.css'
@@ -34,7 +35,8 @@ export function parse(text) {
   return {on:v.on === true,set,wear:extras.map(([id])=>id).filter(id=>Array.isArray(v.wear) && v.wear.includes(id)),
     colour:isColour(v.colour) ? v.colour : 0xf2b632,
     art:typeof v.art === 'string' && v.art.startsWith('data:image/') ? v.art : null,model:typeof v.model === 'string' ? v.model.slice(0,80) : null,
-    remake:v.remake === true,
+    mine:typeof v.mine === 'string' ? v.mine.slice(0,80) : null,
+    remake:v.remake === true,borrowed:v.borrowed === true,
     icon:{pose:Object.hasOwn(poses,v.icon?.pose) ? v.icon.pose : 'hero',view:Object.hasOwn(views,v.icon?.view) ? v.icon.view : 'chest',
       turn:Number.isFinite(v.icon?.turn) ? Math.max(-80,Math.min(80,v.icon.turn)) : 25,back:/^#[0-9a-f]{6}$/i.test(v.icon?.back) ? v.icon.back : null}}
 }
@@ -53,7 +55,7 @@ function shelf(mode,act) {
   })
 }
 // `remake` sets the model's own skeleton aside for one made here.
-async function open(bytes,parts,remake = false) {
+async function load(bytes,remake = false) {
   const {GLTFLoader} = await import('three/addons/loaders/GLTFLoader.js')
   const {MeshoptDecoder} = await import('meshoptimizer/decoder')
   const {unpacker} = await import('./unpack.js')
@@ -70,6 +72,10 @@ async function open(bytes,parts,remake = false) {
   const report = check(scene)
   report.made = remake || !report.good
   if (report.made) scene = build(scene)
+  return {scene,report}
+}
+async function open(bytes,parts,remake = false) {
+  const {scene,report} = await load(bytes,remake)
   report.slimmed = await slim(scene)
   const made = tailorModel(scene,parts)
   made.portrait = portrait(scene)
@@ -79,7 +85,7 @@ async function open(bytes,parts,remake = false) {
 
 // `actor()` is the figure in play; `worn()` the outfit it goes back to;
 // `changed()` asks for a new frame, `fresh(root)` lets go of what was sent.
-export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=>{}}) {
+export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=>{},cards = null}) {
   let text = null
   try { text = localStorage.getItem(key) } catch { /* This page only. */ }
   const design = parse(text)
@@ -109,8 +115,8 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     '<div class="tools views">'+Object.entries(views).map(([id,name])=>`<button type="button" data-view="${id}" aria-pressed="false">${name}</button>`).join('')+'</div>'+
     '<div class="tools"><label><input type="color" data-d="back"><span>Background</span></label><label class="wide"><input type="range" data-d="turn" min="-80" max="80"><span>Turn</span></label><button type="button" data-do="again">Make another</button></div></div>'+
     '<div class="tools share" hidden><b>Keep this character to yourself, or share it with everyone? Only share one you made or have permission to use.</b><button type="button" data-do="mine">Keep it for me</button><button type="button" data-do="share">Share with everyone</button></div>'+
-    '<div class="everyone" hidden><p>Shared characters:</p><div class="tools names"></div></div>'+
     '<p>Main heroes on the loading screen (pick up to 3):</p><div class="stars">'+Object.keys(cast).map(id=>`<button type="button" data-star="${id}" aria-label="${cast[id][0]}${/masked/.test(id) ? ', masked' : ''}"><img src="${poster(id)}" alt="" loading="lazy"></button>`).join('')+'</div>'+
+    '<details class="allowed" hidden><summary>Which skins players can use</summary><p>Tap a skin to turn it off for everyone. You still see them all.</p><div class="choices"></div><div class="tools"><button type="button" data-do="allow">Save for everyone</button></div></details>'+
     '<details class="owner"><summary>Game owner</summary><div class="tools"><input type="password" data-d="code" aria-label="Owner code" placeholder="Owner code"><button type="button" data-do="unlock">Unlock</button></div></details>'+
     '<div class="design-say" role="status"></div></div><input type="file" data-file="picture" accept="image/*" hidden><input type="file" data-file="model" accept=".glb" hidden>'
   const $ = q => node.querySelector(q)
@@ -118,6 +124,93 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
   canvas.setAttribute('aria-label','Drawing for the back of your jacket')
   $('.easel').append(canvas)
   const tell = (words,bad = false) => { const say = $('.design-say'); say.textContent = words; say.classList.toggle('locked',bad) }
+
+  // The characters loaded here or shared with everyone, each with the picture
+  // the main heroes have, taken once and kept. An id is m: or s: and a file.
+  const pictures = new Map()
+  let shared = [], taking = false
+  const people = () => [...design.mine ? ['m:'+design.mine] : [],...shared.map(n=>'s:'+n)]
+  const fetched = async name => {
+    const r = await fetch(bare() ? sharedFile(name) : '/shared/'+encodeURIComponent(name))
+    if (!r.ok) throw new Error('Not there')
+    return r.arrayBuffer()
+  }
+  const bytesOf = id => id[0] === 'm' ? shelf('readonly',s=>s.get('mine')) : fetched(id.slice(2))
+  // Turned off by the owner: gone from everyone's cards but the owner's.
+  let off = remembered()
+  const gone = id => !keyed && off.includes(id)
+  function allowed() {
+    $('.allowed').hidden = !keyed || !cards
+    cards?.limit(new Set(keyed ? [] : off))
+    if (!keyed) return
+    $('.choices').replaceChildren(...[...cards.people(),...shared.map(n=>({id:'s:'+n,name:titled(n),face:pictures.get('s:'+n)?.face}))].map(p=>{
+      const b = Object.assign(document.createElement('button'),{type:'button',textContent:p.name})
+      if (p.face) b.prepend(Object.assign(new Image(),{src:p.face,alt:''}))
+      b.dataset.allow = p.id
+      b.setAttribute('aria-pressed',String(!off.includes(p.id)))
+      return b
+    }))
+  }
+  function allow(id) {
+    const next = off.includes(id) ? off.filter(x=>x !== id) : [...off,id]
+    if (!cards.people().some(p=>!next.includes(p.id))) return tell('Leave at least one built-in hero on.',true)
+    off = next
+    allowed()
+  }
+  function saveAllowed() {
+    const link = Object.assign(document.createElement('a'),{href:URL.createObjectURL(new Blob([JSON.stringify({off},null,2)],{type:'application/json'})),download:'skins.json'})
+    link.click()
+    setTimeout(()=>URL.revokeObjectURL(link.href),5000)
+    window.open(upload,'_blank','noopener')
+    tell('A file named skins.json was saved, and GitHub is opening. Drop the file there and press Commit changes. Players get it within about 10 minutes.')
+  }
+  function present() {
+    const list = people().filter(id=>!gone(id))
+    cards?.guests({list:list.map(id=>({id,name:titled(id.slice(2)),face:pictures.get(id)?.face})),
+      playing:()=>design.on && model ? (design.borrowed ? 's:' : 'm:')+design.model : null,pick:summon,opened:()=>takePictures()})
+    for (const b of node.querySelectorAll('[data-star^="guest:"]')) b.remove()
+    for (const id of list) if (pictures.get(id)?.poster) {
+      const b = document.createElement('button')
+      b.type = 'button'; b.dataset.star = 'guest:'+id
+      b.setAttribute('aria-label',titled(id.slice(2)))
+      b.append(Object.assign(new Image(),{src:pictures.get(id).poster,alt:''}))
+      $('.stars').append(b)
+    }
+    stars(lineup())
+    allowed()
+  }
+  // Taken one at a time, and only once Skins is opened: a file may be large.
+  async function takePictures() {
+    if (taking) return
+    taking = true
+    for (const id of people()) {
+      if (pictures.has(id)) continue
+      try {
+        const kept = await shelf('readonly',s=>s.get('card:'+id)).catch(()=>null)
+        if (kept?.poster) pictures.set(id,kept)
+        else {
+          const bytes = await bytesOf(id)
+          if (!bytes) continue
+          const {scene} = await load(bytes), shot = portrait(scene)
+          try { pictures.set(id,shot.card()) } finally { shot.dispose() }
+          await shelf('readwrite',s=>s.put(pictures.get(id),'card:'+id)).catch(()=>{})
+        }
+      } catch (error) { console.warn('Picture',error); pictures.set(id,{face:null,poster:null,failed:true}); continue }
+      present()
+    }
+    taking = false
+  }
+  async function summon(id,say) {
+    if (design.on && model && id === (design.borrowed ? 's:' : 'm:')+design.model) return
+    if (model && id.slice(2) === design.model && (id[0] === 's') === design.borrowed) { change(); present(); return say('Playing '+titled(design.model)) }
+    say(titled(id.slice(2))+' is on the way')
+    try {
+      const bytes = await bytesOf(id)
+      if (!bytes) throw new Error('That character is no longer kept here. Load it again.')
+      const done = await bring(new File([bytes],id.slice(2)),id[0] === 's',false,true)
+      say(done ? 'Playing '+titled(id.slice(2)) : titled(id.slice(2))+' could not load',!done)
+    } catch (error) { say(error.message,true) }
+  }
 
   const stars = list => { for (const b of node.querySelectorAll('[data-star]')) b.setAttribute('aria-pressed',String(list.includes(b.dataset.star))) }
   stars(lineup())
@@ -223,9 +316,10 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
   async function remake() {
     const bytes = await shelf('readonly',s=>s.get('own')).catch(()=>null)
     if (!bytes) return tell('Load the model again first.',true)
-    await bring(new File([bytes],design.model),!last,!model.report.made)
+    await bring(new File([bytes],design.model),design.borrowed,!model.report.made)
   }
-  async function bring(file,borrowed = false,anew = false) {
+  // `again`: one already kept here, chosen from its card.
+  async function bring(file,borrowed = false,anew = false,again = false) {
     tell('Checking the skeleton…')
     try {
       const bytes = await file.arrayBuffer()
@@ -233,35 +327,43 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
       const old = model
       model = next
       design.model = file.name.slice(0,80)
+      design.borrowed = borrowed
       design.remake = anew
+      const id = (borrowed ? 's:' : 'm:')+design.model
+      if (!borrowed && !again) design.mine = design.model
+      if (!again || !pictures.get(id)?.face) try {
+        pictures.set(id,next.portrait.card())
+        shelf('readwrite',s=>s.put(pictures.get(id),'card:'+id)).catch(()=>{})
+      } catch (error) { console.warn('Picture',error) }
       design.icon.back = null
       examine()
       draw()
       change()
       old?.geometry.dispose(); old?.texture.dispose(); old?.portrait.dispose()
+      present()
       last = borrowed ? null : file
       $('.share').hidden = borrowed || !(owner || keyed)
       let kept = true
-      try { await shelf('readwrite',s=>s.put(bytes,'own')) } catch { kept = false }
+      try { await shelf('readwrite',s=>s.put(bytes,'own')); if (!borrowed) await shelf('readwrite',s=>s.put(bytes,'mine')) } catch { kept = false }
       tell(kept ? 'Playing as '+design.model : 'Playing as '+design.model+'. It was too big to remember for next time.')
-    } catch (error) { tell(error.message,true) }
+      return true
+    } catch (error) { tell(error.message,true); return false }
   }
   // Characters the owner of this game has shared, kept by its server
   // (scripts/shared.mjs). A game hosted without that keeps to itself.
   let owner = false, keyed = false, last = null
-  try { isOwner(localStorage.getItem(code)).then(yes=>{ keyed = yes; $('.owner').hidden = yes }) } catch { /* Not here. */ }
+  try { isOwner(localStorage.getItem(code)).then(yes=>{ keyed = yes; $('.owner').hidden = yes; present() }) } catch { /* Not here. */ }
   async function gather() {
     try {
       const r = bare() ? new Response(JSON.stringify({names:await sharedNames()}),{headers:{'Content-Type':'application/json'}}) : await fetch('/shared/list'), v = r.ok && /json/.test(r.headers.get('content-type')) ? await r.json() : null
       owner = v?.owner === true
-      const names = Array.isArray(v?.names) ? v.names.filter(n=>typeof n === 'string') : []
-      $('.names').replaceChildren(...names.map(n=>Object.assign(document.createElement('button'),{type:'button',textContent:n.replace(/\.glb$/i,''),onclick:e=>{ e.stopPropagation(); borrow(n) }})))
-      $('.everyone').hidden = !names.length
+      const names = Array.isArray(v?.names) ? v.names.filter(n=>typeof n === 'string' && offered(n)) : []
+      if (names.join('/') !== shared.join('/')) {
+        shared = names
+        present()
+        if (node.offsetParent) takePictures()
+      }
     } catch { owner = false }
-  }
-  async function borrow(name) {
-    try { await bring(new File([await (await fetch(bare() ? sharedFile(name) : '/shared/'+encodeURIComponent(name))).blob()],name),true) }
-    catch { tell('That character could not be loaded.',true) }
   }
   async function share() {
     if (!last) return
@@ -278,7 +380,10 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
       tell('Shared. Everyone who plays from this game can pick it now.')
     } catch (error) { tell('It could not be shared ('+error.message+'). It is still yours here.',true) }
   }
+  const limits = () => latest().then(next=>{ if (!$('.allowed').open) { off = next; present() } })
   gather()
+  limits()
+  setInterval(limits,600000)
   // The app brings newly shared characters while the game is open.
   if (globalThis.skyverseApp) setInterval(gather,60000)
   async function unlock() {
@@ -287,6 +392,7 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     if (!keyed) return tell('That is not the owner code.',true)
     try { localStorage.setItem(code,typed) } catch { /* This time only. */ }
     $('.owner').hidden = true
+    present()
     $('.share').hidden = !last
     tell('Owner unlocked. Load a character to share it.')
   }
@@ -298,6 +404,14 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     draw()
     change(false)
     old?.geometry.dispose(); old?.texture.dispose(); old?.portrait.dispose()
+    if (!design.borrowed && design.mine) {
+      const id = 'm:'+design.mine
+      pictures.delete(id); drop('guest:'+id); design.mine = null
+      present()
+      for (const k of ['mine','card:'+id]) await shelf('readwrite',s=>s.delete(k)).catch(()=>{})
+    }
+    design.borrowed = false
+    keep()
     try { await shelf('readwrite',s=>s.delete('own')) } catch { /* Nothing was kept. */ }
     tell('Model removed')
   }
@@ -306,12 +420,16 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     const b = e.target.closest('button')
     if (!b) return
     e.stopPropagation()
-    if (b.dataset.star) return stars(choose(b.dataset.star))
+    if (b.dataset.star) {
+      const id = b.dataset.star, own = id.startsWith('guest:') ? pictures.get(id.slice(6)) : null
+      return stars(choose(id,own && {name:titled(id.slice(8)),tint:own.tint,poster:own.poster}))
+    }
     if (b.dataset.wear) {
       const id = b.dataset.wear
       design.wear = design.wear.includes(id) ? design.wear.filter(w=>w !== id) : [...design.wear,id]
       return change()
     }
+    if (b.dataset.allow) return allow(b.dataset.allow)
     if (b.dataset.pose) { design.icon.pose = b.dataset.pose; return redraw() }
     if (b.dataset.view) { design.icon.view = b.dataset.view; return redraw() }
     const what = b.dataset.do
@@ -320,6 +438,7 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     else if (what === 'clear') { remember(); g.clearRect(0,0,size,size); drawn = true; change() }
     else if (what === 'unmodel') unmodel()
     else if (what === 'share') share()
+    else if (what === 'allow') saveAllowed()
     else if (what === 'again') another()
     else if (what === 'remake') remake()
     else if (what === 'unlock') unlock()
@@ -362,8 +481,20 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     }
     show()
     if (design.on) apply()
+    present()
   })()
   return {node,ready,icon:()=>design.on && model ? icon : null,apply:()=>{ if (design.on || actor().parts.actor.userData.design) apply() },bring,
     // An outfit or person picked above takes the design off, or keeps it.
+    // A hero of the game's own was picked: the loaded one steps aside.
+    // For the story (missions/): who else could play a part, and a figure
+    // dressed as one of them.
+    guests:()=>people().filter(id=>!gone(id) && offered(id.slice(2))).map(id=>({id:'guest:'+id,name:titled(id.slice(2)),face:pictures.get(id)?.face})),
+    playing:()=>design.on && model ? 'guest:'+(design.borrowed ? 's:' : 'm:')+design.model : null,
+    async dress(who,id) {
+      const bytes = await bytesOf(id)
+      if (!bytes) throw new Error('Gone')
+      applyDesign(who,{on:true,set:dusk,wear:[],colour:0},await open(bytes,who.parts))
+    },
+    leave() { if (design.on && model) { design.on = false; show(); keep() } },
     off() { if (design.on) { design.on = false; show(); apply(); keep() } }}
 }

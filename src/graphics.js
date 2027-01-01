@@ -55,8 +55,8 @@ export function graphics(params,proof,{city=''}={}){
   const coarse=matchMedia('(pointer:coarse)').matches
   // ?quality=auto|high|low overrides the saved pause-menu choice for one visit.
   let mode=[params.get('quality'),proof?null:stored(local,modeKey)].find(m=>modes.includes(m))??
-    // A computer starts at the best picture; a phone or tablet finds its own.
-    (coarse||proof||typeof __QA__==='undefined'||__QA__ ? 'auto' : 'high')
+    // Smoothness first: every device finds its own level.
+    'auto'
   // What this tab's earlier pages lost, to count and to say: it changes
   // nothing this page draws.
   const noted=proof?null:stored(session,lostKey),before=losses(noted,now)
@@ -74,6 +74,8 @@ export function graphics(params,proof,{city=''}={}){
   // before. ?climb=on|kept asks for it anywhere, ?climb=off turns it off.
   const asked=params.get('climb')
   const wanted=['on','kept','off'].includes(asked)?asked:coarse?'on':'off'
+  // A computer starts a step down, and comes up within seconds where it can.
+  if(!coarse&&!proof&&mode==='auto'&&!low&&pin===undefined)quality.setLevel(1)
   const climb=!proof&&mode==='auto'&&wanted!=='off'?wanted:null
   const place=city+':'+quality.tier
   const known=climb?kept(local,place):null

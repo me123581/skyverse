@@ -39,6 +39,14 @@ async function start(){
     await game(get,games,playing,newer?[newer,packed]:[packed]).catch(()=>{})
     looking=false
   }
+  // "Update now": fetch it if it is not here yet, then open again on it.
+  ipcMain.on('update',async event=>{
+    if(event.sender!==window?.webContents)return
+    for(let i=0;looking&&i<600;i++)await new Promise(done=>setTimeout(done,500))
+    await look()
+    app.relaunch()
+    app.quit()
+  })
   setTimeout(look,5000)
   setInterval(look,600000)
   ipcMain.once('hero',()=>played(games).catch(()=>{}))
