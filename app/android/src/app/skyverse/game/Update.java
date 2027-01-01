@@ -53,6 +53,16 @@ final class Update {
     if (c.getResponseCode() != 200) { c.disconnect(); throw new IOException(c.getResponseCode()+" "+url); }
     return all(c.getInputStream());
   }
+  // A file of the game. GitHub asks an address that fetches a lot to slow down
+  // (429): that, or a dropped line, is waited out instead of losing the update.
+  static final int[] PAUSES = {3000,8000,15000,30000,60000};
+  byte[] patient(String url) throws IOException {
+    for (int i = 0;; i++) try { return take(url); }
+    catch (IOException e) {
+      if (i == PAUSES.length || String.valueOf(e.getMessage()).startsWith("404 ")) throw e;
+      try { Thread.sleep(PAUSES[i]); } catch (InterruptedException stop) { throw e; }
+    }
+  }
   byte[] quiet(File f) { try { return all(new FileInputStream(f)); } catch (IOException e) { return null; } }
   static void write(File f, byte[] data) throws IOException {
     f.getParentFile().mkdirs();
@@ -102,7 +112,7 @@ final class Update {
     return fetch("https://raw.githubusercontent.com/"+REPO+"/"+version()+"/",playing);
   }
   boolean fetch(String at, File playing) throws IOException {
-    byte[] raw = take(at+"game.json");
+    byte[] raw = patient(at+"game.json");
     Listing next = listing(raw);
     long now = playing == null ? own() : Long.parseLong(playing.getName());
     long[] s = state();
@@ -115,7 +125,7 @@ final class Update {
       // Files that have not changed are taken from what is here already.
       data = playing == null ? null : quiet(new File(playing,f.getKey()));
       if (data == null || !sum(data).equals(f.getValue())) try { data = all(packed.open(f.getKey())); } catch (IOException e) { data = null; }
-      if (data == null || !sum(data).equals(f.getValue())) data = take(at+f.getKey());
+      if (data == null || !sum(data).equals(f.getValue())) data = patient(at+f.getKey());
       if (!sum(data).equals(f.getValue())) throw new IOException("Damaged "+f.getKey());
       write(to,data);
     }

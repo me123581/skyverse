@@ -27,6 +27,11 @@ test('a new game is taken whole, only what changed is fetched, and a broken one 
   await mkdir(own);await mkdir(games);await writeFile(join(own,'same.js'),'same')
   const files={'index.html':sum(B('new')),'same.js':sum(B('same')),'a/b.js':sum(B('b'))}
   const pages={'/commits/live':{sha:c},['/'+c+'/game.json']:{build:20,files},['/'+c+'/index.html']:'new',['/'+c+'/a/b.js']:'b'}
+  const slow=hub(pages),no={ok:false,status:429},waits=[];let refused=0
+  const busy=async url=>url.includes('/b.js')&&refused++<3?no:slow.get(url)
+  const other=join(dir,'other');await mkdir(other)
+  assert.equal(await game(busy,other,10,[own],async ms=>{waits.push(ms)}),20)
+  assert.deepEqual(waits,[3000,8000,15000])
   assert.equal(await game(hub({...pages,['/'+c+'/a/b.js']:'cut'}).get,games,10,[own]).catch(()=>'failed'),'failed')
   assert.equal(await choose(games,10),null)
   const h=hub(pages)

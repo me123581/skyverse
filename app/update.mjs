@@ -22,6 +22,16 @@ async function take(get,url){
   return Buffer.from(await r.arrayBuffer())
 }
 const json=async(get,url)=>JSON.parse(await take(get,url))
+// A file of the game. GitHub asks an address that fetches a lot to slow down
+// (429): that, or a dropped line, is waited out instead of losing the update.
+const pauses=[3000,8000,15000,30000,60000]
+async function patient(get,url,wait){
+  for(let i=0;;i++)try{return await take(get,url)}
+  catch(error){
+    if(i===pauses.length||/^(404|410) /.test(error.message))throw error
+    await wait(pauses[i])
+  }
+}
 // The newest version of a branch. Git's own list of branches comes first: it
 // has no limit, where the lookup service turns away an address that asked
 // sixty times in an hour, which a shared connection soon does.
@@ -82,9 +92,9 @@ export async function played(folder){const s=await read(folder);if(s.tries)await
 
 // Fetches a newer build than `playing`, taking files that have not changed
 // from the folders in `from`. Answers its number once it is whole, or null.
-export async function game(get,folder,playing,from){
+export async function game(get,folder,playing,from,wait=ms=>new Promise(done=>setTimeout(done,ms))){
   const sha=await version(get,'live')
-  const at=raw+'/'+sha+'/',next=await json(get,at+'game.json'),state=await read(folder)
+  const at=raw+'/'+sha+'/',next=JSON.parse(await patient(get,at+'game.json',wait)),state=await read(folder)
   if(!Number.isSafeInteger(next.build)||next.build<=playing||next.build===state.build||next.build===state.bad)return null
   const files=Object.entries(next.files)
   if(!next.files['index.html']||files.length>5000||files.some(([f])=>!/^[\w][\w.-]*(\/[\w][\w.-]*)*$/.test(f)))throw new Error('Bad manifest')
@@ -93,7 +103,7 @@ export async function game(get,folder,playing,from){
     const to=join(place,file)
     let data=null
     for(const dir of [place,...from]){const d=await quiet(join(dir,file));if(d&&sum(d)===hash){if(dir===place)return;data=d;break}}
-    if(!data){data=await take(get,at+file);if(sum(data)!==hash)throw new Error('Damaged '+file)}
+    if(!data){data=await patient(get,at+file,wait);if(sum(data)!==hash)throw new Error('Damaged '+file)}
     await mkdir(dirname(to),{recursive:true})
     await writeFile(to,data)
   }
