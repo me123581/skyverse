@@ -7,7 +7,6 @@ import { dusk, slots, css } from '../player/wardrobe.js'
 import { latest, remembered } from '../skins.js'
 import { print } from '../player/print.js'
 import { extras, applyDesign, tailorModel } from './apply.js'
-import {keepKey,keyPage,looksLikeKey,post,savedKey,tryKey} from './post.js'
 import { cast, lineup, choose, drop, at as poster } from '../lineup.js'
 import { check, hang, build, slim } from './rig.js'
 import { portrait, poses, views } from './icon.js'
@@ -119,8 +118,6 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     '<div class="tools"><label><input type="color" data-d="back"><span>Background</span></label><label class="wide"><input type="range" data-d="turn" min="-80" max="80"><span>Turn</span></label><button type="button" data-do="again">Make another</button></div></div>'+
     '<p>Main heroes on the loading screen (pick up to 3):</p><div class="stars">'+Object.keys(cast).map(id=>`<button type="button" data-star="${id}" aria-label="${cast[id][0]}${/masked/.test(id) ? ', masked' : ''}"><img src="${poster(id)}" alt="" loading="lazy"></button>`).join('')+'</div>'+
     '<details class="allowed" hidden><summary>Which skins players can use</summary><p>Tap a skin to turn it off for everyone. You still see them all.</p><div class="choices"></div><div class="tools"><button type="button" data-do="allow">Save for everyone</button></div></details>'+
-    '<details class="github" hidden><summary>Automatic sharing</summary><p>Add a GitHub key once, and Share with everyone does the rest by itself.</p><ol><li>Press Make a key. GitHub opens.</li><li>Under Repository access, choose Only select repositories, then skyverse.</li><li>Under Permissions, check that Contents says Read and write.</li><li>Press Generate token and copy it.</li><li>Paste it here and press Save key. Never show it to anyone.</li></ol>'+
-    '<div class="tools"><button type="button" data-do="getkey">Make a key</button></div><div class="tools"><input type="password" data-d="key" aria-label="GitHub key" placeholder="GitHub key" autocomplete="off"><button type="button" data-do="savekey">Save key</button><button type="button" data-do="dropkey" hidden>Remove key</button></div></details>'+
     '<details class="owner"><summary>Game owner</summary><div class="tools"><input type="password" data-d="code" aria-label="Owner code" placeholder="Owner code"><button type="button" data-do="unlock">Unlock</button></div></details>'+
     '<div class="design-say" role="status"></div></div><input type="file" data-file="picture" accept="image/*" hidden><input type="file" data-file="model" accept=".glb" hidden>'
   const $ = q => node.querySelector(q)
@@ -145,8 +142,6 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
   const gone = id => !keyed && off.includes(id)
   function allowed() {
     $('.allowed').hidden = !keyed || !cards
-    $('.github').hidden = !keyed
-    $('[data-do="dropkey"]').hidden = !savedKey()
     cards?.limit(new Set(keyed ? [] : off))
     if (!keyed) return
     $('.choices').replaceChildren(...[...cards.people(),...shared.map(n=>({id:'s:'+n,name:titled(n),face:pictures.get('s:'+n)?.face}))].map(p=>{
@@ -163,13 +158,8 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     off = next
     allowed()
   }
-  async function saveAllowed() {
-    const list = new Blob([JSON.stringify({off},null,2)],{type:'application/json'}), key = savedKey()
-    if (key) {
-      tell('Saving…')
-      try { await post(key,'skins.json',list,'Choose the skins'); return tell('Saved. Players get it within about 10 minutes.') }
-      catch (error) { return tell('It could not be saved. '+error.message,true) }
-    }
+  function saveAllowed() {
+    const list = new Blob([JSON.stringify({off},null,2)],{type:'application/json'})
     const link = Object.assign(document.createElement('a'),{href:URL.createObjectURL(list),download:'skins.json'})
     link.click()
     setTimeout(()=>URL.revokeObjectURL(link.href),5000)
@@ -365,7 +355,9 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
   }
   // Characters the owner of this game has shared, kept by its server
   // (scripts/shared.mjs). A game hosted without that keeps to itself.
-  let owner = false, keyed = false, last = null, failed = '', busy = false
+  let owner = false, keyed = false, last = null, failed = ''
+  // The key an earlier version could keep for sharing by itself is not used any more.
+  try { localStorage.removeItem('skyverse-github') } catch { /* Not here. */ }
   try { isOwner(localStorage.getItem(code)).then(yes=>{ keyed = yes; $('.owner').hidden = yes; present() }) } catch { /* Not here. */ }
   async function gather() {
     try {
@@ -419,26 +411,12 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     if (!ours(await hash(await last.arrayBuffer()))) return tell('This is one of the film models from before, so it stays just for you. Any other character can be shared, under any name.',true)
     if (name !== last.name) last = new File([last],name,{type:'model/gltf-binary'})
     if (!owner) {
-      const key = savedKey()
-      if (key) {
-        if (last.size > 40e6) return tell('This file is over 40 MB, which is too big for the game. Make it smaller first.',true)
-        if (busy) return
-        busy = true
-        tell('Sharing '+titled(name)+'… Keep the game open.')
-        try {
-          await post(key,name,last,'Share '+titled(name))
-          tell(titled(name)+' is shared! Everyone gets this hero by itself, usually within 15 minutes.')
-        } catch (error) { tell('It could not be shared. '+error.message,true) }
-        busy = false
-        return
-      }
-      $('.github').open = true
       if (last.size > 25e6) return tell('This file is over 25 MB, which is more than GitHub’s page takes. Make it smaller first.',true)
       const link = Object.assign(document.createElement('a'),{href:URL.createObjectURL(last),download:name})
       link.click()
       setTimeout(()=>URL.revokeObjectURL(link.href),20000)
       window.open(upload,'_blank','noopener')
-      return tell('GitHub is opening, and '+name+' was saved to your Downloads. Drop that file on the GitHub page and press Commit changes. To skip this next time, add a key under Automatic sharing.')
+      return tell('GitHub is opening, and '+name+' was saved to your Downloads. Drop that file on the GitHub page and press Commit changes. Everyone gets it by itself, usually within 15 minutes.')
     }
     tell('Sharing…')
     try {
@@ -454,16 +432,6 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
   setInterval(limits,600000)
   // The app brings newly shared characters while the game is open.
   if (globalThis.skyverseApp) setInterval(gather,60000)
-  async function saveKey() {
-    const box = $('[data-d="key"]'), typed = box.value.trim()
-    if (!looksLikeKey(typed)) return tell('That does not look like a GitHub key. It starts with github_pat_.',true)
-    tell('Trying the key…')
-    try { await tryKey(typed) } catch (error) { return tell(error.message,true) }
-    keepKey(typed); box.value = ''
-    $('.github').open = false
-    present()
-    tell('Ready! From now on, Share with everyone does it all by itself.')
-  }
   async function unlock() {
     const typed = $('[data-d="code"]').value
     keyed = await isOwner(typed)
@@ -521,9 +489,6 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     else if (what === 'again') another()
     else if (what === 'remake') remake()
     else if (what === 'unlock') unlock()
-    else if (what === 'getkey') window.open(keyPage,'_blank','noopener')
-    else if (what === 'savekey') saveKey()
-    else if (what === 'dropkey') { keepKey(null); present(); tell('The key is gone from this device.') }
     else $(`[data-file="${what}"]`).click()
   })
   node.addEventListener('input',e=>{

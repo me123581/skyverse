@@ -6,8 +6,8 @@
    "Load a character in Skins, type any name you like and press Save name. The name of the file does not matter."
   ],
   [
-   "Easier sharing for the owner",
-   "Add a GitHub key once, and Share with everyone does the rest by itself."
+   "Sharing goes through GitHub",
+   "Share with everyone opens GitHub again. Drop your file there and press Commit changes."
   ]
  ]
 }
