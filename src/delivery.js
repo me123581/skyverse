@@ -1,3 +1,4 @@
+import {bare} from './place.js'
 // Scene requests are bound to an origin. Each tab uses a fresh, non-exportable
 // private key. Block paths are authenticated so responses cannot be swapped.
 const curve={name:'ECDH',namedCurve:'P-256'}
@@ -19,7 +20,7 @@ export function context(path,iv){
 
 export async function loadPack(parts,progress){
   const file=new ArrayBuffer(parts.reduce((sum,p)=>sum+p.length,0))
-  const tab=__EDGE__?await identity():null
+  const tab=__EDGE__&&!bare()?await identity():null
   let read=0,next=0
   async function load(){
     while(next<parts.length){

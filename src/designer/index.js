@@ -2,6 +2,7 @@
 // the back of the jacket, things to wear, and a rigged model of the player's
 // own. Everything stays in this browser; others in the city see the person
 // and outfit chosen above it.
+import {bare,sharedFile,sharedNames} from '../place.js'
 import { dusk, slots, css } from '../player/wardrobe.js'
 import { print } from '../player/print.js'
 import { extras, applyDesign, tailorModel } from './apply.js'
@@ -251,7 +252,7 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
   try { isOwner(localStorage.getItem(code)).then(yes=>{ keyed = yes; $('.owner').hidden = yes }) } catch { /* Not here. */ }
   async function gather() {
     try {
-      const r = await fetch('/shared/list'), v = r.ok && /json/.test(r.headers.get('content-type')) ? await r.json() : null
+      const r = bare() ? new Response(JSON.stringify({names:await sharedNames()}),{headers:{'Content-Type':'application/json'}}) : await fetch('/shared/list'), v = r.ok && /json/.test(r.headers.get('content-type')) ? await r.json() : null
       owner = v?.owner === true
       const names = Array.isArray(v?.names) ? v.names.filter(n=>typeof n === 'string') : []
       $('.names').replaceChildren(...names.map(n=>Object.assign(document.createElement('button'),{type:'button',textContent:n.replace(/\.glb$/i,''),onclick:e=>{ e.stopPropagation(); borrow(n) }})))
@@ -259,7 +260,7 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     } catch { owner = false }
   }
   async function borrow(name) {
-    try { await bring(new File([await (await fetch('/shared/'+encodeURIComponent(name))).blob()],name),true) }
+    try { await bring(new File([await (await fetch(bare() ? sharedFile(name) : '/shared/'+encodeURIComponent(name))).blob()],name),true) }
     catch { tell('That character could not be loaded.',true) }
   }
   async function share() {
