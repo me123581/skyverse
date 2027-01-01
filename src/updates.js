@@ -56,8 +56,10 @@ export function updates({first = at,every = 180000} = {}) {
       if (own && next.build > own && next.build !== told) { told = next.build; banner(next) }
     } catch { /* No network: another time. */ }
   }
-  async function begin() {
-    try { own = (await read('version.json').catch(()=>read('game.json'))).build } catch { return }
+  function begin() {
+    // Stamped into the page by scripts/manifest.mjs; a build being worked on has none.
+    own = Number(document.querySelector('meta[name=build]')?.content) || 0
+    if (!own) return
     let last = null
     try { last = localStorage.getItem(seen); localStorage.setItem(seen,news.title) } catch { /* Not remembered. */ }
     if (last !== news.title) page(news,false)
