@@ -190,6 +190,7 @@ void main() {
     float glimmer=banks.b*soft(coast.x*.021)+banks.a*soft(coast.y*.021);
     c+=vec3(.964,.491,.15)*glimmer*max(.04,.37+stroke)*(.75+.63*night)*(1.-haze);
   }
+  if (paint<.5) c=air(openWater(water,vec2(chop,stroke)*.16/(1.+dist*.004),vec4(0.),0.,vec3(0.),normalize(sun),night),water);
   gl_FragColor=vec4(max(c,vec3(.002)),1.);
 }
 `

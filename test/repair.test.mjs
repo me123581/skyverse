@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
 import {Vector3} from 'three'
-import {settle,strain} from '../src/designer/fit.js'
+import {moves,settle,strain} from '../src/designer/fit.js'
 import {styles,styleNames} from '../src/render/real.js'
 
 const v=(x,y,z)=>new Vector3(x,y,z)
@@ -35,4 +35,16 @@ test('two looks, each with a name',()=>assert.deepEqual(styles.map(s=>styleNames
 test('no source uses a look-behind, which older Safari cannot read',()=>{
   const walk=d=>readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(d+'/'+e.name):/\.js$/.test(e.name)?[d+'/'+e.name]:[])
   for(const f of walk(new URL('../src',import.meta.url).pathname))assert(!/\(\?<[=!]/.test(readFileSync(f,'utf8')),f)
+})
+
+test('a short or long neck keeps close to its own length, and the head stays on it',()=>{
+  const limbs=m=>{for(const [s,x] of [['_l',.1],['_r',-.1]]){m.set('calf'+s,v(x,.5,0));m.set('foot'+s,v(x,.08,0))}return m}
+  for(const long of [.04,.1,.22]){
+    const from=limbs(good()),to=limbs(good());from.get('head').set(0,1.5+long,0)
+    const {matrix:neck}=moves(from,to).get('neck_01'),{matrix:head}=moves(from,to).get('head')
+    const end=from.get('head').clone().applyMatrix4(neck),seat=from.get('head').clone().applyMatrix4(head)
+    assert(end.distanceTo(seat)<1e-6,'a gap at '+long)
+    const size=end.distanceTo(from.get('neck_01').clone().applyMatrix4(neck))/long
+    assert(size>.7&&size<1.3,long+' became '+size)
+  }
 })

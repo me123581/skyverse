@@ -87,6 +87,7 @@ export function markup({signup=false, state={}, device={}, mode='keys'}={}) {
           <h2 id="pause-title">Paused</h2>
           ${button('resume','Resume','play','Esc')}
         </header>
+        <button class="update" data-do="update" type="button" hidden><b>Update ready</b><span></span><i>Update now</i></button>
         <div class="actions" role="group" aria-label="Menu">
           ${tile('story','Story','play')}
           ${tile('entry','Skins','swatch')}

@@ -183,7 +183,11 @@ float corners(vec2 p,float z){
 // The realistic look's picture: no ink, no plates, the light of a camera.
 vec3 realPicture(vec2 p,float z){
   vec4 shot=texture2D(film,p);
-  vec3 c=pow(max(shot.rgb,0.),vec3(2.2));
+  // Far blocks come painted for the comic look: here they take the colours
+  // of stone and brick, and at night keep most of their lights.
+  vec3 seen=shot.rgb;
+  if(z<farZ*.9)seen=mix(seen,natural(seen),smoothstep(160.,520.,z)*mix(.9,.45,night));
+  vec3 c=pow(max(seen,0.),vec3(2.2));
   if(z<3200.)c*=mix(1.,corners(p,z),1.-smoothstep(.9,2.2,gray(c))*.7);
   vec3 veil=texture2D(aura1,p).rgb*.2+texture2D(aura2,p).rgb*.28+texture2D(aura3,p).rgb*.28+texture2D(aura4,p).rgb*.24;
   c+=veil*veil*(.16+.34*night);

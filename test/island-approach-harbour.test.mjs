@@ -128,15 +128,15 @@ test('what the full models held from the first frame, and hold now',async () => 
   }
   assert.deepEqual(parts.map(p => [p.show,ringOf(p),edgeOf(p)].map(Math.round)),
     [[1605,1905,2165],[1672,1972,2232],[1529,1829,2089],[2200,2500,2760]])
-  assert.deepEqual(raw.map(MB),[1.24,1.18,1.51,.12])
-  assert.deepEqual(phone.map(MB),[1,.96,1.22,.1])
-  assert.equal(MB(sum(raw)),4.04,'a computer held this much from the first frame, and holds none at the start')
-  assert.equal(MB(sum(phone)),3.28,'and a phone this much')
+  assert.deepEqual(raw.map(MB),[1.62,1.54,1.51,.12])
+  assert.deepEqual(phone.map(MB),[1.31,1.25,1.22,.1])
+  assert.equal(MB(sum(raw)),4.78,'a computer held this much from the first frame, and holds none at the start')
+  assert.equal(MB(sum(phone)),3.88,'and a phone this much')
   // From anywhere, at most what is within reach at once: the two bridges
   // down the river are a mile apart, the others out of each other's reach.
   const most = (sizes,x,z) => sum(sizes.filter((_,k) => Math.hypot(parts[k].at[0]-x,parts[k].at[1]-z) <= edgeOf(parts[k])))
   let worst = 0
   for (let x = -11000; x <= 16000; x += 50) for (let z = -4000; z <= 5200; z += 50) worst = Math.max(worst,most(phone,x,z))
-  assert.equal(MB(worst),1.96,'the most a phone holds of them at any place')
+  assert.equal(MB(worst),2.56,'the most a phone holds of them at any place')
   assert.equal(most(phone,0,0),0,'none at the start')
 })

@@ -2,7 +2,7 @@
 // the back of the jacket, things to wear, and a rigged model of the player's
 // own. Everything stays in this browser; others in the city see the person
 // and outfit chosen above it.
-import {bare,filed,hash,ours,safe,sharedFile,sharedNames,titled} from '../place.js'
+import {bare,filed,hash,ours,safe,sharedFile,sharedNames,titled, folder, unshared } from '../place.js'
 import { dusk, slots, css } from '../player/wardrobe.js'
 import { latest, remembered } from '../skins.js'
 import { print } from '../player/print.js'
@@ -132,6 +132,7 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     '<div class="tools"><label><input type="color" data-d="back"><span>Background</span></label><label class="wide"><input type="range" data-d="turn" min="-80" max="80"><span>Turn</span></label><button type="button" data-do="again">Make another</button></div></div>'+
     '<p>Main heroes on the loading screen (pick up to 3):</p><div class="stars">'+Object.keys(cast).map(id=>`<button type="button" data-star="${id}" aria-label="${cast[id][0]}${/masked/.test(id) ? ', masked' : ''}"><img src="${poster(id)}" alt="" loading="lazy"></button>`).join('')+'</div>'+
     '<details class="allowed" hidden><summary>Which skins players can use</summary><p>Tap a skin to turn it off for everyone. You still see them all.</p><div class="choices"></div><div class="tools"><button type="button" data-do="allow">Save for everyone</button></div></details>'+
+    '<details class="published" hidden><summary>Delete shared characters</summary><p>Every character in your GitHub folder. Press Delete, and then Commit changes on the GitHub page that opens. It leaves everyone’s game within about 15 minutes.</p><ul></ul></details>'+
     '<details class="owner"><summary>Game owner</summary><div class="tools"><input type="password" data-d="code" aria-label="Owner code" placeholder="Owner code"><button type="button" data-do="unlock">Unlock</button></div></details>'+
     '<div class="design-say" role="status"></div></div><input type="file" data-file="picture" accept="image/*" hidden><input type="file" data-file="model" accept=".glb" hidden>'
   const $ = q => node.querySelector(q)
@@ -156,6 +157,7 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
   const gone = id => !keyed && off.includes(id)
   function allowed() {
     $('.allowed').hidden = !keyed || !cards
+    $('.published').hidden = !keyed
     cards?.limit(new Set(keyed ? [] : off))
     if (!keyed) return
     $('.choices').replaceChildren(...[...cards.people(),...shared.map(n=>({id:'s:'+n,name:titled(n),face:pictures.get('s:'+n)?.face}))].map(p=>{
@@ -180,6 +182,28 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     window.open(upload,'_blank','noopener')
     tell('A file named skins.json was saved, and GitHub is opening. Drop the file there and press Commit changes. Players get it within about 10 minutes.')
   }
+  // What the owner has shared, each with a way to take it back.
+  async function published() {
+    const list = $('.published ul')
+    list.textContent = 'Looking in your GitHub folder…'
+    let names
+    try { names = await folder() } catch { list.textContent = 'GitHub did not answer. Wait a minute, then close this list and open it again.'; return }
+    list.replaceChildren(...names.map(name=>{
+      const row = document.createElement('li'), label = document.createElement('span'), b = document.createElement('button')
+      label.textContent = name.replace(/\.glb$/i,'')
+      b.type = 'button'; b.dataset.unshare = name; b.textContent = 'Delete'; b.setAttribute('aria-label','Delete '+label.textContent)
+      row.append(label,b)
+      return row
+    }))
+    if (!names.length) list.textContent = 'You have not shared any characters.'
+  }
+  $('.published').addEventListener('toggle',()=>{ if ($('.published').open) published() })
+  $('.published').addEventListener('click',e=>{
+    const name = e.target.closest('[data-unshare]')?.dataset.unshare
+    if (!name) return
+    window.open(unshared(name),'_blank','noopener')
+    tell('GitHub is opening. Press the green Commit changes button there, and '+titled(name)+' is gone for everyone within about 15 minutes.')
+  })
   function present() {
     const list = people().filter(id=>!gone(id))
     cards?.guests({list:[...face.card ? [{id:'f:me',name:'You',face:face.card}] : [],...list.map(id=>({id,name:titled(id.slice(2)),face:pictures.get(id)?.face}))],
@@ -454,6 +478,8 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
   setInterval(limits,600000)
   // The app brings newly shared characters while the game is open.
   if (globalThis.skyverseApp) setInterval(gather,60000)
+  // On the web page too: what is shared or taken back shows without loading again.
+  else setInterval(gather,600000)
   async function unlock() {
     const typed = $('[data-d="code"]').value
     keyed = await isOwner(typed)

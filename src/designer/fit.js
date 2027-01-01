@@ -1,7 +1,7 @@
 // Fit a rigged model a player brings onto the game's own skeleton. The model
 // is re-posed once, limb by limb, into our bind pose, and its skin weights
 // are handed to our bones: from then on every move the game has moves it.
-import { Matrix3, Matrix4, Quaternion, Vector3 } from 'three'
+import { Vector2, Matrix3, Matrix4, Quaternion, Vector3 } from 'three'
 
 const V = (x=0,y=0,z=0) => new Vector3(x,y,z)
 const digits = {thumb:'thumb',index:'index',middle:'middle',ring:'ring',pinky:'pinky',little:'pinky'}
@@ -90,7 +90,8 @@ export function moves(from,to) {
   const span = j => ['_l','_r'].reduce((s,k)=>s+j.get('thigh'+k).distanceTo(j.get('calf'+k))+j.get('calf'+k).distanceTo(j.get('foot'+k)),0)/2+
     j.get('head').distanceTo(j.get('pelvis'))
   const size = span(to)/span(from)
-  const out = new Map()
+  const out = new Map(), seat = new Map()
+  const placeOf = n => seat.get(n) ?? to.get(n)
   const upright = n => n === 'pelvis' || n === 'head'
   function move(name) {
     if (out.has(name)) return out.get(name)
@@ -104,6 +105,12 @@ export function moves(from,to) {
       const a = from.get(next).clone().sub(from.get(name)), b = to.get(next).clone().sub(to.get(name))
       if (a.length() > 1e-6 && b.length() > 1e-6) {
         stretch = b.length()/(a.length()*size)
+        // A neck keeps close to its own length, and the head sits where it
+        // ends: pulled to ours, a short one thins out and a long one folds.
+        if (/^neck/.test(name)) {
+          stretch = Math.min(1.2,Math.max(.8,stretch))
+          seat.set(next,placeOf(name).clone().addScaledVector(b.clone().normalize(),a.length()*size*stretch))
+        }
         axis.copy(a).normalize()
         const turned = axis.clone().applyQuaternion(base)
         base.premultiply(new Quaternion().setFromUnitVectors(turned,b.normalize()))
@@ -112,7 +119,9 @@ export function moves(from,to) {
     // Along the limb it stretches to our length; across, only to our size.
     const k = stretch-1, {x,y,z} = axis
     const pull = new Matrix4().set(1+k*x*x,k*x*y,k*x*z,0, k*x*y,1+k*y*y,k*y*z,0, k*x*z,k*y*z,1+k*z*z,0, 0,0,0,1)
-    const s = from.get(name), t = to.get(name)
+    // The neck says where its head goes, so it is placed first.
+    if (name === 'head' && up && /^neck/.test(up)) move(up)
+    const s = from.get(name), t = placeOf(name)
     const matrix = new Matrix4().makeTranslation(t.x,t.y,t.z)
       .multiply(new Matrix4().makeRotationFromQuaternion(base)).multiply(new Matrix4().makeScale(size,size,size))
       .multiply(pull).multiply(new Matrix4().makeTranslation(-s.x,-s.y,-s.z))
@@ -196,9 +205,11 @@ export function fit(scene,{bind,index:own}) {
   settle(from,to)
   const carry = moves(from,to)
   const turns = new Map([...carry].map(([n,{matrix}])=>[n,new Matrix3().getNormalMatrix(matrix)]))
+  const colour = []
+  let inside = 0
   const position = [], normal = [], uv = [], skinIndex = [], skinWeight = [], indices = [], groups = []
   const rest = []
-  const p = V(), q = V(), n = V(), m = V(), sum = V(), lean = V(), blend = new Matrix4(), bone = new Matrix4()
+  const spot = new Vector2(), p = V(), q = V(), n = V(), m = V(), sum = V(), lean = V(), blend = new Matrix4(), bone = new Matrix4()
   let low = Infinity
   for (const mesh of meshes) {
     const g = mesh.geometry, first = position.length/3, a = g.attributes
@@ -232,7 +243,13 @@ export function fit(scene,{bind,index:own}) {
       rest.push(p.x,p.y,p.z)
       normal.push(lean.x,lean.y,lean.z)
       low = Math.min(low,sum.y)
-      uv.push(a.uv ? a.uv.getX(i) : .5,a.uv ? a.uv.getY(i) : .5)
+      // The set of picture places its material reads, moved as it says.
+      const look = [mesh.material].flat()[0]?.map, own = a[look?.channel ? 'uv'+look.channel : 'uv'] ?? a.uv
+      spot.set(own ? own.getX(i) : .5,own ? own.getY(i) : .5)
+      if (look?.matrix && own) { if (look.matrixAutoUpdate) look.updateMatrix(); spot.applyMatrix3(look.matrix) }
+      uv.push(spot.x,spot.y)
+      colour.push(...a.color ? [a.color.getX(i),a.color.getY(i),a.color.getZ(i)] : [1,1,1])
+      inside += blend.determinant() < 0 ? 1 : -1
       for (let k = 0; k < 4; k++) { skinIndex.push(list[k] ? index[list[k][0]] : 0); skinWeight.push(list[k] ? list[k][1]/total : 0) }
     }
     const at = g.index, count = at?.count ?? a.position.count
@@ -243,5 +260,5 @@ export function fit(scene,{bind,index:own}) {
       groups.push({start,count:indices.length-start,material:[mesh.material].flat()[cut.materialIndex||0]})
     }
   }
-  return {position,normal,uv,skinIndex,skinWeight,indices,groups,low,strain:strain(rest,position,indices)}
+  return {position,normal,uv,skinIndex,skinWeight,indices,groups,low,colour,mirrored:inside > 0,strain:strain(rest,position,indices)}
 }

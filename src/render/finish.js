@@ -1,5 +1,8 @@
 import * as T from 'three'
-import frag from './finish.frag?raw'
+import frag0 from './finish.frag?raw'
+import {naturalCode} from './real.js'
+// The realistic look's stone and brick, ahead of the first use.
+const frag=frag0.replace('// Soft shade where surfaces meet',()=>naturalCode+'// Soft shade where surfaces meet')
 import dust from './dust.frag?raw'
 import wet from './puddles.frag?raw'
 import {gesture} from './gesture.js'

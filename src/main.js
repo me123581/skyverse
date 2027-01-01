@@ -260,6 +260,7 @@ function realtime(ctx,game,wardrobe){
   const padKind=()=>kindOf([...navigator.getGamepads?.()??[]].find(g=>g?.connected)?.id)
   state.style=proof?'comic':chosenStyle()
   const missions=island&&!proof&&!linkedMap()&&(!__QA__||params.has('roam'))
+  let news=null
   let racing=false,story=null,rides=null
   const chapter=()=>{try{const i=sessionStorage.getItem('skyverse-chapter');sessionStorage.removeItem('skyverse-chapter');return /^[0-9]$/.test(i)?Number(i):null}catch{return null}}
   // This version is for one player: nothing of multiplayer is offered or asked for.
@@ -283,6 +284,8 @@ function realtime(ctx,game,wardrobe){
       try{localStorage.setItem('swing-sky',state.sky)}catch{/* This page only. */}
       sync()
     },
+    // The update put off with Later, from the menu.
+    update(){news?.open()},
     // Comic or realistic: the same city, lit another way (render/real.js).
     toggleStyle(){
       state.style=styles[(styles.indexOf(state.style)+1)%styles.length]
@@ -496,7 +499,7 @@ function realtime(ctx,game,wardrobe){
     refresh=true
   }).catch(error=>console.warn('Story',error))
   // Not in a test build, unless asked: it would stand over what is tested.
-  if(!proof&&(!__QA__||params.has('news')))import('./updates.js').then(m=>{const n=m.updates();if(__QA__)globalThis.news=n;n.begin()}).catch(()=>{})
+  if(!proof&&(!__QA__||params.has('news')))import('./updates.js').then(m=>{const n=m.updates();if(__QA__)globalThis.news=n;news=n;n.begin()}).catch(()=>{})
   // The skin designer, under the rope colors: loaded once play has begun.
   let design=null
   // As an app of its own (app/), the game wears its hero's icon, or the one

@@ -22,4 +22,11 @@ export async function sharedNames() {
   const list = r.ok ? await r.json() : []
   return Array.isArray(list) ? list.filter(f=>f.type === 'file' && safe(f.name) && ours(f.sha) && f.size <= 40e6).slice(0,40).map(f=>f.name) : []
 }
+// Everything in the folder, those kept back too, for the owner to clear out.
+export async function folder() {
+  const r = await fetch('https://api.github.com/repos/'+repo+'/contents/shared-characters?ref=main',{cache:'no-store'})
+  if (!r.ok) throw new Error('GitHub: '+r.status)
+  return (await r.json()).filter(f=>f.type === 'file' && /\.glb$/i.test(f.name)).map(f=>f.name)
+}
+export const unshared = name => 'https://github.com/'+repo+'/delete/main/shared-characters/'+encodeURIComponent(name)
 export const sharedFile = name => 'https://raw.githubusercontent.com/'+repo+'/main/shared-characters/'+encodeURIComponent(name)

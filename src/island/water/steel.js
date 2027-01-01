@@ -67,7 +67,12 @@ export function suspension(spec) {
     near.beam([0,ys-.5,s-.03],[0,yt-.5,t+.03],deck.width,1,asphalt)
     if (over) {
       for (const k of both) {
-        near.beam([k*(half-.3),ys-deck.depth/2,s],[k*(half-.3),yt-deck.depth/2,t],.6,deck.depth,{color:steel,kind:'iron'})
+        // An open truss: a top chord, posts and braces, with the
+        // river showing between them, and the bottom chord below.
+        const x = k*(half-.3), iron = {color:steel,kind:'iron'}, d = deck.depth
+        near.beam([x,ys-.55,s],[x,yt-.55,t],.9,1.1,iron)
+        near.box(x,ys-d/2,s,.55,d,.7,iron)
+        near.beam(i%2 ? [x,ys-.9,s] : [x,ys-d+.5,s],i%2 ? [x,yt-d+.5,t] : [x,yt-.9,t],.4,.8,iron)
         near.beam([k*(half-.3),ys-deck.depth+.3,s],[k*(half-.3),yt-deck.depth+.3,t],1.1,.6,dark)
       }
       near.beam([0,ys-deck.depth+.2,s],[0,yt-deck.depth+.2,t],deck.width-1.4,.3,{color:0x3a3246,kind:'iron',ao:.7})

@@ -26,7 +26,12 @@ function take(say,again = ()=>{}) {
   location.reload()
 }
 export function updates({first = at,every = 180000} = {}) {
-  let card = null, told = 0, own = 0
+  let card = null, told = 0, own = 0, next = null
+  // An update that is out and not taken yet stays in the pause menu.
+  function mark() {
+    const b = document.querySelector('[data-do=update]')
+    if (b) { b.hidden = !next; b.querySelector('span').textContent = next?.news.title ?? '' }
+  }
   const shut = () => { card?.remove(); card = null }
   function page({title,notes},fresh) {
     shut()
@@ -52,8 +57,11 @@ export function updates({first = at,every = 180000} = {}) {
   }
   async function look() {
     try {
-      const next = await read(first)
-      if (own && next.build > own && next.build !== told) { told = next.build; banner(next) }
+      const found = await read(first)
+      if (!own || found.build <= own) return
+      next = found
+      mark()
+      if (next.build !== told) { told = next.build; banner(next) }
     } catch { /* No network: another time. */ }
   }
   function begin() {
@@ -66,5 +74,5 @@ export function updates({first = at,every = 180000} = {}) {
     setTimeout(look,last === news.title ? 4000 : 60000)
     setInterval(look,every)
   }
-  return {begin,look,page}
+  return {begin,look,page,open:()=>next && page(next.news,true)}
 }

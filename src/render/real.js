@@ -17,8 +17,7 @@ export function setStyle(ctx,style,keep = true) {
   if (keep) try { localStorage.setItem(key,style) } catch { /* This page only. */ }
 }
 
-// The light of the hour, in linear light. y: the sun's height, 0 to 1.
-export const daylightCode = /* glsl */`
+export const naturalCode = /* glsl */`
 // A painted colour as the thing itself would be: stone, brick, steel, tar.
 // Greens stay greens; violet, pink and turquoise paint goes to its grey.
 vec3 natural(vec3 c){
@@ -31,7 +30,11 @@ vec3 natural(vec3 c){
   vec3 plain=mix(stone,brick,warm*smoothstep(.12,.5,sat));
   return mix(plain,c,mix(.16,.62,leaf))*(1.-.10*sat);
 }
-float lowSun(float y){return 1.-smoothstep(.2,.52,y);}
+`
+
+// The light of the hour, in linear light. y: the sun's height, 0 to 1.
+export const daylightCode = /* glsl */`
+${naturalCode}float lowSun(float y){return 1.-smoothstep(.2,.52,y);}
 vec3 sunTint(float y){return mix(vec3(3.1,2.86,2.5),vec3(3.3,1.72,.82),lowSun(y));}
 vec3 skyTint(float y,float dark){return mix(mix(vec3(.40,.56,.86),vec3(.42,.46,.66),lowSun(y)),vec3(.022,.032,.068),dark);}
 // The sky a pane or a wet street mirrors, and the far air fades into.

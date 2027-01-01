@@ -49,6 +49,7 @@ function geometryOf(s) {
   return g
 }
 const rgb = hex => [hex>>16,hex>>8&255,hex&255].map(v=>v/255)
+const white = new T.Color(1,1,1)
 const dim = (c,k) => c.map(v=>v*k)
 
 const makers = {
@@ -94,15 +95,31 @@ function atlas(groups) {
   canvas.width = canvas.height = side
   const g = canvas.getContext('2d')
   const places = new Map(materials.map((m,i)=>{
-    const x = i%n*cell, y = Math.floor(i/n)*cell, hex = m?.color ? m.color.getHexString(T.SRGBColorSpace) : 'bbbbbb'
+    const x = i%n*cell, y = Math.floor(i/n)*cell
+    // A model that glows by its picture, as unlit ones do, has its colours there.
+    const dark = m?.color && !m.map && m.color.r+m.color.g+m.color.b < .03, glow = dark ? m.emissiveMap : null
+    const tone = glow ? m.emissive : dark && m.emissive && m.emissive.r+m.emissive.g+m.emissive.b > .1 ? m.emissive : m?.color
+    const image = (m?.map ?? glow)?.image
+    // Painted at its corners alone: the picture stays clear, and they show.
+    const place = [x/side,y/side,!image && !!m?.vertexColors,null]
+    if (place[2]) return [m,place]
+    const hex = tone ? tone.getHexString(T.SRGBColorSpace) : 'bbbbbb'
     g.fillStyle = '#'+hex
     g.fillRect(x,y,cell,cell)
-    if (m?.map?.image) {
+    if (image) {
+      // Where a see-through material is clear, for what not to draw.
+      if (m.transparent || m.alphaTest > 0) {
+        const small = document.createElement('canvas'), k = small.width = small.height = 256
+        const pen = small.getContext('2d',{willReadFrequently:true})
+        pen.drawImage(image,0,0,k,k)
+        const data = pen.getImageData(0,0,k,k).data
+        place[3] = (u,v) => data[4*(Math.min(k-1,Math.floor((v-Math.floor(v))*k))*k+Math.min(k-1,Math.floor((u-Math.floor(u))*k)))+3]/255
+      }
       g.globalCompositeOperation = 'multiply'
-      g.drawImage(m.map.image,x,y,cell,cell)
+      g.drawImage(image,x,y,cell,cell)
       g.globalCompositeOperation = 'source-over'
     }
-    return [m,[x/side,y/side]]
+    return [m,place]
   }))
   const texture = new T.CanvasTexture(canvas)
   texture.flipY = false
@@ -132,9 +149,17 @@ export function tailorModel(scene,parts) {
   // Each triangle's own corner of the picture; vertices two materials share are split.
   const s = {position:[],normal:[],uv:[],pigment:[],brush:[],skinIndex:[],skinWeight:[],indices:[]}
   for (const {start,count,material} of made.groups) {
-    const [ox,oy] = places.get(material), seen = new Map()
+    // All but invisible as a whole: a shadow plate, a helper, a lens.
+    if (material?.transparent && material.opacity < .12) continue
+    const [ox,oy,corners,clear] = places.get(material), seen = new Map()
+    const both = material?.side === T.DoubleSide
     for (let t = start; t+2 < start+count; t += 3) {
       const tri = [0,1,2].map(k=>made.indices[t+k])
+      if (clear) {
+        const at = (k,a,b,c) => a*made.uv[2*tri[0]+k]+b*made.uv[2*tri[1]+k]+c*made.uv[2*tri[2]+k]
+        if ([[.34,.33,.33],[.8,.1,.1],[.1,.8,.1],[.1,.1,.8]].every(w=>clear(at(0,...w),at(1,...w)) < .3)) continue
+      }
+      const ids = []
       const mid = k => Math.floor((made.uv[2*tri[0]+k]+made.uv[2*tri[1]+k]+made.uv[2*tri[2]+k])/3+1e-6)
       const du = mid(0), dv = mid(1)
       for (const i of tri) {
@@ -146,11 +171,17 @@ export function tailorModel(scene,parts) {
             for (let c = 0; c < size; c++) s[k].push(made[k][size*i+c])
           const pin = v => Math.min(.998,Math.max(.002,v))
           s.uv.push(ox+share*pin(made.uv[2*i]-du),oy+share*pin(made.uv[2*i+1]-dv))
-          s.pigment.push(.35,.33,.4,PRINT)
+          const own = corners && new T.Color(made.colour[3*i],made.colour[3*i+1],made.colour[3*i+2]).multiply(material.color ?? white).convertLinearToSRGB()
+          s.pigment.push(...own ? [own.r,own.g,own.b] : [.35,.33,.4],PRINT)
           s.brush.push(0,0,0,0)
         }
-        s.indices.push(id)
+        ids.push(id)
       }
+      // One side only, as its maker has it: a comic outline is a dark shell
+      // turned inside out, and drawn from both sides it hides the body.
+      if (made.mirrored) ids.reverse()
+      s.indices.push(...ids)
+      if (both) s.indices.push(ids[2],ids[1],ids[0])
     }
   }
   return {geometry:geometryOf(s),texture,tint:chest(s,texture.image),strain:made.strain}
@@ -183,7 +214,9 @@ export function applyDesign(player,design,model = null) {
   had.tint = own ? model.tint : null
   if (own) {
     const u = {...uniforms,art:{value:model.texture}}
-    add(model.geometry,layers(u),depth(u),true)
+    const skin = layers(u)
+    skin.side = T.FrontSide
+    add(model.geometry,skin,depth(u),true)
   }
   const worn = design?.on ? extras.map(([id])=>id).filter(id=>design.wear?.includes(id)) : []
   if (worn.length) {
