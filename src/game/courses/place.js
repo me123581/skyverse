@@ -4,7 +4,7 @@
 // floors and room to stand), so it agrees with what the player meets.
 import { body } from '../motion/body.js'
 import { reach } from '../../world/street/map.js'
-import { SHORE } from '../motion/wind.js'
+import { BANK, SHORE } from '../motion/wind.js'
 import { LOW, FEET } from './code.js'
 
 const STREET = -19.2, WATER = -22.2
@@ -26,15 +26,16 @@ export const TILE = 256
 // The edges the movement keeps the player inside, as motion/wind.js draws
 // them: [axis, limit, +1 for a lower bound or -1]. A world can give its
 // own (the island); the old city is its main rectangle and, with its
-// inland quarter, a second one joined to the far edge, a T.
+// wide banks, two more across its ends, an H.
 export function edgesOf({expanded,borough,crossing,edges:own}) {
   const east = crossing || borough ? 953 : expanded ? 380 : 219
   const north = crossing || borough ? 1218 : expanded ? 553 : 260
   const base = own ?? [['x',24-east,1],['x',east,-1],['z',crossing ? -1272 : -134,1],['z',north,-1]]
   const inland = borough && !own ? [['x',reach.left+1,1],['x',reach.right-1,-1],
-    ['z',SHORE,1],['z',reach.bottom-65,-1]] : null
+    ['z',SHORE,1],['z',reach.bottom-62,-1]] : null
+  const over = inland && [inland[0],inland[1],base[2],['z',BANK,-1]]
   const inside = (box,x,z,inset) => box.every(([axis,limit,sign])=>((axis === 'x' ? x : z)-limit)*sign >= inset)
-  return (x,z,inset = 0) => inside(base,x,z,inset) || !!inland && inside(inland,x,z,inset)
+  return (x,z,inset = 0) => inside(base,x,z,inset) || !!inland && (inside(inland,x,z,inset) || inside(over,x,z,inset))
 }
 
 // The city's own checks, for the maker. `ctx`: the stage, as the city left

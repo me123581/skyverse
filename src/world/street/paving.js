@@ -1,6 +1,6 @@
 import { CanvasTexture, FrontSide } from 'three'
 import { Batch, rng } from '../batch.js'
-import { annex, asphalt, grid, bikeway, halfRoad, mills, walkY, reach, reachStreets } from './map.js'
+import { annex, asphalt, grid, bikeway, halfRoad, mills, walkY, overStreets, reach, reachStreets } from './map.js'
 import { runoff, roadGlaze } from './rain.js'
 import { ironPrints, streetMetal } from './iron.js'
 
@@ -341,7 +341,7 @@ export function gridPlan(ctx) {
       for(const [l,e] of gaps) blank(l,e,a,c)
     }
     mill(mills)
-    for(const side of [-1,1]) far(side)
+    for(const side of [-1,1]) {far(side);over(side)}
   }
   // The mills' avenues come on from the old edge; their cross streets
   // run out to the far frontage.
@@ -382,6 +382,28 @@ export function gridPlan(ctx) {
         tile(a,z,Math.PI/2,key(),(c-a)/2)
         tile(c,z,-Math.PI/2,key(),(c-a)/2)
         blank(a,c,z+h,below)
+      }
+    }
+  }
+  // The same on the opposite bank, its avenues running on inland.
+  function over(side) {
+    const {avenues:lanes,crossings:streets}=overStreets(side)
+    for(const [j,z] of [reach.over.top-6,...streets].entries()) {
+      const below=j===streets.length ? z+6 : streets[j]-6
+      const face=()=>r()<.47 ? 'avenue':'express', key=()=>r()<.46?'local':'back'
+      for(const [i,x] of lanes.entries()) {
+        if(j) tile(x,z-6,0,'small',12)
+        if(below>z+6) {
+          tile(x,z+6,0,face(),(below-z-6)/2)
+          tile(x,below,Math.PI,face(),(below-z-6)/2)
+        }
+        if(!i) continue
+        const a=lanes[i-1]+9, c=x-9
+        if(j) {
+          tile(a,z,Math.PI/2,key(),(c-a)/2)
+          tile(c,z,-Math.PI/2,key(),(c-a)/2)
+        }
+        if(below>z+6) blank(a,c,z+6,below)
       }
     }
   }

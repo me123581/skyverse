@@ -152,6 +152,7 @@ export function horizon(ctx,crossing=false){
       const rz=.5*(Math.abs(a.c)*d+Math.abs(a.s)*w)
       if(x+rx> -1062 && x-rx<1086 && z-rz<1370)continue
       if(occupied(x,z,rx,rz))continue
+      if(ctx.borough&&x+rx> -2850&&x-rx<2870&&z-rz<1390)continue
       if(z-rz<828){
         const approach=x>0?1482+.199*(z-662):-1437-.253*(z-662)
         if(Math.abs(x-approach)<31+rx+.26*rz)continue
@@ -175,15 +176,15 @@ export function horizon(ctx,crossing=false){
       if(x===-342||x===855||x===-1193||x===113||x===1627)derrick(a,7,h,-7,x>0?-1:1)
     }
   }
-  if(crossing)uptown(area,rng)
+  if(crossing)uptown(area,rng,ctx.borough)
   for(const side of [-1,1]){
     const outer=new District(crossing)
-    fringe(outer,side)
+    fringe(outer,side,ctx.borough)
     if(!crossing)headland(outer,side)
     outer.draw(ctx,city,side<0?'The Battery':'Upper East River')
   }
   const quay=new District(crossing)
-  shore(quay)
+  shore(quay,ctx.borough)
   quay.draw(ctx,city,'South Street • ferry landings')
   areas.forEach((area,i)=>area.draw(ctx,city,'Manhattan • '+(i+1)))
 }

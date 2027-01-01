@@ -300,8 +300,10 @@ export function occupied(x,z,rx,rz){
   return sites.some(([u,v,,w,d])=>Math.abs(u-x)<.6*w+rx&&Math.abs(v-z)<.6*d+rz)
 }
 
-export function uptown(area,r){
+export function uptown(area,r,clear){
   for(const [x,z,h,w,d,yaw,build] of sites){
+    // The streets on either side of the old blocks reach this far inland.
+    if(clear&&Math.abs(x)>1060&&z-d<1390){r();continue}
     build(new Lot(area(x,z),x,-z,yaw,r()),w,d,h)
   }
 }

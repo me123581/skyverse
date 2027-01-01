@@ -77,7 +77,7 @@ test('a teleport lands on the roof or the street nearest the spot, never inside 
   assert(pin && !here.wet(...pin) && here.within(...pin,INSET),String(pin))
   assert(landing(...pin,here))
   // Past the city's edges, the pin comes back inside them.
-  const edge=aim(4000,0,here)
+  const edge=aim(3400,0,here)
   assert(here.within(...edge,INSET) && edge[0] < reach.right,String(edge))
 })
 

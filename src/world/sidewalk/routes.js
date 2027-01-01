@@ -545,15 +545,19 @@ export function routes(ctx,players,outside) {
       stroll(g,t,dt,pos,player,reset,sunset)
     }
     else{
-      const island=ctx.crossing===true&&pos.z< -340
-      const reach=max+(island?(pos.z> -861?81:68):47),index=island?avenue:column
-      const left=index(pos.x-reach),right=index(pos.x+reach)
-      const top=island?street(pos.z+reach):row(pos.z-reach)
-      const bottom=island?street(pos.z-reach):row(pos.z+reach)
-      for(let i=left;i<=right;i++)for(let j=top;j<=bottom;j++){
-        const g=grid.get(key(i,j,island))
-        if(!g||g.sphere.center.distanceToSquared(pos)>reach**2||!frustum.intersectsSphere(g.sphere))continue
-        stroll(g,t,dt,pos,player,reset,sunset)
+      // On the opposite bank, the old blocks by their own columns, and the
+      // new ones beside them by the city's.
+      const across=ctx.crossing===true&&pos.z< -340
+      for(const island of across&&Math.abs(pos.x-12)>820?[true,false]:[across]){
+        const reach=max+(island?(pos.z> -861?81:68):47),index=island?avenue:column
+        const left=index(pos.x-reach),right=index(pos.x+reach)
+        const top=island?street(pos.z+reach):row(pos.z-reach)
+        const bottom=island?street(pos.z-reach):row(pos.z+reach)
+        for(let i=left;i<=right;i++)for(let j=top;j<=bottom;j++){
+          const g=grid.get(key(i,j,island))
+          if(!g||g.sphere.center.distanceToSquared(pos)>reach**2||!frustum.intersectsSphere(g.sphere))continue
+          stroll(g,t,dt,pos,player,reset,sunset)
+        }
       }
     }
     if(resident.size>(ctx.low?20:32)){

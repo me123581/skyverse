@@ -7,11 +7,14 @@ import {edgesOf} from '../src/game/courses/place.js'
 
 const world = {expanded:true,borough:true,crossing:true}
 test('the reaches add as much city again on either side',()=>{
-  const all = [...reaches()], west = all.filter(([k])=>k < 0), east = all.filter(([k])=>k > 0)
+  const all = [...reaches()].filter(([,n])=>n >= -1), west = all.filter(([k])=>k < 0), east = all.filter(([k])=>k > 0)
   assert.equal(west.length,22*24)
   assert.equal(east.length,22*24+6)
   assert.equal(new Set(all.map(String)).size,all.length)
   assert.ok(all.every(([k,n])=>inReach(k,n)))
+  const across = [...reaches()].filter(([,n])=>n < -1)
+  assert.equal(across.length,2*21*7)
+  assert.ok(across.every(([k,n])=>inReach(k,n)))
   const old = sidewalks(true).filter(e=>!e.reach)
   assert.ok(old.every(e=>!inReach(e.k,e.j)),'no street twice')
   for (const side of [west,east]) for (const kind of ['towers','lofts','houses']) assert.ok(side.some(([k,n])=>use(k,n) === kind))

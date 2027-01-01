@@ -1563,7 +1563,7 @@ export function walk(ctx,edges){
   const blocks=new Map()
   const ordered=edges.slice().sort((a,b)=>Number(a.borough)-Number(b.borough)||a.j-b.j||a.x-b.x)
   for(const edge of ordered){
-    const id=edge.j*64+edge.k
+    const id=edge.j*128+edge.k
     if(!blocks.has(id))blocks.set(id,[])
     furnish(ctx,edge,library.get,blocks.get(id),extraCarts)
   }
@@ -1592,7 +1592,7 @@ export function walk(ctx,edges){
     const bottom=Math.ceil((z+2-reach-40)/74), top=Math.floor((z+2+reach+40)/74)
     let changed=false, count=0
     for(let j=bottom;j<=top;j++)for(let k=left;k<=right;k++){
-      const block=blocks.get(j*64+k)
+      const block=blocks.get(j*128+k)
       if(!block)continue
       for(const copy of block){
         const dx=x-copy.x,dz=z-copy.z

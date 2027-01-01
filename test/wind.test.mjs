@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {winds,SHORE} from '../src/game/motion/wind.js'
+import {winds,SHORE,BANK} from '../src/game/motion/wind.js'
 import {annex,reach} from '../src/world/street/map.js'
 
 const west=reach.left+1, east=reach.right-1, last=annex.crossings.at(-1)
@@ -45,6 +45,10 @@ test('the reaches stop at their quay, and the river keeps its old sides',()=>{
   for(const x of [-2000,-1000,1000,2000]){
     const p=fly({x,y:60,z:200},{x:0,z:-30})
     assert.ok(Math.abs(p.z-SHORE)<1.5,'held at the quay from x='+x+' at '+p.z.toFixed(1))
+    const q=fly({x,y:60,z:-1000},{x:0,z:30})
+    assert.ok(Math.abs(q.z-BANK)<1.5,'held across the river from x='+x+' at '+q.z.toFixed(1))
+    const r=fly({x,y:60,z:-1000},{x:Math.sign(x)*60,z:-1})
+    assert.ok(Math.abs(r.x-(x<0?west:east))<1&&r.z>=-1273)
   }
   const a=fly({x:0,y:60,z:-400},{x:-30,z:0}), b=fly({x:0,y:60,z:-400},{x:30,z:0})
   assert.ok(Math.abs(a.x+929)<2,'west bank at '+a.x.toFixed(1))
@@ -54,7 +58,7 @@ test('the reaches stop at their quay, and the river keeps its old sides',()=>{
 test('a diagonal into the corners by the river cannot slip around them',()=>{
   for(const s of [-1,1]) for(const z of [-60,-100,-180,-300]){
     const p=fly({x:s*880,y:60,z},{x:s*30,z:-30})
-    assert.ok(p.z>SHORE-2||p.x>-931&&p.x<955,'stayed inside from '+z+' at '+p.x.toFixed(1)+','+p.z.toFixed(1))
+    assert.ok(p.z>SHORE-2||p.z<BANK+2||p.x>-931&&p.x<955,'stayed inside from '+z+' at '+p.x.toFixed(1)+','+p.z.toFixed(1))
     const q=fly({x:s*880,y:60,z},{x:s*30,z:30})
     assert.ok(q.x>west-2&&q.x<east+2&&q.z<last+2)
   }

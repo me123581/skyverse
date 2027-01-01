@@ -2,6 +2,8 @@ import { reach } from '../../world/street/map.js'
 
 // Where the reaches' land ends at the river, and the river's own edges begin.
 export const SHORE = -128
+// And the same across the river, on the opposite bank.
+export const BANK = -668
 
 // Keep directional input intact at the shoreline and district edges.
 // Slow the outward component without turning the player.
@@ -13,20 +15,22 @@ export function winds({expanded,borough,crossing,edges:own}) {
     ['x',24-east,1], ['x',east,-1],
     ['z',crossing ? -1272 : -134,1], ['z',north,-1]
   ]
-  // South of the river the city is three times as wide as the river is open:
-  // together they form a T, so the edges that apply depend on where you are.
-  const inland = borough && !own ? {west:reach.left+1, east:reach.right-1, near:SHORE, end:reach.bottom-65} : null
+  // On both banks the city is three times as wide as the river is open:
+  // together they form an H, so the edges that apply depend on where you are.
+  const inland = borough && !own ? {west:reach.left+1, east:reach.right-1, near:SHORE, end:reach.bottom-62} : null
   const far = ['z',inland?.end,-1]
   const within = [['x',inland?.west,1], ['x',inland?.east,-1], ['z',SHORE,1], far]
   const mouth = [['x',inland?.west,1], ['x',inland?.east,-1], base[2], far]
+  const over = [['x',inland?.west,1], ['x',inland?.east,-1], base[2], ['z',BANK,-1]]
   let edges = base
 
   function locate(p) {
     if (!inland) return
-    const beside = Math.max(24-east-p.x,p.x-east), out = SHORE-p.z
-    if (out <= 0) edges = beside < 0 ? mouth : within
+    const beside = Math.max(24-east-p.x,p.x-east), near = p.z > (SHORE+BANK)/2
+    const out = near ? SHORE-p.z : p.z-BANK
+    if (out <= 0) edges = beside < 0 ? mouth : near ? within : over
     // Past both by a step: hold to whichever is nearer.
-    else edges = beside > out ? within : base
+    else edges = beside <= out ? base : near ? within : over
   }
 
   function leaving(p,s) {

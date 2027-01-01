@@ -8,7 +8,6 @@ import { iron, makeIron } from './borough/iron.js'
 import { attic } from './borough/attic.js'
 import { yards } from './borough/yards.js'
 import { makePark } from './borough/parks.js'
-import { rng } from './batch.js'
 import { row, printYard, court, hotel, hall } from './borough/press/streets.js'
 import { shaft, curve, parallels } from './borough/press/slabs.js'
 import { parcel, ward } from './downtown/plan.js'
@@ -16,7 +15,8 @@ import { raise } from './heights/houses.js'
 import { gardens } from './heights/gardens.js'
 import { block as houses } from './heights/plan.js'
 import { landing } from './blocks/distance/slipways.js'
-import { annex, inPark, reach as area, reaches } from './street/map.js'
+import { Batch, rng } from './batch.js'
+import { annex, avenue, inPark, reach as area, reaches } from './street/map.js'
 
 // The reaches: as much city again on either side of the old one. Each has a
 // downtown of its own in the middle, lofts round it and row houses at the
@@ -28,7 +28,7 @@ const signs = ['ALDER','ROWAN','HAZEL','LINDEN']
 
 export function use(k, n) {
   const c = Math.abs(k)-area.first, roll = rng(70423+k*9173+n*3571)
-  const d = Math.hypot(c-10.5,(n-(k < 0 ? 12 : 8))*.9)+roll()*2.4
+  const d = Math.hypot(c-10.5,(n-(n < -1 ? -13 : k < 0 ? 12 : 8))*.9)+roll()*2.4
   return d < 5.6 ? 'towers' : d < 10.5 || n < 1 || roll() < .25 ? 'lofts' : 'houses'
 }
 
@@ -44,6 +44,10 @@ function lent(p, k, n, plan) {
 
 // The two distant bridges come down in the reaches: their ramps keep their ground.
 const underRamp = (k, n) => {
+  if (n < -1) {
+    const x = z => k > 0 ? 1482-.199*(z+662) : -1437+.253*(z+662), z = 74*n-2
+    return n >= -11 && Math.abs(x(z)-82*k-12) < 50
+  }
   if (n > 1) return false
   const {x} = landing(Math.sign(k)), z = n === -1 ? -82.5 : 74*n-2
   return Math.min(Math.abs(x(z-27)-82*k-12),Math.abs(x(z+27)-82*k-12),Math.abs(x(z)-82*k-12)) < 46
@@ -89,8 +93,49 @@ export function* sites(ctx) {
   }
 }
 
+// The opposite bank beside the old blocks: its ground, a walk along the
+// river with planters, benches and a rail, and a paved court where the new
+// streets meet the old ones.
+function bank(ctx) {
+  const b = new Batch(), {quay,top} = area.over, y = -19.2
+  const stone = [0xaf9a8b,0xa08c86,0xb8a594], iron = 0x3b3f58, wood = 0x8f6543, leaf = [0x5f7a4f,0x7f8a4a,0xb9793f]
+  const r = rng(40861)
+  for (const side of [-1,1]) {
+    const inner = side < 0 ? -948 : 972, outer = side < 0 ? area.left-60 : area.right+60
+    const west = Math.min(inner,outer), east = Math.max(inner,outer), w = east-west
+    ctx.solid((west+east)/2,y-.5,(top+quay)/2,w,1,quay-top,{tag:'ground',grip:false})
+    b.box((west+east)/2,y-.32,(quay-699)/2,w,.64+.3,quay+699,stone[0])
+    ctx.solid((west+east)/2,y,(quay-699)/2,w,.3,quay+699,{tag:'sidewalk',grip:false})
+    b.box((west+east)/2,y-3.4,quay+.3,w,7.4,.6,0x77666b)
+    b.box((west+east)/2,y+.3,quay-.35,w,.34,.7,stone[2])
+    for (let x = west+4; x < east-4; x += 8) {
+      b.box(x,y+.16,quay-16,.16,.02,31,0x8d7b76)
+      b.box(x,y+.95,quay-.35,.12,1.1,.12,iron)
+      if (Math.round((x-west)/8)%4 === 1) {
+        b.box(x+4,y+.5,quay-9,3.4,.8,3.4,stone[1])
+        b.box(x+4,y+1.5,quay-9,2.9,1.3,2.9,leaf[Math.floor(r()*3)])
+        ctx.solid(x+4,y+1,quay-9,3.4,2.2,3.4,{grip:false})
+        b.box(x+9,y+.6,quay-6,3,.14,.7,wood)
+        b.box(x+9,y+1,quay-6.35,3,.5,.1,wood)
+        for (const s of [-1,1]) b.box(x+9+1.2*s,y+.36,quay-6,.12,.45,.6,iron)
+      }
+    }
+    for (const h of [.75,1.45]) b.box((west+east)/2,y+h,quay-.35,w,.08,.08,iron)
+    // The court between the old edge and the first new avenue.
+    const first = avenue(side < 0 ? -12 : 13)-side*9, mid = (inner+first)/2, span = Math.abs(first-inner)
+    b.box(mid,y-.1,(top-699)/2,span,.24,-699-top,stone[1])
+    for (let z = -745; z > -1290; z -= 24) {
+      b.box(mid,y+.35,z,span*.34,.7,5,stone[2])
+      b.box(mid,y+1.25,z,span*.31,1.1,4.2,leaf[Math.floor(r()*3)])
+      ctx.solid(mid,y+.9,z,span*.34,1.8,5,{grip:false})
+    }
+  }
+  b.build(ctx,{name:'Opposite bank walk'})
+}
+
 export function reach(ctx) {
   if (ctx.borough !== true) return
+  bank(ctx)
   build(ctx,{
     name:'Reach', coarse:true, later:{wake:560, sleep:720, near:60}, chunks:p=>p.chunk,
     sites, fronts, shop, iron, attic, yards, makeIron,

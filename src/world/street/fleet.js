@@ -6,7 +6,7 @@ import {
 import { Batch, rng } from '../batch.js'
 import { motor, motorBend, motorPaint, motorShapes } from './motors.js'
 import { haul, haulBend, haulPaint, haulColors } from './haul.js'
-import { annex, avenue, grid, halfRoad, asphalt, reach } from './map.js'
+import { annex, avenue, grid, halfRoad, asphalt, overStreets, reach } from './map.js'
 import { nearby } from './nearby.js'
 import { roadSpray } from './spray.js'
 
@@ -114,6 +114,7 @@ function parked(ctx,edges,cars,r=rng(914),areas=nearby(338,28)) {
 export function phase(x,z,alongZ) {
   return 6.2 + 2.8*Math.sin(.018*x+.028*z) - (alongZ ? 15 : 0)
 }
+const cycle=phase
 const mod = (n,m) => n - m*Math.floor(n/m)
 
 function sideStreet(z,d,avenues) {
@@ -133,7 +134,9 @@ function sideStreet(z,d,avenues) {
 
 // Pair two avenues with a pair of quarter circles on the waterfront.
 // The path parameter is arc length, zero where the first bend begins.
-function uptown(x,d,lane,crossings) {
+// turn: where a point of the path really lies, for the signals there.
+function uptown(x,d,lane,crossings,turn=(x,z)=>[x,z]) {
+  const phase=(x,z,along)=>cycle(...turn(x,z),along)
   const radius = 12 - d*lane, bend = radius*Math.PI/2, quay = 58
   const last = bend*2 + quay
   const stops = []
@@ -283,6 +286,23 @@ export function traffic(borough=false) {
       }
       for(const side of [-1,1]) for(let k=reach.first+2;k<reach.last;k+=2)
         service(uptown(avenue(side*k+(d===1?0:1)),d,1.58,[...crossings,...south.crossings]),false,0,0,false,true)
+    }
+    // The opposite bank: the same pairs turned about the river.
+    const turn=(x,z)=>[2*avenue(0)-x,-825-z]
+    for(const d of [-1,1]) for(const side of [-1,1]) {
+      const {avenues:lanes,crossings:rows}=overStreets(side)
+      for(const z of rows) service(sideStreet(z,d,lanes),false,0,0,false,true)
+      const pairs=[...rows,rows[0]-74].map(z=>turn(0,z)[1]).sort((a,b)=>a-b)
+      for(let i=0;i+1<lanes.length;i+=2) {
+        const [x]=turn(lanes[d===1 ? i+1 : i],0), path=uptown(x,d,1.58,pairs,turn)
+        const {at,center}=path
+        service({...path,near:false,center:turn(center,0)[0],at(out,i,p){
+          at(out,i,p)
+          ;[out[i],out[i+1]]=turn(out[i],out[i+1])
+          out[i+2]*=-1
+          out[i+3]*=-1
+        }},false,0,0,false,true)
+      }
     }
     for(const pass of outer.slice(first)) route(...pass)
   }

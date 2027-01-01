@@ -62,7 +62,7 @@ function trees(a,x,z,r){
   }
 }
 
-export function shore(g){
+export function shore(g,clear){
   const random=dice(82240)
   const a=new Lot(g,0,-662,0,.5)
   if(g.island){
@@ -77,7 +77,7 @@ export function shore(g){
     a.mass(4620,2480,-27,-19.2,bank,0,-1240)
     a.panel(0,-20.3,.5,4612,.76,trim)
   }
-  for(const [x,c,f] of landings)if(!g.island||Math.abs(x)>1000)landing(g,x,c,f,random)
+  for(const [x,c,f] of landings)if(!g.island||Math.abs(x)>1000&&!clear)landing(g,x,c,f,random)
 
   // The island expressway narrows to one line at this distance.
   const lamp=swatch(0xffb679,GLOW,0,0,.88,1.16)
@@ -93,7 +93,7 @@ export function shore(g){
   }
   for(let i=-23;i<=22;i++){
     const x=i*100+50
-    if(g.island&&Math.abs(x)<1100)continue
+    if(g.island&&(clear||Math.abs(x)<1100))continue
     const active=Math.abs(x)<1920
     a.mass(100,12,-11.6,-9.6,iron,x,-10)
     a.mass(100,12.6,-9.6,-8.8,paving,x,-10)
@@ -126,16 +126,16 @@ export function shore(g){
 }
 
 // The skyline recedes along the river when looking north or south in flight.
-export function fringe(g,side){
+export function fringe(g,side,clear){
   const r=dice(7127+side*20)
   const base=new Lot(g,side*3045,-662,0,.5)
-  base.mass(1470,1240,-28,-19.2,bank,0,-620)
+  base.mass(1470,1240,-28,clear?-19.34:-19.2,bank,0,-620)
   const screens=[CHECK,STONE,SLATS,RIBBON]
   for(let i=0;i<7;i++){
     const z=708+92*i+17*i*i
     for(let j=0;j<23;j++){
       const x=2285+j*67
-      if(Math.hypot(x+220,z+250)>4380)continue
+      if(Math.hypot(x+220,z+250)>4380||clear&&x<2860&&z<1410)continue
       const a=new Lot(g,side*(x+r()*11),-z-24*r(),.1*side,r())
       const w=34+r()*33,d=42+39*r()
       const h=(10+27*r()+(i>0?135*r()**2:0))*Math.min(1,(3910-x)/1040)

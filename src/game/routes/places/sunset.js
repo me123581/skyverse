@@ -21,6 +21,8 @@ export const places = [
   // The reaches on either side, each with its own towers (reach.js).
   ['Copperline',-1830,860,'area',1],
   ['Eastlight',1860,590,'area',1],
+  ['Northgate',-1830,-970,'area',1],
+  ['Saltmarket',1860,-970,'area',1],
   ['West Side',463,220,'area',2],
   ['Waterfront',-350,-88,'area',2],
   // The bank the bridge comes down on, and the river (river.js, the README).
