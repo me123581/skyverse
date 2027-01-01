@@ -303,7 +303,7 @@ export function occupied(x,z,rx,rz){
 export function uptown(area,r,clear){
   for(const [x,z,h,w,d,yaw,build] of sites){
     // The streets on either side of the old blocks reach this far inland.
-    if(clear&&Math.abs(x)>1060&&z-d<1390){r();continue}
+    if(clear&&Math.abs(x)>930&&z-d<1480){r();continue}
     build(new Lot(area(x,z),x,-z,yaw,r()),w,d,h)
   }
 }

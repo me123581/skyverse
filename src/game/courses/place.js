@@ -4,7 +4,7 @@
 // floors and room to stand), so it agrees with what the player meets.
 import { body } from '../motion/body.js'
 import { reach } from '../../world/street/map.js'
-import { BANK, SHORE } from '../motion/wind.js'
+import { BANK, INLAND, SHORE } from '../motion/wind.js'
 import { LOW, FEET } from './code.js'
 
 const STREET = -19.2, WATER = -22.2
@@ -30,7 +30,7 @@ export const TILE = 256
 export function edgesOf({expanded,borough,crossing,edges:own}) {
   const east = crossing || borough ? 953 : expanded ? 380 : 219
   const north = crossing || borough ? 1218 : expanded ? 553 : 260
-  const base = own ?? [['x',24-east,1],['x',east,-1],['z',crossing ? -1272 : -134,1],['z',north,-1]]
+  const base = own ?? [['x',24-east,1],['x',east,-1],['z',crossing ? borough ? INLAND : -1272 : -134,1],['z',north,-1]]
   const inland = borough && !own ? [['x',reach.left+1,1],['x',reach.right-1,-1],
     ['z',SHORE,1],['z',reach.bottom-62,-1]] : null
   const over = inland && [inland[0],inland[1],base[2],['z',BANK,-1]]

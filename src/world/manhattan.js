@@ -140,6 +140,14 @@ function streets(){
   return towers
 }
 
+// Whether one of the far bank's own towers stands on a site, for the blocks
+// laid out between them (blocks/distance/outskirts.js). z: metres inland.
+let standing
+export function towered(x,z,rx,rz){
+  standing??=streets()
+  return occupied(x,z,rx,rz)||standing.some(([u,v,,w,d])=>Math.abs(u-x)<.55*w+rx&&Math.abs(v-z)<.55*d+rz)
+}
+
 export function horizon(ctx,crossing=false){
   const city=material(ctx),rng=dice(578140)
   const areas=Array.from({length:5},()=>new District(crossing))
@@ -152,7 +160,7 @@ export function horizon(ctx,crossing=false){
       const rz=.5*(Math.abs(a.c)*d+Math.abs(a.s)*w)
       if(x+rx> -1062 && x-rx<1086 && z-rz<1370)continue
       if(occupied(x,z,rx,rz))continue
-      if(ctx.borough&&x+rx> -2850&&x-rx<2870&&z-rz<1390)continue
+      if(ctx.borough&&x+rx> -2850&&x-rx<2870&&z-rz<1390+(Math.abs(x)>930?90:0))continue
       if(z-rz<828){
         const approach=x>0?1482+.199*(z-662):-1437-.253*(z-662)
         if(Math.abs(x-approach)<31+rx+.26*rz)continue

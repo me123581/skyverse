@@ -148,6 +148,7 @@ export function play(ctx,asset,first,{sky='sunset'}={}){
     // from the wall. The view and the rig must share that displacement.
     actor.root.position.copy(motor.position).add(standoff(motor.position,motor.action,beat))
     lens.update(beat,input,actor.root.position,routes.target)
+    seat?.view?.(camera)
     routes.step(t,beat,motor,input)
     sun.step(beat)
     animate()

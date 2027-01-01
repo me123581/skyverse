@@ -267,7 +267,7 @@ function realtime(ctx,game,wardrobe){
   const actions={
     sound,
     // The wings open and fold in the air; a strike lunges at a villain near.
-    wings(){if(!state.paused&&!trip&&!rides?.on&&!courses?.holds)game.wing.toggle(game.lens.yaw)},
+    wings(){if(!state.paused&&rides?.on)rides.view();else if(!state.paused&&!trip&&!rides?.on&&!courses?.holds)game.wing.toggle(game.lens.yaw)},
     strike(){if(!state.paused&&!trip&&!rides?.act())story?.strike()},
     missionNext(){story?.act('skip')},
     missionGo(){story?.act('go')},

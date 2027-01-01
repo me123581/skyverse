@@ -16,7 +16,7 @@ import { gardens } from './heights/gardens.js'
 import { block as houses } from './heights/plan.js'
 import { landing } from './blocks/distance/slipways.js'
 import { Batch, rng } from './batch.js'
-import { annex, avenue, inPark, reach as area, reaches } from './street/map.js'
+import { annex, inPark, reach as area, reaches } from './street/map.js'
 
 // The reaches: as much city again on either side of the old one. Each has a
 // downtown of its own in the middle, lofts round it and row houses at the
@@ -94,8 +94,7 @@ export function* sites(ctx) {
 }
 
 // The opposite bank beside the old blocks: its ground, a walk along the
-// river with planters, benches and a rail, and a paved court where the new
-// streets meet the old ones.
+// river with planters, benches and a rail.
 function bank(ctx) {
   const b = new Batch(), {quay,top} = area.over, y = -19.2
   const stone = [0xaf9a8b,0xa08c86,0xb8a594], iron = 0x3b3f58, wood = 0x8f6543, leaf = [0x5f7a4f,0x7f8a4a,0xb9793f]
@@ -121,14 +120,6 @@ function bank(ctx) {
       }
     }
     for (const h of [.75,1.45]) b.box((west+east)/2,y+h,quay-.35,w,.08,.08,iron)
-    // The court between the old edge and the first new avenue.
-    const first = avenue(side < 0 ? -12 : 13)-side*9, mid = (inner+first)/2, span = Math.abs(first-inner)
-    b.box(mid,y-.1,(top-699)/2,span,.24,-699-top,stone[1])
-    for (let z = -745; z > -1290; z -= 24) {
-      b.box(mid,y+.35,z,span*.34,.7,5,stone[2])
-      b.box(mid,y+1.25,z,span*.31,1.1,4.2,leaf[Math.floor(r()*3)])
-      ctx.solid(mid,y+.9,z,span*.34,1.8,5,{grip:false})
-    }
   }
   b.build(ctx,{name:'Opposite bank walk'})
 }

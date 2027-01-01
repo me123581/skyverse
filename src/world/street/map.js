@@ -46,8 +46,9 @@ export const inMills = (k,n) => k>=mills.west && k<=mills.east && n>=mills.north
 export const reach = {first:12, last:33, north:-1, south:annex.south,
   left:avenue(-33), right:avenue(34), top:-120, bottom:annex.bottom,
   // And on the opposite bank, beside the old blocks there: the same streets
-  // turned half a circle about the river.
-  over:{first:13, north:-16, south:-10, quay:-662, top:-1380}}
+  // turned half a circle about the river. They take up at the old blocks' own
+  // outer avenues, which are the grid's eleventh and twelfth to the metre.
+  over:{first:12, north:-18, south:-10, quay:-662, top:-1380}}
 export function* reaches() {
   for (const side of [-1,1]) for (let n=reach.north; n<=reach.south; n++)
     for (let k=side>0 && n>=annex.north ? annex.east+1 : reach.first; k<=reach.last; k++) yield [side*k,n]

@@ -10,10 +10,11 @@ import { slipways } from './slipways.js'
 import { vast,boxed } from './vast.js'
 import { attachment } from '../../attach.js'
 import { annex, inland as within, reach } from '../../street/map.js'
+import { towered } from '../../manhattan.js'
 
 // Allow the whole orbit of the camera around a player at any edge.
 const borough={center:544,halfWidth:82*reach.last+60,halfDepth:696,wall:82*reach.last+39,end:1218,ceiling:530}
-const crossing={...borough,center:-27,halfDepth:1268}
+const crossing={...borough,center:-80,halfDepth:1321,north:-1366}
 // The inland annex is a second walkable rectangle beyond the old boundary.
 const south={left:reach.left,right:reach.right,end:annex.crossings.at(-1)}
 const inland=area=>{
@@ -92,7 +93,7 @@ function parcel(extent,b,k,n,tiles,near=false,row=n===17){
   const district=n*.19+k*.036
   const x=k*82+12+bend*(97*Math.sin(district)+15*Math.sin(k*.56+n*.16))
   const z=center(n)+bend*(69*Math.cos(k*.224+n*.098)+12*Math.sin(k*.15-n*.48))
-  const yaw=near ? row ? Math.PI:-Math.sign(k)*Math.PI*.5 :
+  const yaw=near ? n<-1 ? 0 : row ? Math.PI:-Math.sign(k)*Math.PI*.5 :
     bend*(.21*Math.cos(district)+.091*Math.sin(k*.52+n*.11))
   const site=lot(b,x,z,yaw,roll,extent)
   b.push(x,0,z,yaw)
@@ -144,6 +145,19 @@ export function outskirts(ctx,atlas,washes,tiles){
       })
     }
     banks.push(strip(ctx,material,row,true),strip(ctx,material,district,false))
+  }
+  // The opposite bank goes on inland too: a row of fronts facing its last
+  // street, then blocks between the towers that were always there.
+  if(ctx.crossing===true&&ctx.borough===true){
+    const first=reach.over.north-1, row=[], parts=[]
+    const open=(k,n)=>!towered(82*k+12,-center(n),29,28)
+    for(let k=-reach.last;k<=reach.last;k++)if(open(k,first))row.push(b=>place(b,k,first,tiles,true,true))
+    for(let side=-45;side<45;side+=15)parts.push(b=>{
+      for(let n=first-1;n>=first-16;n--)for(let k=side;k<side+15;k++)
+        if(Math.hypot(Math.max(0,Math.abs(k)-20)*82,(first-n)*74)<1500&&open(k,n))place(b,k,n)
+      paving(b,82*side-29,82*side+1201,74*(first-16)-39,reach.over.top)
+    })
+    banks.push(strip(ctx,material,row,true),strip(ctx,material,parts,false))
   }
   view(ctx,skyline,banks)
 }

@@ -13,7 +13,7 @@ test('the reaches add as much city again on either side',()=>{
   assert.equal(new Set(all.map(String)).size,all.length)
   assert.ok(all.every(([k,n])=>inReach(k,n)))
   const across = [...reaches()].filter(([,n])=>n < -1)
-  assert.equal(across.length,2*21*7)
+  assert.equal(across.length,2*22*9)
   assert.ok(across.every(([k,n])=>inReach(k,n)))
   const old = sidewalks(true).filter(e=>!e.reach)
   assert.ok(old.every(e=>!inReach(e.k,e.j)),'no street twice')

@@ -1,5 +1,8 @@
 import { reach } from '../../world/street/map.js'
 
+// As far inland as the opposite bank goes, past its last street.
+export const INLAND = -1366
+
 // Where the reaches' land ends at the river, and the river's own edges begin.
 export const SHORE = -128
 // And the same across the river, on the opposite bank.
@@ -13,7 +16,7 @@ export function winds({expanded,borough,crossing,edges:own}) {
   // A world can set its own edges: [axis, limit, +1 for a lower bound or -1].
   const base = own ?? [
     ['x',24-east,1], ['x',east,-1],
-    ['z',crossing ? -1272 : -134,1], ['z',north,-1]
+    ['z',crossing ? borough ? INLAND : -1272 : -134,1], ['z',north,-1]
   ]
   // On both banks the city is three times as wide as the river is open:
   // together they form an H, so the edges that apply depend on where you are.

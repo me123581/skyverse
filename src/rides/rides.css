@@ -5,3 +5,5 @@
 .ink-ride kbd {min-width:24px;padding:4px 5px;box-sizing:border-box;background:#fff3dc;color:#0f0c22;border-radius:12px;font:inherit}
 .ink-ride p {margin:0;padding:6px 14px;background:#0f0c22c9}
 .ink-ride b {font:italic 800 30px/1 'Barlow Condensed',sans-serif;color:#ffbd75}
+.ink-ride button.look {min-height:44px;font-size:16px;background:#0f0c22b0}
+.ink-fade {position:fixed;inset:0;z-index:1;background:#0f0c22;opacity:0;pointer-events:none}

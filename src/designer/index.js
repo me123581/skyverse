@@ -110,11 +110,11 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     '<p>Extra clothes:</p><div class="tools wear">'+extras.map(([id,name])=>`<button type="button" data-wear="${id}" aria-pressed="false">${name}</button>`).join('')+
     '<label><input type="color" data-d="colour"><span>Color</span></label></div>'+
     '<p>Your own 3D model (.glb, one standing character):</p><div class="tools"><button type="button" data-do="model">Load model</button><button type="button" data-do="unmodel">Remove model</button></div>'+
+    '<div class="tools share"><b>Share your character with everyone who plays. Only share one you made or have permission to use. Until you do, it stays just for you.</b><button type="button" data-do="share">Share with everyone</button></div>'+
     '<div class="bones" hidden><p>Skeleton check:</p><p class="verdict"></p><ul></ul><div class="tools"><button type="button" data-do="remake"></button></div></div>'+
     '<div class="maker" hidden><p>App icon for this character:</p><img alt="App icon preview"><div class="tools poses">'+Object.entries(poses).map(([id,[name]])=>`<button type="button" data-pose="${id}" aria-pressed="false">${name}</button>`).join('')+'</div>'+
     '<div class="tools views">'+Object.entries(views).map(([id,name])=>`<button type="button" data-view="${id}" aria-pressed="false">${name}</button>`).join('')+'</div>'+
     '<div class="tools"><label><input type="color" data-d="back"><span>Background</span></label><label class="wide"><input type="range" data-d="turn" min="-80" max="80"><span>Turn</span></label><button type="button" data-do="again">Make another</button></div></div>'+
-    '<div class="tools share" hidden><b>Keep this character to yourself, or share it with everyone? Only share one you made or have permission to use.</b><button type="button" data-do="mine">Keep it for me</button><button type="button" data-do="share">Share with everyone</button></div>'+
     '<p>Main heroes on the loading screen (pick up to 3):</p><div class="stars">'+Object.keys(cast).map(id=>`<button type="button" data-star="${id}" aria-label="${cast[id][0]}${/masked/.test(id) ? ', masked' : ''}"><img src="${poster(id)}" alt="" loading="lazy"></button>`).join('')+'</div>'+
     '<details class="allowed" hidden><summary>Which skins players can use</summary><p>Tap a skin to turn it off for everyone. You still see them all.</p><div class="choices"></div><div class="tools"><button type="button" data-do="allow">Save for everyone</button></div></details>'+
     '<details class="owner"><summary>Game owner</summary><div class="tools"><input type="password" data-d="code" aria-label="Owner code" placeholder="Owner code"><button type="button" data-do="unlock">Unlock</button></div></details>'+
@@ -342,7 +342,6 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
       old?.geometry.dispose(); old?.texture.dispose(); old?.portrait.dispose()
       present()
       last = borrowed ? null : file
-      $('.share').hidden = borrowed || !(owner || keyed)
       let kept = true
       try { await shelf('readwrite',s=>s.put(bytes,'own')); if (!borrowed) await shelf('readwrite',s=>s.put(bytes,'mine')) } catch { kept = false }
       tell(kept ? 'Playing as '+design.model : 'Playing as '+design.model+'. It was too big to remember for next time.')
@@ -365,17 +364,38 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
       }
     } catch { owner = false }
   }
+  // Asked for before the owner's code was given: goes on once it is.
+  let wanted = false
   async function share() {
-    if (!last) return
+    // The one loaded just now, or the one kept from another day.
+    if (!last && design.mine) try {
+      const kept = await shelf('readonly',s=>s.get('mine'))
+      if (kept) last = new File([kept],design.mine,{type:'model/gltf-binary'})
+    } catch { /* Nothing was kept. */ }
+    if (!last) return tell('Press Load model and pick your character first. Then press this again.',true)
+    if (!owner && !keyed) {
+      wanted = true
+      $('.owner').hidden = false; $('.owner').open = true
+      const box = $('[data-d="code"]')
+      box.scrollIntoView({block:'center'}); box.focus({preventScroll:true})
+      return tell('Only the game’s owner can share with everyone. Type your owner code here and press Unlock. You only do this once.')
+    }
+    // A name the game takes: no brackets or odd signs.
+    const name = (last.name.replace(/\.glb$/i,'').replace(/[^\w .-]+/g,' ').trim().replace(/ +/g,'-').slice(0,50).replace(/^[^\w]+/,'') || 'hero')+'.glb'
+    if (!offered(name)) return tell('This looks like a character from a film or comic, so it can’t go out to everyone. It still works just for you. Share one you made yourself.',true)
+    if (name !== last.name) last = new File([last],name,{type:'model/gltf-binary'})
     if (!owner) {
+      if (last.size > 25e6) return tell('This file is over 25 MB, which is more than GitHub’s page takes. Make it smaller first.',true)
+      const link = Object.assign(document.createElement('a'),{href:URL.createObjectURL(last),download:name})
+      link.click()
+      setTimeout(()=>URL.revokeObjectURL(link.href),20000)
       window.open(upload,'_blank','noopener')
-      return tell('GitHub is opening. Drop '+last.name+' there and press Commit changes. Everyone gets it by itself, usually within 15 minutes.')
+      return tell('GitHub is opening, and '+name+' was saved to your Downloads. Drop that file on the GitHub page and press Commit changes. Everyone gets it by itself, usually within 15 minutes.')
     }
     tell('Sharing…')
     try {
       const r = await fetch('/shared/'+encodeURIComponent(last.name),{method:'PUT',body:last})
       if (!r.ok) throw new Error((await r.json()).error || 'refused')
-      $('.share').hidden = true
       await gather()
       tell('Shared. Everyone who plays from this game can pick it now.')
     } catch (error) { tell('It could not be shared ('+error.message+'). It is still yours here.',true) }
@@ -393,8 +413,8 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     try { localStorage.setItem(code,typed) } catch { /* This time only. */ }
     $('.owner').hidden = true
     present()
-    $('.share').hidden = !last
-    tell('Owner unlocked. Load a character to share it.')
+    tell('Owner unlocked.')
+    if (wanted) { wanted = false; share() }
   }
   async function unmodel() {
     const old = model
@@ -442,7 +462,6 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     else if (what === 'again') another()
     else if (what === 'remake') remake()
     else if (what === 'unlock') unlock()
-    else if (what === 'mine') { $('.share').hidden = true; tell('Kept on this device only.') }
     else $(`[data-file="${what}"]`).click()
   })
   node.addEventListener('input',e=>{

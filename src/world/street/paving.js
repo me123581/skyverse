@@ -392,8 +392,10 @@ export function gridPlan(ctx) {
       const below=j===streets.length ? z+6 : streets[j]-6
       const face=()=>r()<.47 ? 'avenue':'express', key=()=>r()<.46?'local':'back'
       for(const [i,x] of lanes.entries()) {
-        if(j) tile(x,z-6,0,'small',12)
-        if(below>z+6) {
+        // The avenue next to the old blocks is theirs, and laid already.
+        const theirs=Math.abs(x-12)<950 && z>-1360
+        if(j&&!theirs) tile(x,z-6,0,'small',12)
+        if(!theirs&&below>z+6) {
           tile(x,z+6,0,face(),(below-z-6)/2)
           tile(x,below,Math.PI,face(),(below-z-6)/2)
         }

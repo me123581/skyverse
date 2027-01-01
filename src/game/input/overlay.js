@@ -82,7 +82,7 @@ export function overlay(on, state, invoke, canPulse=false) {
   let mode = initial
   let lastSound = state.sound, lastMusic = state.music, hidden = state.hide, fade, summit = false, shown = false
   const notice = () => {
-    output.textContent = state.boundary ? 'City limit · Turn back' : ''
+    output.textContent = ''
   }
   root.classList.add(mode)
   document.body.append(root)

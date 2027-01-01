@@ -105,6 +105,7 @@ export function* terraces(ctx){
   for(let n=0;n<=6;n++)for(let k=-1;k<=16;k++){
     if(n<6&&k>=0&&k<16)continue
     const side=k<0?-1:k>15?1:0
+    if(side&&ctx.borough===true)continue
     const width=side?96:94,depth=72
     const x=side<0?-1044:side>0?972:-920+118*k
     const z=n===6?-1355:-775-96*n

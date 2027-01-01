@@ -104,4 +104,10 @@ export function tram(ctx,line=route){
     for(const show of cars)show(s,camera.position)
   })
   ctx.trams=trams
+  // The lifts up to the platforms (rides/): the shaft's middle, its street
+  // floor and its top one, and how far out the street doors are.
+  ctx.lifts=line.stations.map(({s,y},i)=>{
+    const [x,,z]=line.world(0,0,s)
+    return {x,z_:z,yaw:line.yaw+(i?Math.PI:0),lo:-19.05,hi:y-7.6,z:i?3.225:2.04}
+  })
 }

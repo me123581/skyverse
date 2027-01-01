@@ -1,21 +1,9 @@
 {
-  "title": "The Big City update",
+  "title": "The Step Inside update",
   "notes": [
-    [
-      "Sunset City is three times wider",
-      "New streets on the left and on the right, on both banks of the river, with their own skyscrapers, shops, cars and people. Look for Copperline, Eastlight, Northgate and Saltmarket on the map."
-    ],
-    [
-      "Drive any car",
-      "Walk up to a car and press Z, or Square or X on a controller. It works in both cities."
-    ],
-    [
-      "Take a taxi",
-      "Get in the back, then open the map and pick where to go."
-    ],
-    [
-      "Ride the train and the air tram",
-      "Board at a station, or cross the river on the roof of the air tram."
-    ]
+    ["Walk around inside", "The air tram, the train and the bus now have real insides. Get on and walk about while they move. Cars and taxis have a view from the seat, with a button for the outside view."],
+    ["Elevators to the air tram", "Walk up to the tram station from the street and press Z, or Square or X on a controller, to ride up to the platform."],
+    ["No more fence", "The far bank of Sunset City is joined up, with cars and people where the wall used to be, and more city past the last street."],
+    ["Share with everyone", "The button is now always in Skins, right under Load model. It asks for the owner code the first time."]
   ]
 }

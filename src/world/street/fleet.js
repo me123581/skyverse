@@ -291,9 +291,10 @@ export function traffic(borough=false) {
     const turn=(x,z)=>[2*avenue(0)-x,-825-z]
     for(const d of [-1,1]) for(const side of [-1,1]) {
       const {avenues:lanes,crossings:rows}=overStreets(side)
-      for(const z of rows) service(sideStreet(z,d,lanes),false,0,0,false,true)
+      const own=lanes.filter(x=>Math.abs(x-12)>1000)
+      for(const z of rows) service(sideStreet(z,d,own),false,0,0,false,true)
       const pairs=[...rows,rows[0]-74].map(z=>turn(0,z)[1]).sort((a,b)=>a-b)
-      for(let i=0;i+1<lanes.length;i+=2) {
+      for(let i=side<0?1:0;i+1<lanes.length;i+=2) {
         const [x]=turn(lanes[d===1 ? i+1 : i],0), path=uptown(x,d,1.58,pairs,turn)
         const {at,center}=path
         service({...path,near:false,center:turn(center,0)[0],at(out,i,p){
@@ -721,6 +722,7 @@ export function fleet(ctx,edges,lights) {
         ready.get(type).push(mesh)
         own[slot]=null
       },
+      show(slot,on) { own[slot].mesh.visible=on },
       place({slot,x,y,z,yaw,travel},brake,turn) {
         const {mesh}=own[slot], dx=-Math.sin(yaw), dz=-Math.cos(yaw)
         mesh.visible=true

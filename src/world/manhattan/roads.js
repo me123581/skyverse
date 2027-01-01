@@ -20,15 +20,19 @@ function tar(b,x,z,w,d,color,axis,route) {
   b.quad([x,y,z+d],[x+w,y,z+d],[x+w,y,z],[x,y,z],s,[uv,uv,uv,uv])
 }
 
-function avenues(b) {
+function avenues(b,joined) {
   const rand=rng(320201)
   const tones=[0x575356,0x57525a,0x615758,0x5a565a,0x52545c,0x535257,0x534c54]
   const tint=()=>tones[Math.floor(tones.length*rand())]
   for(let n=0;n<=6;n++){
     const z=n===6?-1278:-698-96*n
-    for(const x of [-1044,972])tar(b,x,z,96,14,0x554d57,1,0)
+    if(!joined) for(const x of [-1044,972])tar(b,x,z,96,14,0x554d57,1,0)
   }
   for(let k=0;k<=16;k++)tar(b,-939+118*k,-1355,14,72,0x5a5154,-1,0)
+  if(joined) for(let k=0;k<=16;k++) {
+    tar(b,-939+118*k,-1370,14,15,0x5d5659,1,0)
+    if(k<16)tar(b,-925+118*k,-1370,104,15,0x575356,1,0)
+  }
   for(let n=0;n<=6;n++) {
     const z=-691-96*n
     for(let k=0;k<=16;k++) {
@@ -79,16 +83,29 @@ function flags(ctx,b,material,make) {
     cuts.push(start+118-9.7)
   }
   walk(ctx,b,-948,-684,1920,6,0,0xaf9a8b,false,cuts)
-  walk(ctx,b,972,-1274,1920,9,2,0x938889,false)
-  walk(ctx,b,-939,-1274,590,9,3,0x988a82,false)
-  walk(ctx,b,963,-684,590,9,1,0x988a82,false)
+  if(ctx.borough!==true)walk(ctx,b,972,-1274,1920,9,2,0x938889,false)
+  else {
+    // The avenues run on past the last old blocks to one more street.
+    for(let k=0;k<16;k++) {
+      const x=-920+118*k, z=-1355
+      walk(ctx,b,x+99,z+81,104,9,2,0x938889,false)
+      walk(ctx,b,x-5,z+72,72,5,1,0x988a82,false)
+      walk(ctx,b,x+99,z,72,5,3,0x988a82,false)
+    }
+    walk(ctx,b,972,-1370,1920,10,2,0x938889,false)
+  }
+  // Where the city goes on either side, its own pavements take over.
+  if(ctx.borough!==true) {
+    walk(ctx,b,-939,-1274,590,9,3,0x988a82,false)
+    walk(ctx,b,963,-684,590,9,1,0x988a82,false)
+  }
 }
 
 export function roads(ctx,make) {
   const bed=new Batch(),material=patina(ctx,surface(ctx))
-  avenues(bed)
+  avenues(bed,ctx.borough===true)
   flags(ctx,bed,material,make)
   bed.build(ctx,{name:'Island • Avenues and granite walks',material,shadow:false})
   for(const k of busStops)boarding(ctx,make,-873+118*k)
-  edges(ctx,make)
+  if(ctx.borough!==true) edges(ctx,make)
 }

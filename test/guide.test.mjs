@@ -40,7 +40,7 @@ test('the gamepad page follows the standard pad as gamepad.js reads it',()=>{
   assert.deepEqual(row('gamepad','Swing (hold, in the air)'),['RT','R2'])
   assert.deepEqual(row('gamepad','Jump, and zip in the air'),['A','Cross'])
   assert.deepEqual(row('gamepad','Dive').slice(0,2),['B','Circle'])
-  assert.deepEqual(row('gamepad','Wings'),['Y','Triangle'])
+  assert.deepEqual(row('gamepad','Wings, or the view in a car'),['Y','Triangle'])
   assert.deepEqual(row('gamepad','Big map'),['D-pad up'])
   assert.deepEqual(row('gamepad','Restart'),['View','Create'])
   assert.deepEqual(row('gamepad','Menu, map and skins'),['Menu','Touchpad','PS'])
