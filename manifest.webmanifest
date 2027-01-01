@@ -1,7 +1,7 @@
 {
   "name": "Skyverse",
   "short_name": "Skyverse",
-  "start_url": "./",
+  "start_url": "./?play",
   "display": "fullscreen",
   "display_override": [
     "fullscreen",
