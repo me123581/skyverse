@@ -261,7 +261,7 @@ function realtime(ctx,game,wardrobe){
   state.style=proof?'comic':chosenStyle()
   const missions=island&&!proof&&!linkedMap()&&(!__QA__||params.has('roam'))
   let news=null
-  let racing=false,story=null,rides=null,shops=null
+  let racing=false,story=null,rides=null,shops=null,boards=null
   const chapter=()=>{try{const i=sessionStorage.getItem('skyverse-chapter');sessionStorage.removeItem('skyverse-chapter');return /^[0-9]$/.test(i)?Number(i):null}catch{return null}}
   // This version is for one player: nothing of multiplayer is offered or asked for.
   const solo=!__QA__||params.has('roam')
@@ -469,10 +469,13 @@ function realtime(ctx,game,wardrobe){
   }})
   ui.menu.offer(character)
   import('./lineup.js').then(m=>document.querySelector('.ink-controls .actions').style.setProperty('--poster',`url("${m.at(m.lineup()[0])}")`))
+  if(solo&&!proof)import('./billboards.js').then(m=>{boards=m.billboards(ctx,game.motor);if(__QA__)globalThis.boards=boards}).catch(error=>console.warn('Billboards',error))
   if(solo&&!proof)import('./rides/index.js').then(m=>{
     rides=m.rides({ctx,game,blocked:()=>state.paused||!!trip||!!courses?.holds||!!story?.scene,
       busy:()=>!!story?.busy,device:()=>ui.device,pad:()=>padKind()==='playstation'?'□':'X',
       sound:play=>sound.effect((audio,out)=>play(audio,out)),
+      // What a clothes shop has.
+      clothes:{list:()=>wardrobe.list.filter(l=>l.open).map(l=>l.set.id),worn:()=>wardrobe.worn.id,name:()=>wardrobe.worn.name,choose:id=>character.wear(id)},
       beep(){sound.effect((bell,out)=>chime(bell,out,6,false))},map(){setTimeout(()=>{if(!state.paused&&rides?.picking)actions.map()})}})
     if(__QA__)globalThis.rides=rides
     refresh=true
@@ -799,6 +802,7 @@ function realtime(ctx,game,wardrobe){
       game.step(input,look)
       if(race.roaming)story?.step(beat)
       rides?.step()
+      boards?.step(1/30)
       // A dance ended by a step, a jump or a swing takes its note with it.
       dancing.watch()
       ui.feel?.(game.motor.action)

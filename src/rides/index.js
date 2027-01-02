@@ -16,6 +16,7 @@ import { railway } from './rail.js'
 import { clock as railClock } from '../world/rail/clock.js'
 import { mapName } from '../map.js'
 import { interior, coach, bus, lift, makes } from './interior.js'
+import { streets, visit } from '../shops/index.js'
 import { cast, palette } from '../world/sidewalk/wardrobe.js'
 import './rides.css'
 
@@ -26,7 +27,7 @@ const cabin = number => { const f = number === 1 ? 1 : -1; return {x0:-1.56,x1:1
 const blank = input => Object.fromEntries(Object.entries(input).map(([k,v])=>[k,typeof v === 'number' ? 0 : typeof v === 'boolean' ? false : v]))
 const words = ['Where to, hero? Pick a spot on the map.','First time I had a hero in the back seat!','My sister saw you over the river. Nobody believed her.','No rope marks on the seats, please.','Traffic is easy. It is the pigeons you have to watch.']
 
-export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()=>'keyboard',pad = ()=>'X',sound = null,beep = ()=>{},map = ()=>{}}) {
+export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()=>'keyboard',pad = ()=>'X',sound = null,beep = ()=>{},map = ()=>{},clothes = null}) {
   const {motor,lens} = game, cars = ctx.cars, left = []
   const node = document.createElement('section')
   node.className = 'ink-ride'; node.hidden = true
@@ -69,6 +70,7 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
     if (p) list.push(box(ride.kind,p.x,p.z,p.yaw))
     return list
   }
+  const town = cars ? streets(ctx,motor,(x,y,z)=>floor(x,y,z)) : null
   const trains = t => ctx.railcars?.(t) ?? []
   const trams = (t,p) => (ctx.trams?.(t,p) ?? []).filter(b=>b.id%10 === 0)
 
@@ -92,6 +94,8 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
     const me = motor.position, t = game.t
     hint = ''
     if (!['ground','land'].includes(motor.action.mode)) return null
+    const shop = town?.at(me)
+    if (shop) return {kind:'shop',shop,text:'Go into '+shop.name}
     for (const s of ctx.lifts ?? []) {
       const [u,v] = inward({x:s.x,z:s.z_,yaw:s.yaw},me.x,me.z)
       if (Math.abs(me.y-s.lo) < 2.5 && Math.hypot(u,v) < s.z+3.6) return {kind:'lift',stop:s,up:true,text:'Take the elevator up'}
@@ -167,6 +171,10 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
     settle(kind){ if (kind === 'bus' || kind === 'train' || kind === 'tram') enter() },
     unsettle(){ ride.room = null },
     map(list){ if (list.length) map(); else say('This one ends here. Get off and take another.',5) },
+    // A shop's room (shops/index.js) is no vehicle's: it brings its own.
+    sound,clothes,people:()=>ride.riders ?? [],
+    inside(room,mesh,people){ ride.room = room; ride.mesh = mesh; ride.riders = guests(people); ride.frame = frame(); ride.yaw = ride.frame.yaw; ride.speed = {x:0,y:0,z:0} },
+    outside(){ if (ride.mesh) ride.mesh.visible = false; ride.room = ride.mesh = ride.riders = null },
     finish(p){
       const {trip} = ride
       if (ride.mesh) ride.mesh.visible = false
@@ -202,7 +210,7 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
   }
   const marks = () => [...(ctx.metro ?? []).map(s=>({kind:'metro',x:s.x,z:s.z,name:s.name})),
     ...(ctx.tramEnds ?? []).map(s=>({kind:'tram',x:s.x,z:s.z,name:s.name})),
-    ...busStops().map(s=>({kind:'bus',x:s.x,z:s.z,name:s.name}))]
+    ...busStops().map(s=>({kind:'bus',x:s.x,z:s.z,name:s.name})),...town?.marks ?? []]
   const going = []
   function body() {
     if (ride.trip) return ride.trip.post()
@@ -211,6 +219,7 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
   }
   // Where the room is now: its floor's middle, and how it is turned.
   function frame() {
+    if (ride.kind === 'shop') return ride.trip.floor()
     if (ride.kind === 'lift') {
       // The cab has no windows: it is drawn in the open air over the
       // station, where no floor of the building can cut through it.
@@ -266,6 +275,7 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
   })
   function board(o) {
     ride = {...o}
+    if (o.kind === 'shop') { ride.trip = visit(host,o); game.wing.close(); game.seat(seat); offer = null; return }
     if (o.kind === 'train') {
       // Before the trip starts: a train may be boarded from its roof.
       ride.trip = railway(host,o)
@@ -581,6 +591,7 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
     for (const trip of [...going]) if (!trip.drift(dt)) going.splice(going.indexOf(trip),1)
     patrol(dt)
     christen()
+    town?.step(dt)
     const c = ride?.kind === 'car' ? ride.car : null
     ctx.driven = c && {x:c.x,z:c.z,dx:-Math.sin(c.yaw),dz:-Math.cos(c.yaw)}
     if (c || extras) (extras ??= trim(ctx,cars)).place(c,c && !ride.close,game.t)
@@ -616,6 +627,6 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
   // For the map: the stops to choose from, and a choice made.
   const trip = () => ride?.trip?.picking ? ride.trip : null
   return {get stops(){return trip()?.stops ?? null},get picking(){return trip()?.kind ?? null},pick:stop=>trip()?.pick(stop),anywhere:(x,z)=>trip()?.anywhere(x,z),
-    get marks(){return marks()},
+    get marks(){return marks()},get town(){return town},
     test:()=>left,railClock,act,honk,step,draw,leave,view,get ride(){return ride},get driving(){ return ride?.kind === 'car' }, get on(){return !!ride},get kind(){return ride?.kind ?? null},get offer(){return offer},get car(){return ride?.car ?? null},board,find}
 }

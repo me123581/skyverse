@@ -1,41 +1,71 @@
 {
- "title": "The All Aboard update",
+ "title": "The Open for Business update",
  "date": "2027-01-02",
  "notes": [
   [
-   "Ride the metro like a passenger",
-   "Wait on the platform, walk in when the doors open, scan your ticket and sit down. Then pick your station, and watch the ride or skip it."
+   "Shops you can go inside",
+   "Burgers, pizza, tacos, doughnuts, strawberries, clothes and corner shops, all over both cities. They are marked on the map."
   ],
   [
-   "The air tram too",
-   "Real sliding doors, a bench by the window, and the far side of the river one press away."
+   "Sit by the window and eat",
+   "Pick a booth, order, open the box, then keep tapping R2 to take bites. The window shows the real street outside."
   ],
   [
-   "More metro stations",
-   "Stations have elevators, benches and name boards, and every train stops at each one."
+   "Try on clothes",
+   "Step up to the racks in a clothes shop and keep what you like."
   ],
   [
-   "Stations and bus stops on the map",
-   "Blue marks are the metro, pink the air tram, green the bus."
+   "Stop a robbery",
+   "Some shops are being robbed when you walk in. Strike when they come close."
   ],
   [
-   "Much faster cars",
-   "Over 130 mph, with quicker brakes. Dials that move, more on the dashboard, and plates, exhaust and brake lights outside."
+   "Go to the cinema",
+   "Take a seat. The Skyverse trailer and two free films, Sintel and Tears of Steel, play on repeat. Or play a video of your own."
   ],
   [
-   "A clear lane",
-   "While you drive, traffic keeps out of the lane in front of you."
-  ],
-  [
-   "A controller keyboard you can see",
-   "The letter you are on is big and gold. X or Square deletes, Y or Triangle is space."
-  ],
-  [
-   "Made by Khalil",
-   "Say hello to the maker."
+   "Billboards",
+   "Six designs up on the rooftops, all over the city. Made by Khalil!"
   ]
  ],
  "past": [
+  {
+   "title": "The All Aboard update",
+   "date": "2027-01-02",
+   "notes": [
+    [
+     "Ride the metro like a passenger",
+     "Wait on the platform, walk in when the doors open, scan your ticket and sit down. Then pick your station, and watch the ride or skip it."
+    ],
+    [
+     "The air tram too",
+     "Real sliding doors, a bench by the window, and the far side of the river one press away."
+    ],
+    [
+     "More metro stations",
+     "Stations have elevators, benches and name boards, and every train stops at each one."
+    ],
+    [
+     "Stations and bus stops on the map",
+     "Blue marks are the metro, pink the air tram, green the bus."
+    ],
+    [
+     "Much faster cars",
+     "Over 130 mph, with quicker brakes. Dials that move, more on the dashboard, and plates, exhaust and brake lights outside."
+    ],
+    [
+     "A clear lane",
+     "While you drive, traffic keeps out of the lane in front of you."
+    ],
+    [
+     "A controller keyboard you can see",
+     "The letter you are on is big and gold. X or Square deletes, Y or Triangle is space."
+    ],
+    [
+     "Made by Khalil",
+     "Say hello to the maker."
+    ]
+   ]
+  },
   {
    "title": "The Open Road update",
    "date": "2027-01-02",

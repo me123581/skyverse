@@ -312,7 +312,29 @@ function ticket(u) {
   s.arms=[arm(),arm({up:mix(-.15,1.0,out),out:mix(.33,.26,out),elbow:mix(.36,.62,out),wrist:-.1*out,fist:mix(.25,.62,out),twist:.5*out})]
   return s
 }
-const HELD=[{id:'sit',steps:[[sit,60]],length:60},{id:'cab',steps:[[cab,60]],length:60},{id:'ticket',steps:[[ticket,30]],length:30}]
+// Food held ready in front of the chest, a bite of it, and a punch.
+function hold(u) {
+  const s=stand()
+  s.chest=[.03+.006*sin(u*1.8),.05,0]; s.head=[.14,.04*sin(u*.7),0]
+  s.arms=[arm({up:.1,out:.5,cross:.8,elbow:2.0,fist:.4}),arm({up:.13,out:.51,cross:.85,elbow:2.1,wrist:-.1,fist:.5})]
+  return s
+}
+function bite(u) {
+  const s=hold(u), up=smooth(0,.2,u)-smooth(.36,.62,u)
+  s.head=[mix(.14,-.04,up)+.07*sin(u*30)*smooth(.4,.5,u)*(1-smooth(.8,.95,u)),0,0]; s.neck=[.06+.08*up,0,0]
+  s.arms[1]=arm({up:mix(.13,.89,up),out:mix(.51,.05,up),cross:mix(.85,.4,up),elbow:mix(2.1,2.4,up),wrist:-.1,fist:.5})
+  return s
+}
+// The same at a table.
+const seated=f=>u=>{const s=f(u),low=sit(u); return {...s,cx:low.cx,cy:low.cy,cz:low.cz,hip:low.hip,legs:low.legs}}
+function punch(u) {
+  const s=stand(), out=smooth(.02,.14,u)-smooth(.22,.48,u)
+  s.chest=[.1*out,-.5*out,0]; s.cz=.1*out
+  s.legs=[leg(1,{z:-.16*out}),leg(-1,{z:.28*out,bend:.3*out})]
+  s.arms=[arm({up:.5,out:.3,cross:.3,elbow:1.5,fist:1}),arm({up:mix(.4,1.5,out),out:mix(.3,.1,out),cross:.25*out,elbow:mix(1.5,.1,out),fist:1,straight:out})]
+  return s
+}
+const HELD=[{id:'hold',steps:[[hold,60]],length:60},{id:'bite',steps:[[bite,1]],length:1},{id:'dine',steps:[[seated(hold),60]],length:60},{id:'dinebite',steps:[[seated(bite),1]],length:1},{id:'punch',steps:[[punch,.5]],length:.5},{id:'sit',steps:[[sit,60]],length:60},{id:'cab',steps:[[cab,60]],length:60},{id:'ticket',steps:[[ticket,30]],length:30}]
 const FADE=.22
 
 function blend(a,b,w) {

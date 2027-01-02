@@ -224,6 +224,8 @@ export function outfitPanel({wardrobe, name = null}) {
   }
   return {node, open, paint, navigate, guests, people:()=>wardrobe.people.filter(p=>!hidden.has(p.id)).map(p=>({id:p.id,name:p.name,face:p.picture})),
     person:()=>wardrobe.person.id,
+    // Put on from a shop's rack, with no button of this panel pressed.
+    wear(id){ const answer = wardrobe.choose(id); paint(); return answer },
     call:id=>id.startsWith('guest:') ? visitors.pick(id.slice(6),tell) : call(id),
     limit(next) { hidden = next; for (const b of cast.children) if (b.dataset.person) b.hidden = hidden.has(b.dataset.person) },
     // For the menu's entry: its words, and the portrait of the person playing.

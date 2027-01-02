@@ -23,6 +23,7 @@ public class Main extends Activity {
     if (e.equals("json")) return "application/json";
     if (e.equals("webmanifest")) return "application/manifest+json";
     if (e.equals("mp3")) return "audio/mpeg";
+    if (e.equals("mp4")) return "video/mp4";
     if (e.equals("png")) return "image/png";
     if (e.equals("jpg")) return "image/jpeg";
     if (e.equals("webp")) return "image/webp";

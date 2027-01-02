@@ -1,7 +1,7 @@
 // The stations of the elevated lines: a platform to either side of the
 // tracks, four bays long, each with a lift down to the street. Local X runs
 // along the track from the station's middle, Z across it.
-import { CanvasTexture, Mesh, PlaneGeometry, SRGBColorSpace } from 'three'
+import { CanvasTexture, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace } from 'three'
 import { Batch } from '../batch.js'
 import { line } from './plan.js'
 
@@ -75,7 +75,7 @@ function boards(ctx,stations) {
 export function stations(ctx,list) {
   if (!list.length) return
   const sign = typeof document === 'object' && document.createElement ? boards(ctx,list) : null
-  const wood_ = sign && ctx.material({map:sign.map,shadow:false})
+  const wood_ = sign && new MeshBasicMaterial({map:sign.map,color:0xded8ce})
   list.forEach((s,i)=>{
     const b = new Batch(), cos = Math.cos(s.yaw), sin = Math.sin(s.yaw)
     const at = (u,v) => [s.x+cos*u+sin*v,s.z+cos*v-sin*u]
