@@ -35,6 +35,13 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Content-Security-Policy: frame-ancestors 'none'
   X-Frame-Options: DENY
+/assets/*.mp4
+  Content-Type: video/mp4
+  Cache-Control: public,max-age=31536000,immutable
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
 /assets/*.webp
   Content-Type: image/webp
   Cache-Control: public,max-age=31536000,immutable
