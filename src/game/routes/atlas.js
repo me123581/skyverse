@@ -19,6 +19,9 @@ import { perf } from '../../perf.js'
 const { paper, ink, cool, ground, river, arrow, roofs } = colours
 const sun = '#ffbd75', green = '#3b5e55', deck = '#8d84ad', rail = '#6f6390'
 // The names, one module for each city, fetched when its map first opens.
+// The round marks: letter, colour, what it is, and how fast it grows.
+const kinds = {metro:['M','#2f6fd0','Metro station',40],tram:['T','#c0417a','Air tram',40],bus:['B','#2f8f5b','Bus stop',16],
+  food:['F','#e2622b','Food',22],clothes:['C','#8a4fc4','Clothes',22],cinema:['▶','#c9302c','Cinema',40],store:['S','#a9781f','Store',22]}
 const lists = { manhattan:()=>import('./places/manhattan.js'), sunset:()=>import('./places/sunset.js') }
 // Pixels of plan the city gets at most, and on the low graphics tier; the closest view.
 const PLAN = 2.4e6, PLAN_LOW = 1.2e6, CLOSEST = 2
@@ -51,7 +54,7 @@ const looks = {
 // `aim(x, z)`, the spot a pick comes to, or null; `go(x, z)`, the move
 // itself, once confirmed. `routes()`, the course
 // raced now, when it is not the city's own.
-export function atlas({ host, view, race, routes=()=>race, camera, motor, low=false, device=()=>'keyboard', trip=null, missions=()=>[], stops=()=>null }) {
+export function atlas({ host, view, race, routes=()=>race, camera, motor, low=false, device=()=>'keyboard', trip=null, missions=()=>[], spots=()=>[], stops=()=>null }) {
   let made = null, sheet, canvas, c, how, from = null, bar, roam = false, pin = null, tap = null
   let plan = null, preparing = null, v = null, limits = [1e-3,CLOSEST], box = null
   let tilt = true, line = null
@@ -79,6 +82,7 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
           <button type="button" data-go="no" aria-label="Cancel">${marks.close}</button>
         </div>
       </div>
+      <p class="key" hidden></p>
       <div class="stops" role="group" aria-label="Stops" hidden></div>
       <p class="how"></p>`
     host.querySelector('.stops').addEventListener('click',e=>{ const b = e.target.closest('[data-stop]'); if (b) trip?.stop?.(line?.[b.dataset.stop]) })
@@ -646,6 +650,18 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
         c.textAlign = 'left'; c.lineWidth = 4; c.strokeText(s.name,x+19,y+1); c.fillStyle = sun; c.fillText(s.name,x+19,y+1)
       })
     }
+    // Stations, bus stops and shops: a small round mark for each, with a
+    // letter and then its name as the map comes closer.
+    if (!line) for (const m of spots()) {
+      const [x,y] = project(v,m.x,m.z), [letter,colour,, least] = kinds[m.kind] ?? kinds.bus
+      if (x < -30 || y < -30 || x > v.width+30 || y > v.height+30) continue
+      const r = Math.min(13,Math.max(m.kind === 'bus' ? 3.6 : 6,v.s*least))
+      c.globalAlpha = 1; c.beginPath(); c.arc(x,y,r,0,2*Math.PI); c.fillStyle = colour; c.fill(); c.lineWidth = r > 6 ? 2.4 : 1.2; c.strokeStyle = r > 6 ? paper : ink; c.stroke()
+      if ('letterSpacing' in c) c.letterSpacing = '0px'
+      c.textAlign = 'center'; c.textBaseline = 'middle'
+      if (r > 6) { c.font = 'italic 800 '+r*1.45+"px 'Barlow Condensed',sans-serif"; c.fillStyle = paper; c.fillText(letter,x-.5,y+.7) }
+      if (v.s > .55 && m.name) { c.font = "italic 800 15px 'Barlow Condensed',sans-serif"; c.lineWidth = 4; c.lineJoin = 'round'; c.strokeStyle = ink; c.strokeText(m.name,x,y+r+10); c.fillStyle = paper; c.fillText(m.name,x,y+r+10) }
+    }
     for (const m of line ? [] : missions()) {
       const [x,y] = project(v,m.x,m.z), r = m.here ? 15 : 12
       c.globalAlpha = 1
@@ -773,6 +789,10 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
     line = roam ? stops() : null
     const sign = host.querySelector('.stops')
     sign.hidden = !line
+    // What the marks mean: only the kinds this city has.
+    const key = host.querySelector('.key'), here = line ? [] : [...new Set(spots().map(m=>m.kind))]
+    key.hidden = !here.length
+    key.innerHTML = here.map(k=>'<span><i style="background:'+kinds[k][1]+'">'+kinds[k][0]+'</i>'+kinds[k][2]+'</span>').join('')
     sign.replaceChildren(...(line ?? []).map((s,i)=>{ const b = document.createElement('button'), n = document.createElement('b'); b.type = 'button'; b.dataset.stop = i; n.textContent = i+1; b.append(n,s.name); return b }))
     if (line) how.textContent = trip.fixed?.() ? 'Choose your stop' : 'Choose a stop, or pick any spot on the map'
     // The card takes the keys (+, -, the arrows), with no ring on the map.

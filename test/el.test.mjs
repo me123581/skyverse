@@ -35,8 +35,25 @@ test('an inland train runs from one car barn to the other without a jump',()=>{
       const here=then.filter(b=>b.inside&&b.line===s).map(b=>b.x)
       for (const b of now.filter(b=>b.inside&&b.line===s)) {
         const x=b.x+b.vx*step, barn=b.direction>0 ? east+b.w*.5 : west-b.w*.5
-        assert.ok(here.some(h=>Math.abs(h-x)<1e-6) || Math.abs(x-barn)<1,`line ${s} at ${t}`)
+        assert.ok(here.some(h=>Math.abs(h-x)<.01) || Math.abs(x-barn)<1,`line ${s} at ${t}`)
       }
     }
   }
+})
+
+test('every train calls at every station, stands still there, and keeps clear of the next',async()=>{
+  const {timetable,halts,halt}=await import('../src/world/el/plan.js')
+  const table=timetable(1000,[200,600])
+  assert.ok(Math.abs(table.at(table.total).s-1000)<1e-6)
+  for (let t=0;t<table.total;t+=.1) assert.ok(table.at(t+.1).s>=table.at(t).s-1e-9)
+  const seen=new Set()
+  for (let t=0;t<600;t+=.5) {
+    const boxes=schedule(t).filter(b=>b.inside)
+    for (const b of boxes) if (b.dwell>0 && b.dwell<halt-.1) {
+      assert.ok(Math.abs(b.x-bents[halts[b.station]])<1e-6 && Math.abs(b.vx)<1e-6)
+      seen.add(b.line+':'+b.station)
+    }
+    for (const a of boxes) for (const b of boxes) if (a!==b && a.line===b.line) assert.ok(Math.abs(a.x-b.x)>a.w+5)
+  }
+  assert.equal(seen.size,2*halts.length)
 })

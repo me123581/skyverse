@@ -20,7 +20,8 @@ const go = e => { e.focus({preventScroll:true}); e.scrollIntoView?.({block:'near
 
 // 0 presses, -1 and 1 go left and right, -2 and 2 up and down.
 export function walk(scope,step) {
-  const pad = scope.querySelector('.letters')
+  // Open letters take the gamepad wherever in the page they are.
+  const pad = globalThis.document?.querySelector?.('.letters') ?? scope.querySelector('.letters')
   if (pad) scope = pad
   const list = found(scope)
   if (!list.length) return false
@@ -54,28 +55,45 @@ function press(e) {
 }
 
 // A keyboard of buttons for a field, in the same dialog, so it is on top.
+// Its other buttons have jobs of their own (typed), shown along the bottom.
 export function letters(field) {
   const box = document.createElement('div')
   box.className = 'letters'
   box.setAttribute('role','dialog'); box.setAttribute('aria-label','Keyboard')
-  const said = document.createElement('output'), secret = field.type === 'password'
-  let big = false
-  const show = () => { said.textContent = secret ? '•'.repeat(field.value.length) : field.value || ' ' }
-  const close = () => { box.remove(); go(field) }
-  box.close = close
-  const key = (text,act,wide) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; if (wide) b.className = 'wide'; b.addEventListener('click',e=>{ e.stopPropagation(); act(b); show() }); return b }
-  const put = b => { if (field.maxLength > 0 && field.value.length >= field.maxLength) return; field.value += b.textContent; send(field,'input') }
-  const rows = ['1234567890','qwertyuiop','asdfghjkl-','zxcvbnm._@'].map(r=>{ const d = document.createElement('div'); d.append(...[...r].map(c=>key(c,put))); return d })
-  const last = document.createElement('div')
-  last.append(key('ABC',()=>{ big = !big; for (const b of box.querySelectorAll('button:not(.wide)')) b.textContent = big ? b.textContent.toUpperCase() : b.textContent.toLowerCase() },true),
-    key('Space',()=>{ if (!(field.maxLength > 0 && field.value.length >= field.maxLength)) { field.value += ' '; send(field,'input') } },true),
-    key('Delete',()=>{ field.value = field.value.slice(0,-1); send(field,'input') },true),key('Done',()=>{ send(field,'change'); close() },true))
-  box.append(said,...rows,last)
-  box.addEventListener('keydown',e=>{ e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); close() } })
+  const title = document.createElement('p'), said = document.createElement('output'), secret = field.type === 'password'
+  title.textContent = field.labels?.[0]?.querySelector('span')?.textContent || field.getAttribute('aria-label') || field.placeholder || 'Type here'
+  let big = !field.value, first = big
+  const make = (text,act,wide) => { const k = document.createElement('button'); k.type = 'button'; k.textContent = text; if (wide) k.className = 'wide'; k.addEventListener('click',e=>{ e.stopPropagation(); act(k); show() }); return k }
+  const full = () => field.maxLength > 0 && field.value.length >= field.maxLength
+  const show = () => {
+    said.textContent = secret ? '•'.repeat(field.value.length) : field.value
+    box.classList.toggle('full',full())
+    for (const k of box.querySelectorAll('button:not(.wide)')) k.textContent = big ? k.textContent.toUpperCase() : k.textContent.toLowerCase()
+    shift.classList.toggle('on',big)
+  }
+  const put = c => { if (full()) return; field.value += c; if (first) big = first = false; send(field,'input') }
+  const rows = ['1234567890','qwertyuiop','asdfghjkl-','zxcvbnm._@'].map(r=>{ const d = document.createElement('div'); d.append(...[...r].map(c=>make(c,k=>put(k.textContent)))); return d })
+  const does = {
+    shift(){ big = !big; first = false },
+    space(){ put(' ') },
+    delete(){ field.value = field.value.slice(0,-1); send(field,'input') },
+    done(){ send(field,'change'); box.remove(); go(field) }
+  }
+  const last = document.createElement('div'), shift = make('ABC',does.shift,true)
+  last.append(shift,make('Space',does.space,true),make('Delete',does.delete,true),make('Done',does.done,true))
+  const sony = document.body.classList.contains('pad-sony'), help = document.createElement('p')
+  help.className = 'help'
+  help.innerHTML = (sony ? [['✕','Type'],['□','Delete'],['△','Space'],['L1','Capitals'],['OPTIONS','Done']] : [['A','Type'],['X','Delete'],['Y','Space'],['LB','Capitals'],['MENU','Done']]).map(([k,w])=>'<span><kbd>'+k+'</kbd> '+w+'</span>').join('')
+  box.append(title,said,...rows,last,help)
+  box.does = name => { does[name](); if (box.isConnected) show() }
+  box.close = does.done
+  box.addEventListener('keydown',e=>{ e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); does.done() } })
   ;(field.closest('dialog') ?? document.body).append(box)
   show()
-  go(box.querySelector('button'))
+  go(rows[1].firstChild)
 }
+// A button's own job while the letters are open: 'delete', 'space', 'shift' or 'done'.
+export function typed(name) { const box = globalThis.document?.body ? document.querySelector('.letters') : null; box?.does(name); return !!box }
 // Shuts the letters, if they are open.
 export function unletter() { const box = globalThis.document?.body ? document.querySelector('.letters') : null; box?.close(); return !!box }
 

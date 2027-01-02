@@ -1,5 +1,6 @@
 import { cast, palette } from '../../sidewalk/wardrobe.js'
 import { period, stationTime } from '../route.js'
+import { clock as ahead } from '../clock.js'
 import { rise } from './stairs.js'
 import { staircase, climb, stepPose } from './walk.js'
 
@@ -115,7 +116,7 @@ export function passengers(ctx,S,id,d,deck,track,minZ,maxZ,shadow) {
     const eye=camera.position
     if(Math.abs(eye.x-S)>147 || Math.abs(eye.z-track)>143 || eye.y>129)return
     for(const {place,arrival,actor:a} of riders) {
-      const age=t-arrival
+      const age=t+ahead.main-arrival
       if(!place(a,age-3*period*Math.floor(age/(3*period))))continue
       const opening=smooth((a.z-3.182)*3.61)
       const onSidewalk=a.floor===ground

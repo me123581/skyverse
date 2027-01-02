@@ -752,6 +752,15 @@ export function fleet(ctx,edges,lights) {
         }
         return null
       },
+      // Everywhere the traffic runs: each moving car's place at these times.
+      spread(kind,times) {
+        const out=new Float32Array(cars.length*4), list=[]
+        for(const t of times) {
+          positions(out,t)
+          for(let i=0;i<start;i++) if(kind(cars[i].type,i)) list.push({x:out[4*i],z:out[4*i+1],dx:out[4*i+2],dz:out[4*i+3]})
+        }
+        return list
+      },
       take(i) {
         cars[i].taken=true
         if(i<moving) return
@@ -861,12 +870,15 @@ export function fleet(ctx,edges,lights) {
     // Fewer cars on the road while the player drives. One comes or goes only
     // where nobody is looking, or far down the street.
     const share=ctx.siren?.2:ctx.calm?.35:1
+    // And none in the driver's own lane: the rest keep to the one beside it.
+    const me=ctx.calm && ctx.driven
+    const mine=(x,z)=>{ const u=x-me.x,v=z-me.z,a=u*me.dx+v*me.dz; return a>-60 && a<700 && Math.abs(u*me.dz-v*me.dx)<2.7 }
     let kept=0
     for(const i of active) {
       const car=cars[i], j=4*i
       if(i<start && !car.taken) {
-        const gone=(i*.618034)%1>=share
-        if(gone!==!!car.away && ((poses[j]-viewer.x)**2+(poses[j+1]-viewer.z)**2>230**2 || !seen(poses[j],poses[j+1]))) car.away=gone
+        const own=!!me && mine(poses[j],poses[j+1]), gone=(i*.618034)%1>=share || own
+        if(gone!==!!car.away && ((poses[j]-viewer.x)**2+(poses[j+1]-viewer.z)**2>(own?120:230)**2 || !seen(poses[j],poses[j+1]))) car.away=gone
       }
       if(!car.taken && !car.away) active[kept++]=i
     }

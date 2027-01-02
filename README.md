@@ -2,6 +2,8 @@
 
 Swing and glide across a painted New York as Vesper, Relay or Static, ride its trains, answer calls for help, and stop five thieves.
 
+**Made by Khalil.**
+
 ### [Play online](https://me123581.github.io/skyverse/) · [Download for Mac, Windows and Android](https://me123581.github.io/skyverse/#get)
 
 [![The Skyverse home page](docs/skyverse-home.webp)](https://me123581.github.io/skyverse/)

@@ -251,7 +251,7 @@ test('what the trains\' bodywork held from the first frame, and holds now',async
     const before = built({approach:false,low}), island = built({low})
     // Both services' vertices, and an index list for each of twelve trains:
     // on the card from the first frame, wherever the player was.
-    assert.equal(MB(weight(before)),4.99)
+    assert.equal(MB(weight(before)),5.14)
     assert.equal(weight(island),0)
     const {train} = running(before,31)
     const eye = new T.Vector3(train.x,30,train.z+300)

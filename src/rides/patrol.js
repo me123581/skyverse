@@ -1,7 +1,7 @@
 // The city patrol: a car quicker than the rest, with a light bar and a siren.
 import * as T from 'three'
 export const PAINT = 0x20315f
-export const QUICK = 1.28
+export const QUICK = 1.16
 // The light bar at time t: [left, right] lit or not, each twice in turn.
 export const flash = t => { const k = Math.floor(t*9)%8; return [k === 0 || k === 2,k === 4 || k === 6] }
 

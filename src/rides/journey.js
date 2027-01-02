@@ -3,6 +3,7 @@
 // stop on the map, rides there or skips the ride, and steps out again.
 import { along, roll, stations, way } from './line.js'
 import { inward, outward } from './room.js'
+import { passed } from './stops.js'
 import { door } from './door.js'
 
 export const ROAD = -19.2
@@ -135,7 +136,9 @@ export function journey(h,o) {
   const sitting = () => local(make.seats[0].x,make.seats[0].z-.38)
   function sit() { to('sit'); beeped = false }
   function choose() {
-    stops = stations(line,h.name).filter(p=>p.s > me.s+30)
+    // A bus calls where the map marks its stops; a taxi anywhere.
+    const marked = o.kind === 'bus' ? passed(line,h.busStops(),{from:me.s+30}) : []
+    stops = marked.length > 1 ? marked : stations(line,h.name).filter(p=>p.s > me.s+30)
     h.map(stops)
   }
   // Picked on the map: one of its stops, or for a taxi anywhere at all.

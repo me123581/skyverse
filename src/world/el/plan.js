@@ -1,6 +1,8 @@
 // The inland elevated line. It runs east and west above the cross street
 // south of the raised park, through the row houses and the towers, from
 // one car barn to the other. Kept high, so the street beneath is clear.
+import { clock as ahead } from '../rail/clock.js'
+
 export const line = {
   z: 1589,
   bay: 82/3,
@@ -22,26 +24,41 @@ const first = 82*-8+39+1/3, before = 12, count = 71
 export const bents = Array.from({length:count},(_,i) => first+(i-before)*line.bay)
 export const west = bents[0], east = bents.at(-1)
 
-// Two services, each two trains on a fixed clock, kept to the same times
-// over the row houses and the towers as before the line was extended. A
-// third box per service carries whichever train is out on the stretch past
-// the row houses at that moment. A train between the car barns is visible;
-// one inside them is parked far below the street, so the number of moving
-// supports never changes.
-const cars = [6,5], period = 120, gap = 60, start = bents[before]
+// The trains of a service call at every station (el/stations.js): they brake
+// to a stand with their middle at the platform's, wait, and pull away.
+export const halt = 18, braking = 10.4
+// `stops`: metres travelled at each, in order. at(t): {s, dwell, stop}, dwell
+// the seconds since it came to rest at that stop, negative while it brakes.
+export function timetable(run,stops,v = line.speed) {
+  const lost = halt+braking, arrive = stops.map((s,i) => s/v+i*lost+braking/2)
+  function at(t) {
+    for (let i = 0; i < stops.length; i++) {
+      const d = t-arrive[i]
+      if (d < -braking) return {s:(t-i*lost)*v,dwell:null,stop:null}
+      if (d <= halt+braking) return {s:stops[i]+(d < 0 ? -.5*v*d*d/braking : d < halt ? 0 : .5*v*(d-halt)**2/braking),dwell:d,stop:i}
+    }
+    return {s:(t-stops.length*lost)*v,dwell:null,stop:null}
+  }
+  return {total:run/v+stops.length*lost,at}
+}
+
+// The city's own stations stand on these bents: clear of the avenues.
+export const halts = [9,24,38,52,63]
+// Two services, each of three trains, evenly apart.
+const cars = [6,5]
 // A train from end to end, the longer service's: on a map's line a train
 // runs this far past either end, into its barn.
 export const longest = Math.max(...cars)*18.6
 function train(x,inside,z,w,s,direction) {
   return {
     x, y:inside ? line.floor+1.8 : -400, z, w, h:3.6, d:3.05,
-    vx:inside ? direction*line.speed : 0, vz:0, yaw:0, r:0,
+    vx:0, vz:0, yaw:0, r:0,
     line:s, direction, inside,
-    tag:'train', roof:true, grip:false, camera:true, player:true
+    rail:'el', tag:'train', roof:true, grip:false, camera:true, player:true
   }
 }
 export function schedule(t) {
-  return clock(t)
+  return clock(t+ahead.el)
 }
 
 // The same services on a map's own lines: polylines [x, z, ...] in place of
@@ -75,53 +92,56 @@ export function along(polylines) {
       {...bents.at(-1),ux:last.ux,uz:last.uz,yaw:last.yaw,out:1}]
     const from = first, to = first+n*line.bay
     const runs = cars.map(c => to-from+c*18.6)
-    const loop = Math.max(period,Math.ceil((Math.max(...runs)+60)/line.speed/2)*2)
-    function trains(t) {
-      const boxes = []
+    // Stations where a platform's length of bays runs straight, well apart.
+    const turn = (a,b) => Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)))
+    const stops = []
+    for (let i = 5; i < n-4; i++) {
+      if (stops.length && i-stops.at(-1) < 15) continue
+      if ([-3,-2,-1,1,2].every(k => turn(bays[i+k].yaw,bays[i].yaw) < .004)) stops.push(i)
+    }
+    const marks = stops.map(i => first+i*line.bay)
+    const tables = cars.map((c,s) => timetable(runs[s],(s ? [...marks].reverse().map(a => to+c*9.3-a) : marks.map(a => a-from+c*9.3))))
+    const loop = Math.ceil((Math.max(...tables.map(k => k.total))+20)/2)*2
+    function trains(time) {
+      const boxes = [], t = time+ahead.el
       for (let s = 0; s < 2; s++) {
-        const direction = s ? -1 : 1, w = cars[s]*18.6, run = runs[s], span = line.speed*loop
+        const direction = s ? -1 : 1, w = cars[s]*18.6, run = runs[s]
         for (let i = 0; i < 2; i++) {
-          const travelled = ((t+i*loop/2+s*37+index*23)*line.speed%span+span)%span
-          const inside = travelled < run
+          const out = ((t+i*loop/2+s*37+index*23)%loop+loop)%loop, now = tables[s].at(out), travelled = now.s
+          const inside = travelled < run, pace = inside ? 60*(tables[s].at(out+1/60).s-travelled) : 0
+          const dwell = now.dwell, station = now.stop === null ? null : s ? stops.length-1-now.stop : now.stop
           const a = direction > 0 ? from-w*.5+travelled : to+w*.5-travelled
           // The train is rigid: its ends on the line, its middle between.
           const q = point(a-w*.5), r = point(a+w*.5), l = Math.hypot(r.x-q.x,r.z-q.z)
           const ux = (r.x-q.x)/l, uz = (r.z-q.z)/l, across = direction*line.tracks
           boxes.push({
             x:(q.x+r.x)*.5-uz*across, y:inside ? line.floor+1.8 : -400, z:(q.z+r.z)*.5+ux*across, w, h:3.6, d:3.05,
-            vx:inside ? direction*line.speed*ux : 0, vz:inside ? direction*line.speed*uz : 0,
+            vx:direction*pace*ux, vz:direction*pace*uz,
             yaw:Math.atan2(-uz,ux), r:0, ux, uz,
-            line:s, direction, inside,
+            line:s, direction, inside, rail:'el', way:index, station:inside ? station : null, dwell:inside ? dwell : null,
             tag:'train', roof:true, grip:false, camera:true, player:true
           })
         }
       }
       return boxes
     }
-    return {points,length,bents,bays,ends,trains}
+    return {points,length,bents,bays,ends,trains,stops,loop}
   })
 }
 
+const span = east-west, marks = halts.map(i => bents[i]-west)
+const tables = cars.map((c,s) => timetable(span+c*18.6,s ? [...marks].reverse().map(a => span+c*9.3-a) : marks.map(a => a+c*9.3)))
+const loop = Math.ceil((Math.max(...tables.map(k => k.total))+20)/3)*3
 function clock(t) {
-  const boxes = [], beyond = []
+  const boxes = []
   for (let s = 0; s < 2; s++) {
-    const direction = s ? -1 : 1, w = cars[s]*18.6
-    const z = line.z+direction*line.tracks
-    const run = east-start+w, loop = line.speed*period, extra = start-west
-    let out = null
-    for (let i = 0; i < 2; i++) {
-      const travelled = ((t+i*gap+s*37)*line.speed%loop+loop)%loop
-      const inside = travelled < run
-      const centre = direction > 0 ? start-w*.5+travelled : east+w*.5-travelled
-      boxes.push(train(centre,inside,z,w,s,direction))
-      if (direction > 0) {
-        if (travelled >= loop-extra) out = start-w*.5-(loop-travelled)
-      } else {
-        const gone = travelled >= run ? travelled : travelled+loop
-        if (gone < run+extra) out = east+w*.5-gone
-      }
+    const direction = s ? -1 : 1, w = cars[s]*18.6, z = line.z+direction*line.tracks
+    for (let i = 0; i < 3; i++) {
+      const out = ((t+i*loop/3+s*37)%loop+loop)%loop, now = tables[s].at(out), inside = now.s < span+w
+      const box = train(direction > 0 ? west-w*.5+now.s : east+w*.5-now.s,inside,z,w,s,direction)
+      if (inside) Object.assign(box,{vx:direction*60*(tables[s].at(out+1/60).s-now.s),dwell:now.dwell,way:0,station:now.stop === null ? null : s ? halts.length-1-now.stop : now.stop})
+      boxes.push(box)
     }
-    beyond.push(train(out ?? west-w*.5,out != null,z,w,s,direction))
   }
-  return boxes.concat(beyond)
+  return boxes
 }

@@ -9,6 +9,11 @@ import { dressing, flash, wail, horn, PAINT, QUICK } from './patrol.js'
 import { apart } from '../world/street/yield.js'
 import { walk, stand, shell, outward, inward, lifted, tripTime } from './room.js'
 import { journey } from './journey.js'
+import { spaced } from './stops.js'
+import { skycar } from './skycar.js'
+import { trim } from './trim.js'
+import { railway } from './rail.js'
+import { clock as railClock } from '../world/rail/clock.js'
 import { mapName } from '../map.js'
 import { interior, coach, bus, lift, makes } from './interior.js'
 import { cast, palette } from '../world/sidewalk/wardrobe.js'
@@ -17,7 +22,7 @@ import './rides.css'
 const SEAT = .35, FIRST = 900000, ROOM = 950000, PITCH = 18.6
 // The air tram's own cabin has its people drawn in; they are in the way.
 const cabin = number => { const f = number === 1 ? 1 : -1; return {x0:-1.56,x1:1.56,z0:-3.86,z1:3.86,top:2.1,
-  block:[[-.49,3.26],[1.14,2.77],[1.12,1.61],[-1.16,2.37],[.42,.39],[-1.16,-1.64],[-.34,-3.43],[1.04,-2.87]].map(([x,z])=>[f*x-.16,f*z-.16,f*x+.16,f*z+.16])} }
+  block:[f > 0 ? [-1.5,-.75,-1,1.35] : [1,-1.35,1.5,.75],...[[-.49,3.26],[1.14,2.77],[1.12,1.61],[-1.16,2.37],[.42,.39],[-1.16,-1.64],[-.34,-3.43],[1.04,-2.87]].map(([x,z])=>[f*x-.16,f*z-.16,f*x+.16,f*z+.16])]} }
 const blank = input => Object.fromEntries(Object.entries(input).map(([k,v])=>[k,typeof v === 'number' ? 0 : typeof v === 'boolean' ? false : v]))
 const words = ['Where to, hero? Pick a spot on the map.','First time I had a hero in the back seat!','My sister saw you over the river. Nobody believed her.','No rope marks on the seats, please.','Traffic is easy. It is the pigeons you have to watch.']
 
@@ -91,14 +96,26 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
       const [u,v] = inward({x:s.x,z:s.z_,yaw:s.yaw},me.x,me.z)
       if (Math.abs(me.y-s.lo) < 2.5 && Math.hypot(u,v) < s.z+3.6) return {kind:'lift',stop:s,up:true,text:'Take the elevator up'}
     }
-    for (const b of trams(t,me)) if (near(b,me) < 11 && Math.abs(b.y-me.y) < 16) return {kind:'tram',id:b.id,text:'Ride the air tram'}
+    for (const b of trams(t,me)) if (near(b,me) < 11 && Math.abs(b.y-me.y) < 16) {
+      // From the platform only while its doors are open; from the roof any time.
+      if (me.y > b.y+1) return {kind:'tram',id:b.id,text:'Climb into the air tram'}
+      const d = ctx.tramDwell?.(t)
+      if (d && d.left > 1 && d.age > .8) return {kind:'tram',id:b.id,walk:true,text:'Get on the air tram'}
+      hint = 'The doors open when it stops'
+    }
     // The way down gives way to a cabin that is in.
     for (const s of ctx.lifts ?? []) {
       const [u,v] = inward({x:s.x,z:s.z_,yaw:s.yaw},me.x,me.z)
-      if (Math.abs(me.y-s.hi) < 1.5 && Math.abs(u) < 1.7 && v > -.2 && v < 2.6) return {kind:'lift',stop:s,up:false,text:'Take the elevator down'}
+      if (Math.abs(me.y-s.hi) < 1.5 && Math.abs(u) < 1.7 && v > (s.down?.[0] ?? -.2) && v < (s.down?.[1] ?? 2.6)) return {kind:'lift',stop:s,up:false,text:'Take the elevator down'}
     }
-    const list = trains(t), i = list.findIndex(b=>near(b,me) < 7 && Math.abs(b.y-me.y) < 9)
-    if (i >= 0) return {kind:'train',id:i,text:'Ride the train'}
+    const list = trains(t), i = list.findIndex(b=>b.inside !== false && near(b,me) < 7 && Math.abs(b.y-me.y) < 9)
+    if (i >= 0) {
+      const b = list[i], level = Math.abs(me.y-(b.y-.94)) < .7, [,v] = inward({x:b.x,z:b.z,yaw:b.yaw||0},me.x,me.z)
+      // On its platform: once the doors are open. On its roof: any time.
+      if (!level) { if (me.y > b.y+1) return {kind:'train',id:i,text:'Ride the train'} }
+      else if (v*b.direction > 0 && b.dwell != null && b.dwell > 1.3 && b.dwell < 14) return {kind:'train',id:i,walk:true,text:'Get on the train'}
+      else if (v*b.direction > 0 && b.dwell != null && b.dwell < 1.4) { hint = 'The doors are opening…'; return null }
+    }
     const old = left.find(c=>Math.hypot(c.x-me.x,c.z-me.z) < 3.8 && Math.abs(c.y-me.y) < 2.4)
     if (old) return {kind:'car',car:old,text:old.police ? 'Drive the police car' : 'Drive'}
     const c = cars?.near(me.x,me.z,3.8).find(c=>Math.abs(me.y+19.2) < 2.4)
@@ -137,7 +154,7 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
     return road ?? {x,y:-19.2,z}
   }
   // What a trip by bus or taxi asks of the rides (journey.js).
-  const host = {ctx,cars,game,floor,blink,say,beep,name,film,kerb,
+  const host = {busStops:()=>busStops(),ctx,cars,game,floor,blink,say,beep,name,film,kerb,
     turn:(yaw,view)=>turn(yaw,view),me:()=>ride.me,stand(x,z){ ride.me = {x,z} },room:(dt,input)=>inRoom(dt,input),
     ready:(x,z)=>!!floor(x,-19.2,z),
     // The inside and who is in it, seen through the door from the start; and
@@ -146,14 +163,46 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
       ride.mesh = interior(ctx,kind === 'bus' ? 'bus' : 'cab',kind === 'bus' ? undefined : ride.paint ?? 0xffae1a)
       ride.riders = guests(kind === 'bus' ? bus.riders : [[-.4,-.11,2,'sit']])
     },
-    settle(kind){ if (kind === 'bus') enter() },
+    trains,within:b=>world().within(b.x,b.z,45),out:()=>out(),moved(){ ride.set = false },riders(pick){ ride.riders = pick(ride.riders); ride.trip.seats(ride.riders) },
+    settle(kind){ if (kind === 'bus' || kind === 'train' || kind === 'tram') enter() },
     unsettle(){ ride.room = null },
     map(list){ if (list.length) map(); else say('This one ends here. Get off and take another.',5) },
     finish(p){
       const {trip} = ride
-      ride.mesh.visible = false; ride = null; game.seat(null); going.push(trip)
+      if (ride.mesh) ride.mesh.visible = false
+      ride = null; game.seat(null); going.push(trip)
       motor.position.set(p.x,p.y+.03,p.z); motor.velocity.set(0,0,0); motor.runSpeed = 0
     }}
+  // The marks for the map: every station of the railways and the air tram,
+  // and the bus stops, each with a name of its own.
+  let buses = null
+  function busStops() {
+    if (buses || !cars?.spread) return buses ?? []
+    buses = spaced(cars.spread(type=>type === 'bus',[0,30,60,90,120,150]),230)
+    const used = new Map(), kinds = ['',' Square',' Market',' Corner',' Depot',' Gate',' Arcade',' Terrace']
+    for (const s of buses) { const plain = name(s.x,s.z,new Map()) || 'City stop', n = (used.get(plain) ?? 0)+1; used.set(plain,n); s.name = plain+(kinds[n-1] ?? ' '+n) }
+    return buses
+  }
+  let called = false
+  function christen() {
+    if (called || !places.length || !ctx.metro && mapName !== 'sunset') return
+    called = true
+    const all = ctx.metro ??= []
+    if (mapName === 'sunset') all.push({x:-726,z:-42,rail:'main',name:'Bell Slip'},{x:750,z:-42,rail:'main',name:'Kiln Gardens'})
+    // Named for the place nearby; those that share one are told apart by which
+    // lies further south or north.
+    const shared = new Map()
+    for (const s of all) if (!s.name) { const plain = name(s.x,s.z,new Map()) || 'City'; (shared.get(plain) ?? shared.set(plain,[]).get(plain)).push(s) }
+    for (const [plain,list] of shared) list.sort((a,b)=>a.x-b.x).forEach((s,i)=>{ s.name = plain+(list.length === 1 ? '' : i === 0 ? ' South' : i === list.length-1 ? ' North' : list.length === 3 ? ' Central' : ' '+(i+1)) })
+    const ends = ctx.tramEnds ?? []
+    for (const s of ends) s.name = (name(s.x,s.z,new Map()) || 'City')+' Air Tram'
+    // Both by the same bridge: told apart by their side of the river.
+    if (ends.length === 2 && ends[0].name === ends[1].name) ends.forEach((s,i)=>{ s.name = (s.z > ends[1-i].z ? 'Island' : 'City')+' Side Air Tram' })
+    for (const draw of ctx.metroSigns ?? []) draw()
+  }
+  const marks = () => [...(ctx.metro ?? []).map(s=>({kind:'metro',x:s.x,z:s.z,name:s.name})),
+    ...(ctx.tramEnds ?? []).map(s=>({kind:'tram',x:s.x,z:s.z,name:s.name})),
+    ...busStops().map(s=>({kind:'bus',x:s.x,z:s.z,name:s.name}))]
   const going = []
   function body() {
     if (ride.trip) return ride.trip.post()
@@ -168,7 +217,7 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
       const s = ride.stop
       return {x:s.x,y:s.hi+45,z:s.z_,yaw:s.yaw}
     }
-    const b = body()
+    const b = ride.trip?.box ?? body()
     if (!b || b.inside === false) return null
     ride.at = b
     ride.speed = {x:b.vx,y:b.vy,z:b.vz}
@@ -181,14 +230,14 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
     const me = motor.position, k = ride.kind
     ride.room = k === 'tram' ? cabin(ride.id%100 === 0 ? 1 : 2) : k === 'train' ? coach : k === 'bus' ? bus : lift
     if (k === 'train') {
-      const b = body(), n = Math.max(1,Math.round(b.w/PITCH)), [u] = inward({x:b.x,z:b.z,yaw:b.yaw||0},me.x,me.z)
+      const b = ride.trip?.box ?? body(), n = Math.max(1,Math.round(b.w/PITCH)), [u] = inward({x:b.x,z:b.z,yaw:b.yaw||0},me.x,me.z)
       const i = Math.min(n-1,Math.max(0,Math.round(u/PITCH+(n-1)/2)))
       ride.coach = (i-(n-1)/2)*PITCH
     }
     if (k === 'lift') ride.t = 0
     ride.frame = frame()
     const [u,v] = inward(ride.frame,me.x,me.z)
-    ride.me = k === 'lift' ? {x:0,z:.35} : k === 'bus' ? stand(bus,.5,-2.6) : k === 'train' ? stand(coach,[-4.6,0,4.6].sort((a,b)=>Math.abs(a-u)-Math.abs(b-u))[0],0) : stand(ride.room,.2*Math.sign(u),v)
+    ride.me = k === 'lift' ? {x:0,z:.35} : k === 'bus' ? stand(bus,.5,-2.6) : k === 'train' ? stand(coach,[-6.9,-2.3,2.3,6.9].sort((a,b)=>Math.abs(a-u)-Math.abs(b-u))[0],0) : stand(ride.room,.2*Math.sign(u),v)
     ride.yaw = ride.frame.yaw
     if (k !== 'tram') ride.mesh = interior(ctx,k)
     ride.riders = guests(ride.room.riders ?? [])
@@ -217,6 +266,22 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
   })
   function board(o) {
     ride = {...o}
+    if (o.kind === 'train') {
+      // Before the trip starts: a train may be boarded from its roof.
+      ride.trip = railway(host,o)
+      ride.coach = ride.trip.coach
+      ride.mesh = interior(ctx,'train')
+      if (o.walk) ride.riders = guests(coach.riders); else { blink(); enter() }
+      ride.trip.seats(ride.riders)
+      game.wing.close(); game.seat(seat); offer = null
+      return
+    }
+    if (o.kind === 'tram') {
+      ride.trip = skycar(host,o)
+      if (!o.walk) { blink(); enter() }
+      game.wing.close(); game.seat(seat); offer = null
+      return
+    }
     if (o.kind === 'bus' || o.kind === 'taxi') {
       ride.trip = journey(host,o)
       host.furnish(o.kind)
@@ -294,7 +359,7 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
       motor.velocity.set(0,0,0)
       // Upstairs well inside the hall, the doors behind and the cabins ahead.
       lens.look({dx:turn(s.yaw+(top ? 0 : Math.PI),lens.yaw)})
-      say(top ? 'The air tram stops on both sides of this platform.' : 'Street level.',5)
+      say(top ? s.metro ? (s.metro.name ? s.metro.name+'. ' : '')+'Wait here for the next train.' : 'The air tram stops on both sides of this platform.' : 'Street level.',5)
       return
     }
     const long = kind === 'train', half = long ? room.z1 : room.x1
@@ -342,7 +407,7 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
     get still() { return !!ride?.trip && ride.trip.phase !== 'free' },
     before(input) {
       // Put somewhere else by the map or a mission: the ride is over.
-      if (ride.set && motor.position.distanceTo(at) > 30) { const k = done(); if (k.kind === 'car') { cars.place(k.car,0,0); k.car.speed = 0; left.push(k.car) } return input }
+      if (ride.set && motor.position.distanceTo(at) > 60) { const k = done(); if (k.kind === 'car') { cars.place(k.car,0,0); k.car.speed = 0; left.push(k.car) } return input }
       ride.input = input
       if (ride.trip) return blank(input)
       if (!ride.room && (input.jumpDown || input.jump && !ride.jump)) { leave(11); return {...blank(input)} }
@@ -386,7 +451,8 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
           const into = -(push[0]*-Math.sin(c.yaw)+push[1]*-Math.cos(c.yaw))/Math.hypot(...push)*Math.sign(c.speed)
           if (into > .5 && Math.abs(c.speed) > 3) { knock = Math.abs(c.speed); c.speed *= .45 }
         }
-        cars.place(c,input.dive || gas*c.speed < 0 ? 1 : 0,c.steer)
+        c.braking = input.dive || gas*c.speed < 0
+        cars.place(c,c.braking ? 1 : 0,c.steer)
         cars.show(c.slot,!ride.close)
         if (Math.max(hit,knock) > 7) ctx.flourish?.('burst',at.set(c.x-Math.sin(c.yaw)*2,c.y+1,c.z-Math.cos(c.yaw)*2),Math.min(.6,Math.max(hit,knock)/40))
         at.set(c.x,c.y+SEAT,c.z)
@@ -431,7 +497,7 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
     if (ride.kind === 'lift') ride.t += dt
     const f = frame()
     if (!f || ride.set && Math.hypot(f.x-ride.frame.x,f.z-ride.frame.z) > 90) return leave()
-    if (ride.kind === 'train' && !world().within(f.x,f.z,45)) { ride.frame = f; say('End of the line!'); return out() }
+    if (ride.kind === 'train' && !ride.trip && !world().within(f.x,f.z,45)) { ride.frame = f; say('End of the line!'); return out() }
     if (f.yaw !== ride.yaw) { lens.look({dx:turn(f.yaw,ride.yaw)}); motor.yaw += turn(f.yaw,ride.yaw); ride.yaw = f.yaw }
     const move = Math.min(1,Math.hypot(input.x||0,input.y||0)), pace = move < .15 ? 0 : (input.run ? 3.2 : 1.75)*move
     ride.pace = (ride.pace ?? 0)+(pace-(ride.pace ?? 0))*(1-Math.exp(-12*dt))
@@ -462,8 +528,10 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
     m.visible = !!f && (!!ride.trip || !!ride.room || ride.close)
     if (!m.visible) return
     m.position.set(f.x,f.y,f.z); m.rotation.y = f.yaw
+    ride.trip?.leaves?.(m)
     if (!ride.room && ride.make?.back) { const [x,z] = outward(f,0,ride.make.back); m.position.x = x; m.position.z = z }
     if (m.wheel) m.wheel.rotation.z = -(ride.car?.steer ?? 0)*1.6
+    if (m.dials) m.dials(ride.car,game.t)
     if (m.light) { const k = lifted(ride.t,ride.stop.hi-ride.stop.lo); m.light.position.y = .62+1.36*(ride.up ? k : 1-k) }
   }
 
@@ -477,7 +545,7 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
   }
   let count = 0, last = 0
   // A patrol car stands by the kerb somewhere near, in a parked one's place.
-  let bar = null, siren = false, wailAt = 0, seek = 3
+  let extras = null, bar = null, siren = false, wailAt = 0, seek = 3
   function patrol(dt) {
     if ((seek -= dt) < 0) {
       seek = 2
@@ -512,6 +580,10 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
     const dt = Math.min(.1,Math.max(0,game.t-last)); last = game.t
     for (const trip of [...going]) if (!trip.drift(dt)) going.splice(going.indexOf(trip),1)
     patrol(dt)
+    christen()
+    const c = ride?.kind === 'car' ? ride.car : null
+    ctx.driven = c && {x:c.x,z:c.z,dx:-Math.sin(c.yaw),dz:-Math.cos(c.yaw)}
+    if (c || extras) (extras ??= trim(ctx,cars)).place(c,c && !ride.close,game.t)
     if (!ride && ++count%12 === 0) offer = busy() ? null : find()
     if (ride) hint = ride.trip?.hint() ?? ''
     // Once far away, a car left behind goes back to its own street.
@@ -544,5 +616,6 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
   // For the map: the stops to choose from, and a choice made.
   const trip = () => ride?.trip?.picking ? ride.trip : null
   return {get stops(){return trip()?.stops ?? null},get picking(){return trip()?.kind ?? null},pick:stop=>trip()?.pick(stop),anywhere:(x,z)=>trip()?.anywhere(x,z),
-    test:()=>left,act,honk,step,draw,leave,view,get ride(){return ride},get driving(){ return ride?.kind === 'car' }, get on(){return !!ride},get kind(){return ride?.kind ?? null},get offer(){return offer},get car(){return ride?.car ?? null},board,find}
+    get marks(){return marks()},
+    test:()=>left,railClock,act,honk,step,draw,leave,view,get ride(){return ride},get driving(){ return ride?.kind === 'car' }, get on(){return !!ride},get kind(){return ride?.kind ?? null},get offer(){return offer},get car(){return ride?.car ?? null},board,find}
 }

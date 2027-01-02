@@ -67,3 +67,6 @@ footer{padding:36px var(--pad) 48px;display:flex;flex-wrap:wrap;gap:12px 48px;ju
 .all button{font:600 18px/1.2 Barlow,sans-serif;color:#1c1230;background:var(--sun);border:0;padding:13px 20px;cursor:pointer}
 .all button:hover{background:#ffcb70}
 @media(max-width:760px){.all h3{flex-basis:100%}.all button{flex:1 1 44%}}
+
+.by{font-weight:800;color:#ffbd75}
+footer .by{flex-basis:100%;margin:0;font-size:22px}

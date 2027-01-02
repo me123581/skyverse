@@ -1,10 +1,14 @@
-import { Box3, DoubleSide, Frustum, InstancedMesh, Matrix4, Mesh } from 'three'
+import { Box3, DoubleSide, Frustum, InstancedMesh, Matrix4, Mesh, Vector2 } from 'three'
 import { Batch } from './batch.js'
 import { line, bents, west, east, schedule, along, longest } from './el/plan.js'
 import { bay, lastBent } from './el/steel.js'
 import { barns } from './el/barns.js'
 import { model } from './rail/train.js'
 import { overlays } from './rail/overlay.js'
+import { doorShader, cycleDoors } from './rail/doors.js'
+import { halts } from './el/plan.js'
+import { clock } from './rail/clock.js'
+import { stations } from './el/stations.js'
 
 export const bounds = {
   left: west-60, right: east+60, near: line.z-12, far: line.z+12, ceiling: 12
@@ -12,9 +16,10 @@ export const bounds = {
 
 // The same bay is instanced along the whole line at three levels of detail.
 // Every bay starts at the coarse level so the first shadow bake sees it all.
-function instances(ctx, material, level, name, shadow, plan) {
+const LOW = -1.95
+function instances(ctx, material, level, name, shadow, plan, top) {
   const b = new Batch()
-  bay(b,level)
+  bay(b,level,line.bay,top)
   const end = new Batch()
   lastBent(end,level)
   const poses = plan.poses
@@ -61,11 +66,14 @@ function instances(ctx, material, level, name, shadow, plan) {
 function collisions(ctx) {
   const {z, under, deck, truss, columns} = line
   const rail = {tag:'rail'}, wall = {tag:'rail', roof:false}
-  for (let i = 0; i < bents.length-1; i += 4) {
-    const a = bents[i], c = bents[Math.min(i+4,bents.length-1)], x = (a+c)*.5, w = c-a
+  // Cut at the stations, where the trusses are lower.
+  const cuts = [...new Set([0,bents.length-1,...halts.flatMap(i => [i-2,i+2])])].sort((a,b) => a-b)
+  const runs = cuts.slice(0,-1).flatMap((a,k) => { const out = []; for (let i = a; i < cuts[k+1]; i += 4) out.push([i,Math.min(i+4,cuts[k+1])]); return out })
+  for (const [i,j] of runs) {
+    const a = bents[i], c = bents[j], x = (a+c)*.5, w = c-a, top = halts.includes(i+2) ? LOW : -.05
     ctx.solid(x,deck-.25,z,w,.5,2*truss,rail)
     for (const s of [-1,1]) {
-      ctx.solid(x,(under-.05)*.5,z+s*truss,w,-.05-under,.52,rail)
+      ctx.solid(x,(under+top)*.5,z+s*truss,w,top-under,.52,rail)
     }
   }
   for (const x of bents) {
@@ -81,11 +89,12 @@ function collisions(ctx) {
 function turned(ctx, plan) {
   const {under, deck, truss, columns} = line
   for (const p of plan.lines) {
-    for (const b of p.bays) {
+    for (const [i,b] of p.bays.entries()) {
+      const top = p.stops.some(k => i >= k-2 && i < k+2) ? LOW : -.05
       const x = b.x+b.ux*b.length*.5, z = b.z+b.uz*b.length*.5
       ctx.solid(x,deck-.25,z,b.length,.5,2*truss,{tag:'rail',yaw:b.yaw})
       for (const s of [-1,1])
-        ctx.solid(x-b.uz*s*truss,(under-.05)*.5,z+b.ux*s*truss,b.length,-.05-under,.52,{tag:'rail',yaw:b.yaw})
+        ctx.solid(x-b.uz*s*truss,(under+top)*.5,z+b.ux*s*truss,b.length,top-under,.52,{tag:'rail',yaw:b.yaw})
     }
     p.bents.forEach((q,i) => {
       const {yaw,ux,uz} = p.bays[Math.min(i,p.bays.length-1)]
@@ -136,12 +145,16 @@ function trains(ctx, plan) {
   if (!map) return
   const options = {dynamic:true, shadow:false, side:DoubleSide, alphaTest:.48, depthWrite:true, opacity:1}
   const steel = ctx.material({...options,map})
+  // Its doors open along the train, whichever way that runs.
+  const shader = {...doorShader,bendDecl:doorShader.bendDecl+'uniform vec2 doorAxis;',
+    bend:doorShader.bend.replace('wp.x+=sign(position.z)*side*doorTravel;','wp.xz+=doorAxis*sign(position.z)*side*doorTravel;')}
   const layers = []
-  const shapes = [model(0,false,line.floor),model(1,false,line.floor)]
+  const shapes = [model(0,true,line.floor),model(1,true,line.floor)]
   const running = plan.schedule(0).map(({line:service}) => {
     const shape = shapes[service]
     const {geometry,cull,fill,clear} = shape.select()
-    const body = new Mesh(geometry,steel)
+    const uniforms = {doorTravel:{value:0},doorLamp:{value:0},doorAxis:{value:new Vector2(1,0)}}
+    const body = new Mesh(geometry,ctx.material({...options,map,...shader,uniforms}))
     body.name = 'Inland El • carriage'
     body.visible = false
     body.userData.dynamic = true
@@ -152,15 +165,16 @@ function trains(ctx, plan) {
     far.visible = far.frustumCulled = false
     far.userData.dynamic = true
     ctx.scene.add(far)
-    return {body,far,cull,fill,clear,service,slot:layers.push(shape)-1}
+    return {body,far,cull,fill,clear,service,uniforms,slot:layers.push(shape)-1}
   })
   const held = nearing(ctx,plan,shapes,steel,running)
   const effects = overlays(ctx,map,layers,line.floor,'Inland El')
   const frustum = new Frustum(), clip = new Matrix4(), box = new Box3(), at = new Matrix4()
   let frame = -1, boxes = []
   ctx.inlandTrains = t => {
-    if (t !== frame) {
-      frame = t
+    // A ride may move the railway's clock between two looks (rail/clock.js).
+    if (t+clock.el !== frame) {
+      frame = t+clock.el
       boxes = plan.schedule(t)
     }
     return boxes
@@ -171,7 +185,7 @@ function trains(ctx, plan) {
     frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     const crowd = ctx.quality?.crowd ?? 1
     for (const [i,train] of ctx.inlandTrains(t).entries()) {
-      const {body,far,cull,slot,service} = running[i]
+      const {body,far,cull,slot,service,uniforms} = running[i]
       body.visible = far.visible = false
       if (!train.inside) continue
       const {x,z,w} = train
@@ -184,9 +198,11 @@ function trains(ctx, plan) {
         if (cull(x,z,box,frustum,p,ux,uz)) {
           body.position.set(x,line.floor,z)
           if (turn) body.rotation.y = train.yaw
+          cycleDoors(uniforms,train.dwell)
+          uniforms.doorAxis.value.set(ux,uz)
           body.visible = true
           // The window pass draws trains square to the city's grid only.
-          if (Math.abs(across) > 1.484 && (!turn || Math.abs(uz) < .01)) effects.glass(slot,x,z,0)
+          if (Math.abs(across) > 1.484 && (!turn || Math.abs(uz) < .01) && ctx.boarded !== train) effects.glass(slot,x,z,uniforms.doorTravel.value)
         }
       } else {
         const hx = w*.5*Math.abs(ux)+1.63*Math.abs(uz), hz = 1.63*Math.abs(ux)+w*.5*Math.abs(uz)
@@ -215,6 +231,8 @@ function city() {
       box.max.set(bents[i+1],0,line.z+8)
       return box
     }),
+    halls:halts.map((i,k) => ({x:bents[i],z:line.z,yaw:0,rail:'el',way:0,station:k})),
+    low:new Set(halts.flatMap(i => [i-2,i-1,i,i+1])),
     build(ctx) {
       barns(ctx)
       collisions(ctx)
@@ -239,6 +257,8 @@ function map(lines) {
       box.max.set(Math.max(b.x,ex)+Math.abs(nx),0,Math.max(b.z,ez)+Math.abs(nz))
       return box
     }),
+    halls:lines.flatMap((p,way) => p.stops.map((i,station) => ({x:p.bents[i].x,z:p.bents[i].z,yaw:p.bays[i].yaw,rail:'el',way,station}))),
+    low:new Set(lines.flatMap((p,k) => { const from = k ? last[k-1]+1 : 0; return p.stops.flatMap(i => [i-2,i-1,i,i+1].map(j => from+j)) })),
     build(ctx) {
       barns(ctx,lines.flatMap(p => p.ends))
       turned(ctx,this)
@@ -255,10 +275,14 @@ export function el(ctx, lines) {
   const near = instances(ctx,material,2,'Inland El • steel detail',false,plan)
   const mid = instances(ctx,material,1,'Inland El • steel',true,plan)
   const far = instances(ctx,material,0,'Inland El • girders',false,plan)
+  // The bays at the stations, in the same three steps.
+  const low = [...plan.low], at = {poses:low.map(i => plan.poses[i]),caps:[],last:[]}
+  const stops = [[2,'steel detail',false],[1,'steel',true],[0,'girders',false]].map(([level,name,shadow]) => instances(ctx,material,level,'Inland El • station '+name,shadow,at,LOW))
   plan.build(ctx)
+  stations(ctx,plan.halls)
   trains(ctx,plan)
   const boxes = plan.boxes()
-  const levels = new Uint8Array(boxes.length+1)
+  const levels = new Uint8Array(boxes.length+1), halls = new Uint8Array(low.length)
   const frustum = new Frustum(), clip = new Matrix4()
   ctx.tick((_t,_dt,camera) => {
     frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
@@ -268,6 +292,8 @@ export function el(ctx, lines) {
       levels[i] = d < 55*detail ? 2 : d < 320*detail ? 1 : d < Infinity ? 0 : 3
     }
     levels[boxes.length] = levels[boxes.length-1]
+    low.forEach((i,k) => { halls[k] = levels[i]; levels[i] = 3 })
+    for (const show of stops) show(halls)
     near(levels)
     mid(levels)
     far(levels)

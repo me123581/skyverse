@@ -13,6 +13,29 @@ export const openings = {
   taxi:[[-1.3,.34,-1.02,-.5,1.5,-.12]]
 }
 const made = new Map()
+// The ticket in the hero's hand, and the reader's green light.
+let read = null
+export function pass(ctx) {
+  if (!read) {
+    const b = new Batch(); b.box(0,0,0,.16,.03,.16,{kind:'light',color:0x59e08a,glow:1.6})
+    const c = new Batch(); c.box(0,0,0,.075,.13,.006,{kind:'paint',color:0xfff3dc,glow:.25}); c.box(0,.035,0,.077,.03,.008,{kind:'paint',color:0xf2683b})
+    read = {lamp:b.build(ctx,{dynamic:true,shadow:false,name:'Ticket reader'},true),card:c.build(ctx,{dynamic:true,shadow:false,name:'Ticket'},true)}
+    for (const m of Object.values(read)) { m.visible = false; m.matrixAutoUpdate = false; m.traverse(o=>{ o.frustumCulled = false; o.userData.noReflect = true }) }
+  }
+  const {lamp,card} = read
+  return {
+    light:lamp,
+    lamp(at) { lamp.visible = !!at; if (at) { lamp.matrix.makeTranslation(at[0],at[2],at[1]); lamp.matrixWorldNeedsUpdate = true } },
+    ticket(root,on) {
+      const hand = on && root.getObjectByName('hand_r')
+      card.visible = !!hand
+      if (!hand) return
+      card.matrix.makeRotationY(root.rotation.y).setPosition(hand.getWorldPosition(new Vector3()).add(new Vector3(0,-.02,.13).applyAxisAngle(new Vector3(0,1,0),root.rotation.y)))
+      card.matrixWorldNeedsUpdate = true
+    },
+    hide() { lamp.visible = card.visible = false }
+  }
+}
 function inner(ctx,kind) {
   const b = new Batch(), settings = {dynamic:true,shadow:false}
   // Each leaf's own inside, in the same frame as the panel it backs.

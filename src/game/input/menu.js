@@ -105,6 +105,7 @@ export function markup({signup=false, state={}, device={}, mode='keys'}={}) {
         <div class="settings" role="group" aria-label="Settings">
           ${SETTINGS.map(entry=>setting(entry,state,device,mode)).join('\n          ')}
         </div>
+        <p class="by">Skyverse · Made by Khalil</p>
         </div>
         ${stubMarkup(signup)}`
 }

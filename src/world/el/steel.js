@@ -61,8 +61,8 @@ function bent(b, level) {
 }
 
 // A Warren truss on each side of the tracks. Its top chord is the parapet.
-function truss(b, length, z, level) {
-  const bottom = line.under, top = -.05, pitch = length/panels, x = length*.5
+function truss(b, length, z, level, top = -.05) {
+  const bottom = line.under, pitch = length/panels, x = length*.5
   if (level === 0) {
     // From afar each truss is one solid dark girder.
     b.box(x,(bottom+top)*.5,z,length,top-bottom,.5,shade)
@@ -118,9 +118,10 @@ function deck(b, length, level) {
   b.box(x,d,0,length,.06,.9,iron(0x4c5d60))
 }
 
-export function bay(b, level, length = line.bay) {
+// At a station the trusses stop under the platforms.
+export function bay(b, level, length = line.bay, top = -.05) {
   bent(b,level)
-  for (const s of sides) truss(b,length,s*line.truss,level)
+  for (const s of sides) truss(b,length,s*line.truss,level,top)
   deck(b,length,level)
 }
 

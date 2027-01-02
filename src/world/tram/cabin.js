@@ -200,13 +200,17 @@ function end(b,number,far) {
   b.box(0,2.787,z+.02,.945,.039,.11,oxblood)
 }
 
-function leaves(b) {
+// The doorway, and the two leaves that meet in it: all of it, or one part.
+export function leaves(b,only) {
   const z=half+.028
+  if(!only||only==='frame'){
   b.box(0,.231,z-.026,2.172,.068,.098,ink)
   decal(b,0,.24,z+.028,2.079,.035,bright)
   b.box(0,2.565,z-.02,2.172,.111,.09,oxblood)
   decal(b,0,2.56,z+.028,1.818,.034,brass)
-  for(const s of signs) {
+  }
+  if(only==='frame')return
+  for(const s of only?[only]:signs) {
     const x=.496*s
     decal(b,x,.617,z,.99,.721,ink)
     decal(b,x,.63,z+.005,.942,.704,oxblood)
@@ -230,7 +234,7 @@ function leaves(b) {
   }
 }
 
-function side(b,number,k,far) {
+function side(b,number,k,far,open) {
   const z=half
   if(far) {
     for(const x of [-sideRun,-2.286,-1.022,0,1.022,2.286,sideRun])decal(b,x,1.75,z,.115,1.54,Math.abs(x)===2.286?blue:red)
@@ -239,7 +243,7 @@ function side(b,number,k,far) {
     decal(b,0,2.636,z+.022,.362,.071,amber)
     return
   }
-  leaves(b)
+  leaves(b,open?'frame':null)
   for(const s of signs) {
     const a=2.286*s
     jamb(b,sideRun*s,z,.154,red)
@@ -601,6 +605,14 @@ function interior(b,number,far) {
   if(far)return
   const f=number===1?1:-1
   b.push(0,0,0,f>0?0:Math.PI)
+  // A bench along the wall across from the door, and a ticket reader by it.
+  b.box(-1.24,.7,.3,.46,.07,2.05,vermilion)
+  b.box(-1.24,.655,.3,.42,.03,1.98,ink)
+  b.box(-1.5,1.02,.3,.06,.5,2.05,vermilion)
+  for(const z of [-.55,.3,1.15])b.beam([-1.45,.3,z],[-1.1,.66,z],.04,.05,silver)
+  b.rod([1.3,.27,-.9],[1.3,1.3,-.9],.022,silver,7)
+  b.box(1.3,1.36,-.9,.13,.15,.15,amber)
+  b.box(1.23,1.36,-.9,.01,.08,.1,ink)
   b.box(-.588,.747,3.771,.756,.961,.436,ink)
   deck(b,-.588,1.239,3.771,.661,.334,blue)
   for(let i=0;i<5;i++)deck(b,-.81+i*.1,1.246,3.75,.064,.081,i%2?lamp:0x5ac3ab)
@@ -641,7 +653,8 @@ function underside(b) {
 
 // Supply a second Batch to pitch just the carriage around [0,6.855,0].
 // Both batches are drawn in the same coordinates.
-export function cabin(b,number=1,far=false,trolley=b) {
+// `door` leaves out the leaves on the platform's side: they are drawn apart.
+export function cabin(b,number=1,far=false,trolley=b,door=false) {
   skin(b,far)
   hanger(b,far)
   interior(b,number,far)
@@ -656,7 +669,7 @@ export function cabin(b,number=1,far=false,trolley=b) {
     if(!far) for(const s of signs)corner(b,s)
     b.pop()
     b.push(0,0,0,k*Math.PI+Math.PI/2)
-    side(b,number,k,far)
+    side(b,number,k,far,door&&k===(number===1?0:1))
     b.pop()
   }
 }

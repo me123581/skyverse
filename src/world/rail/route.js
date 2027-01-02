@@ -1,3 +1,5 @@
+import { clock } from './clock.js'
+
 export const pitch = 18.6
 export const railY = -5.5
 export const services = [
@@ -43,7 +45,8 @@ function distance(t,v) {
 // One absolute clock drives the artwork, moving platforms and sound.
 // Anchor every service to its passing time at x=0. At either end,
 // insert the stop beyond the original district. No retiming downtown.
-export function trains(t,expanded=false) {
+export function trains(time,expanded=false) {
+  const t=time+clock.main
   const boxes=[], {slots}=route(expanded)
   const cycle=slots*period
   for(const [line,service] of services.entries()) {
@@ -67,7 +70,7 @@ export function trains(t,expanded=false) {
       }
       boxes.push({
         x,y:railY+1.8,z,w,h:3.6,d:3.05,vx,vz:0,yaw:0,r:0,
-        line,direction,station,dwell,
+        line,direction,station,dwell,rail:'main',
         tag:'train',roof:true,grip:false,camera:true,player:true
       })
     }

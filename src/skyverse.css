@@ -131,3 +131,6 @@ body.in-scene :is(.news-banner){visibility:hidden}
 .ink-controls dialog .actions button{position:relative}
 .ink-controls dialog .update{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 10px;padding:12px 18px;border:0;background:linear-gradient(90deg,#1b7f86,#2fb3a0);color:#fff;font:inherit;font-size:17px;text-align:left;cursor:pointer}
 .ink-controls dialog .update[hidden]{display:none}.ink-controls dialog .update span{flex:1}.ink-controls dialog .update i{font-style:normal;background:#ffcf5c;color:#0f0c22;padding:5px 12px}
+
+#dawn-by{margin:2px 0 6px;font:italic 800 clamp(16px,2vw,24px)/1.1 'Barlow Condensed','Arial Narrow',sans-serif;color:#ffbd75}
+.ink-controls .by{margin:14px 0 0;font:italic 800 16px/1.2 'Barlow Condensed',sans-serif;opacity:.72}

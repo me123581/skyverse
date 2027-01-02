@@ -2,7 +2,7 @@
 // {x, y, z, yaw, speed, steer, travel}; forward is (-sin yaw, -cos yaw).
 // `clear(car, yaw, step)`: how far of `step` metres ahead is open.
 // `floor(x, y, z)`: {y, water} under a point, or null.
-export const TOP = 44, FAST = 60, BACK = -12
+export const TOP = 62, FAST = 82, BACK = -14
 const {sin,cos,min,max,abs,sign} = Math
 
 export function drive(car,{gas = 0, turn = 0, brake = false, boost = false},dt,{clear,floor,lane = null,quick = 1}) {
@@ -10,11 +10,11 @@ export function drive(car,{gas = 0, turn = 0, brake = false, boost = false},dt,{
   const top = (boost ? FAST : TOP)*quick*(1-.5*min(1,abs(car.steer))**2)
   if (brake) {
     // Held on once it stands, the brake backs the car up.
-    if (car.speed > .5) { car.speed -= min(car.speed,46*dt); car.stood = 0 }
+    if (car.speed > .5) { car.speed -= min(car.speed,62*dt); car.stood = 0 }
     else if ((car.stood = (car.stood ?? 0)+dt) > .35) car.speed -= 13*dt
     else car.speed += min(0,-car.speed)+max(0,-car.speed)
   }
-  else if (gas > 0) car.speed += (car.speed < 0 ? 40 : 26*quick*max(0,1-car.speed/(top*gas)))*gas*dt
+  else if (gas > 0) car.speed += (car.speed < 0 ? 40 : 40*quick*max(0,1-car.speed/(top*gas)))*gas*dt
   else if (gas < 0) car.speed += (car.speed > 0 ? 34 : 12)*gas*dt
   else car.speed -= sign(car.speed)*min(abs(car.speed),5*dt)
   if (!brake) car.stood = 0

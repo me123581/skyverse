@@ -261,7 +261,7 @@ function realtime(ctx,game,wardrobe){
   state.style=proof?'comic':chosenStyle()
   const missions=island&&!proof&&!linkedMap()&&(!__QA__||params.has('roam'))
   let news=null
-  let racing=false,story=null,rides=null
+  let racing=false,story=null,rides=null,shops=null
   const chapter=()=>{try{const i=sessionStorage.getItem('skyverse-chapter');sessionStorage.removeItem('skyverse-chapter');return /^[0-9]$/.test(i)?Number(i):null}catch{return null}}
   // This version is for one player: nothing of multiplayer is offered or asked for.
   const solo=!__QA__||params.has('roam')
@@ -478,7 +478,7 @@ function realtime(ctx,game,wardrobe){
     refresh=true
   }).catch(error=>console.warn('Rides',error))
   if(missions)import('./missions/index.js').then(m=>{
-    story=m.missionPlay({ctx,game,city,go:(x,z)=>{const to=aim(x,z,city());if(to)travel(...to)},
+    story=m.missionPlay({ctx,game,city,riding:()=>rides?.ride?.kind,go:(x,z)=>{const to=aim(x,z,city());if(to)travel(...to)},
       blocked:()=>state.paused||!!trip||!!courses?.holds,device:()=>ui.device,buttons:()=>({left:padKind()==='playstation'?'□':'X'}),
       bell(index,last){sound.effect((bell,out)=>chime(bell,out,index,last))},
       async cast(id){
@@ -527,7 +527,7 @@ function realtime(ctx,game,wardrobe){
   }
   const chart=atlas({host:ui.menu.atlasCard,view:ui.menu.view,race,routes:()=>game.routes,camera:ctx.camera,
     motor:game.motor,low,device:()=>ui.device,trip:{free:roams,ends:running,aim:(x,z)=>aim(x,z,city()),go:travel,mission(i){resume();story?.begin(i)},
-      fixed:()=>rides?.picking==='bus',stop(s){resume();rides?.pick(s)}},missions:()=>story?.places??[],stops:()=>rides?.stops??null})
+      fixed:()=>['bus','train','tram'].includes(rides?.picking),stop(s){resume();rides?.pick(s)}},missions:()=>story?.places??[],spots:()=>[...rides?.marks??[],...shops?.marks??[]],stops:()=>rides?.stops??null})
 
   // Going somewhere from the big map (routes/travel.js), at any time in
   // play: never in the course maker, on the way to a course's start or on

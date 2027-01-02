@@ -5,7 +5,7 @@ import {station} from './tram/station.js'
 import {stationPassengers} from './tram/stationPassengers.js'
 import {pylon} from './tram/pylon.js'
 import {motion} from './tram/cars.js'
-import {cabin} from './tram/cabin.js'
+import {cabin,leaves} from './tram/cabin.js'
 import {route} from './tram/route.js'
 import {IRONWORK} from './tram/ironwork.js'
 
@@ -61,7 +61,7 @@ function rollingStock(ctx,index,{yaw},car){
     const hull=new Batch()
     // Pitch only the truck about the pin above the hanger.
     const truck=new Batch().push(0,-6.855,0)
-    cabin(hull,index+1,far,truck)
+    cabin(hull,index+1,far,truck,!far)
     const settings={dynamic:true,aerial:crossingAir,shadow:false}
     const roof=hull.build(ctx,{...settings,name:'Air tram · car '+(index+1)})
     const axle=truck.pop().build(ctx,{...settings,name:'Air tram · bogie',parent:roof})
@@ -70,12 +70,20 @@ function rollingStock(ctx,index,{yaw},car){
     axle.userData.noReflect=true
     axle.position.y=6.855
     roof.rotation.y=yaw
-    return {roof,axle}
+    // The leaves towards the platform slide apart while it stands there.
+    const doors=far?[]:[-1,1].map(s=>{
+      const leaf=new Batch().push(0,0,0,index?-Math.PI/2:Math.PI/2)
+      leaves(leaf,s)
+      const mesh=leaf.pop().build(ctx,{...settings,name:'Air tram · door',parent:roof})
+      mesh.userData.noReflect=true
+      return {s:index?-s:s,mesh}
+    })
+    return {roof,axle,doors}
   }
   const near=pair(false),far=pair(true)
   const centers=ctx.tramCenters??=[]
   centers.push(far.roof.position)
-  return (s,p)=>{
+  return (s,p,open)=>{
     const {x,y,z,slope}=car(s,index)
     const close=(x-p.x)**2+(y+3-p.y)**2+(z-p.z)**2<152**2
     near.roof.visible=close
@@ -84,12 +92,13 @@ function rollingStock(ctx,index,{yaw},car){
     far.roof.position.set(x,y,z)
     if(close)roof.position.copy(far.roof.position)
     axle.rotation.x=-Math.atan(slope)
+    if(close)for(const d of near.doors)d.mesh.position.z=-d.s*.86*open
   }
 }
 
 // line: a map's own route (tram/route.js line), in place of the city's.
 export function tram(ctx,line=route){
-  const {car,progress,trams}=motion(line)
+  const {car,progress,trams,dwelling}=motion(line)
   const cord=ink(ctx,new Matrix4())
   for(let k=0;k<2;k++){
     tower(ctx,cord,line.stations[k],k,true,line)
@@ -100,14 +109,17 @@ export function tram(ctx,line=route){
   cord.draw()
   const cars=[rollingStock(ctx,0,line,car),rollingStock(ctx,1,line,car)]
   ctx.tick((time,dt,camera)=>{
-    const s=progress(time)
-    for(const show of cars)show(s,camera.position)
+    const s=progress(time),d=dwelling(time),k=v=>v<=0?0:v>=1?1:v*v*(3-2*v)
+    const open=d?k((d.age-.4)/1)*k((d.left-.3)/1):0
+    for(const show of cars)show(s,camera.position,open)
   })
   ctx.trams=trams
+  ctx.tramDwell=dwelling
+  ctx.tramEnds=line.stations.map(({s,y})=>{const [x,,z]=line.world(0,y,s);return {x,z}})
   // The lifts up to the platforms (rides/): the shaft's middle, its street
   // floor and its top one, and how far out the street doors are.
-  ctx.lifts=line.stations.map(({s,y},i)=>{
+  ;(ctx.lifts??=[]).push(...line.stations.map(({s,y},i)=>{
     const [x,,z]=line.world(0,0,s)
     return {x,z_:z,yaw:line.yaw+(i?Math.PI:0),lo:-19.05,hi:y-7.6,z:i?3.225:2.04}
-  })
+  }))
 }

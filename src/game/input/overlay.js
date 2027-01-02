@@ -294,6 +294,7 @@ export function overlay(on, state, invoke, canPulse=false) {
   }
   function activity(device) {
     document.documentElement.classList.toggle('with-pad',device === 'controller')
+    document.body.classList.toggle('pad-sony',[...navigator.getGamepads?.() ?? []].some(g=>g?.connected && /054c|sony|dualshock|dualsense|playstation|wireless controller \(standard/i.test(g.id) && !/xbox/i.test(g.id)))
     if (mode !== device) {
       if (mode === 'touch' && pad.querySelector('.down,.moving')) return
       root.classList.replace(mode,device)

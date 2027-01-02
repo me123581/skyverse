@@ -72,8 +72,10 @@ export const doorShader={
 }
 
 const smooth=x=>x<=0 ? 0 : x>=1 ? 1 : x*x*(3-2*x)
+// How far the doors are open, 0 to 1, t seconds after the train came to rest.
+export const opened=t=>t==null ? 0 : smooth((t-.62)/.97)*smooth((16.92-t)/1.32)
 export function cycleDoors(uniforms,t) {
-  const open=t==null ? 0 : smooth((t-.62)/.97)*smooth((16.92-t)/1.32)
+  const open=opened(t)
   let lamp=open*.137
   for (const signal of [.44,14.46,14.91,15.6])
     if(t>=signal && t<signal+.319)lamp+=1-smooth((t-signal)/.319)

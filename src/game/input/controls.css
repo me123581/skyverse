@@ -564,8 +564,16 @@ body:has(.ink-controls dialog[open])::after {
 /* Where a gamepad stands, always plain to see. */
 .with-pad :is(button,a,input,select,summary,textarea):focus {outline:3px solid #ef6161;outline-offset:3px}
 /* Letters for a field, for a gamepad. */
-.letters {position:fixed;left:50%;bottom:4vh;transform:translateX(-50%);z-index:60;display:grid;gap:6px;padding:14px;background:#201b34;color:#ffedcf;font:500 20px/1 Barlow,sans-serif;border:2px solid #ffedcf}
-.letters div {display:flex;gap:6px;justify-content:center}
-.letters output {min-height:26px;padding:6px 10px;background:#ffedcf;color:#201b34;white-space:pre}
-.letters button {min-width:44px;height:44px;border:1.5px solid #ffedcf88;background:none;color:inherit;font:inherit}
-.letters .wide {min-width:96px}
+.letters {position:fixed;left:50%;bottom:3vh;transform:translateX(-50%);z-index:60;display:grid;gap:7px;padding:16px 18px;background:#14102a;color:#ffedcf;font:600 22px/1 Barlow,sans-serif;border:3px solid #ffedcf;box-shadow:0 0 0 100vmax #0f0c2299;max-width:96vw;box-sizing:border-box}
+.letters div {display:flex;gap:7px;justify-content:center}
+.letters p {margin:0;font:italic 800 18px/1.1 'Barlow Condensed',sans-serif;text-transform:uppercase;color:#ffbd75}
+.ink-controls .letters output,.letters output {position:static;transform:none;display:block;text-align:left;font:600 28px/1.1 Barlow,sans-serif;text-transform:none;min-height:34px;padding:9px 12px;background:#ffedcf;color:#14102a;white-space:pre;overflow:hidden}
+.letters output::after {content:'';display:inline-block;width:3px;height:26px;margin-left:3px;vertical-align:-4px;background:#ef6161;animation:letter-caret 1s steps(2) infinite}
+@keyframes letter-caret {50% {opacity:0}}
+.letters.full output {background:#ffd3c4}
+.letters button {flex:1 1 0;min-width:clamp(24px,7.6vw,52px);height:clamp(34px,7.4vh,50px);padding:0;border:2px solid #ffedcf55;background:#2a2346;color:inherit;font:inherit;cursor:pointer}
+.letters .wide {flex:2 1 0;font-size:18px}
+.letters .on {background:#3f86c9}
+.letters button:focus,.with-pad .letters button:focus {background:#ffbd3b;color:#14102a;border-color:#fff;outline:3px solid #fff;outline-offset:0;transform:scale(1.16);z-index:1}
+.letters .help {display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;color:#ffedcf;font:600 15px/1.2 Barlow,sans-serif;text-transform:none}
+.letters .help kbd {display:inline-block;min-width:20px;padding:3px 6px;text-align:center;border-radius:12px;background:#ffedcf;color:#14102a;font:inherit}

@@ -5,6 +5,7 @@ import { route, services, railY, trains } from './rail/route.js'
 import { viaduct } from './rail/viaduct.js'
 import { model } from './rail/train.js'
 import { paint } from './rail/paint.js'
+import { clock } from './rail/clock.js'
 import { doorShader, cycleDoors } from './rail/doors.js'
 import { overlays } from './rail/overlay.js'
 
@@ -13,8 +14,8 @@ export { trains }
 export function rail(ctx) {
   let frame, traffic
   const times=t=>{
-    if(frame!==t) {
-      frame=t
+    if(frame!==t+clock.main) {
+      frame=t+clock.main
       traffic=trains(t,ctx.borough)
     }
     return traffic
@@ -80,7 +81,8 @@ export function rail(ctx) {
     for(const train of running) train.far.count=train.used=0
     frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     const p = camera.position
-    for (const { x,z,w,vx,line,dwell } of times(time)) {
+    for (const box of times(time)) {
+      const { x,z,w,vx,line,dwell } = box
       if (x + w*.5 < left || x - w*.5 > right) continue
       const train = running[line]
       const dx = Math.max(0,Math.abs(x-p.x) - w*.5)
@@ -92,7 +94,7 @@ export function rail(ctx) {
           pose(local.body,x)
           // The windows face outwards. Neither pane can face a camera
           // directly above the roof or between the two sides.
-          if(Math.abs(p.z-z)>1.484)effects.glass(local.slot,x,z,local.uniforms.doorTravel.value)
+          if(Math.abs(p.z-z)>1.484 && ctx.boarded!==box)effects.glass(local.slot,x,z,local.uniforms.doorTravel.value)
         }
         if(distance2>=108**2)continue
         bounds.min.set(x-w*.5-(line?11:.55),railY,z-1.89)

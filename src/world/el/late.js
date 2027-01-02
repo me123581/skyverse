@@ -4,4 +4,4 @@
 import {model} from '../rail/train.js'
 import {line} from './plan.js'
 
-export const carriages = ({service}) => model(service,false,line.floor).body
+export const carriages = ({service}) => model(service,true,line.floor).body

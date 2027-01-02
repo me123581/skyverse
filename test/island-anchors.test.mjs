@@ -118,8 +118,10 @@ test('the city\'s elevated line runs the island\'s lines, bay by bay, trains on 
           const f = Math.max(i ? 0 : -Infinity,Math.min(i+4 < s.length ? 1 : Infinity,raw))
           best = Math.min(best,Math.hypot(b.x-ax-dx*f,b.z-az-dz*f))
         }
-        assert.ok(best < line.tracks+3,`${LINES[k].name} train ${best}`)
-        assert.ok(Math.abs(Math.hypot(b.vx,b.vz)-line.speed) < 1e-9)
+        // A rigid train cuts the corner where a line bends.
+        assert.ok(best < line.tracks+6,`${LINES[k].name} train ${best}`)
+        assert.ok(Math.hypot(b.vx,b.vz) <= line.speed+1e-6)
+        if (b.dwell === null) assert.ok(Math.abs(Math.hypot(b.vx,b.vz)-line.speed) < 1e-6)
       }
     }
   }

@@ -1,6 +1,7 @@
 // Rail, carriage and foot support all advance on the same clock. The
 // side-by-side cars balance each other and share both terminal dwells.
 import {route} from './route.js'
+import {clock} from '../rail/clock.js'
 
 const speed=9, ramp=4, dwell=8, lead=10
 
@@ -11,11 +12,18 @@ export function motion({tracks,length,height,world,yaw,bounds}=route) {
   const sn=Math.sin(yaw),cs=Math.cos(yaw)
 
   function progress(time){
-    const f=((time+lead)%period+period)%period
+    const f=((time+clock.tram+lead)%period+period)%period
     const u=Math.max(0,(f<half?f:f-half)-dwell)
     const s=u<ramp ? .5*speed*u*u/ramp :
       u<run-ramp ? speed*(u-.5*ramp) : length-.5*speed*(run-u)**2/ramp
     return f<half?s:length-s
+  }
+
+  // At which end both stand now and for how long, or null between: the end
+  // car 0 is at, 0 or 1.
+  function dwelling(time){
+    const f=((time+clock.tram+lead)%period+period)%period, g=f<half?f:f-half
+    return g<dwell?{end:f<half?0:1,age:g,left:dwell-g}:null
   }
 
   function car(s,i) {
@@ -44,7 +52,7 @@ export function motion({tracks,length,height,world,yaw,bounds}=route) {
     }
     return shapes
   }
-  return {progress,car,trams}
+  return {progress,car,trams,dwelling,run}
 }
 
 export const {progress,car,trams}=motion()

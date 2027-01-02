@@ -31,7 +31,7 @@ export function saved(text) {
 
 // `cast(id)`: a person's model and look, fresh. `ground(x,z)`: the highest
 // floor. `begin()`: a mission takes over from a course. `go(x,z)`: travel.
-export function missionPlay({ctx,game,cast,city,go,bell = ()=>{},blocked = ()=>false,device = ()=>'keyboard',buttons = ()=>({left:'X'}),sound = ()=>{},people = ()=>[],playing = ()=>'rook',become = async ()=>{},clothe = async ()=>{}}) {
+export function missionPlay({ctx,game,cast,city,go,riding,bell = ()=>{},blocked = ()=>false,device = ()=>'keyboard',buttons = ()=>({left:'X'}),sound = ()=>{},people = ()=>[],playing = ()=>'rook',become = async ()=>{},clothe = async ()=>{}}) {
   let done = []
   try { done = saved(localStorage.getItem(key)) } catch { /* This page only. */ }
   let at = missions.findIndex(m=>!done.includes(m.id))
@@ -334,7 +334,7 @@ export function missionPlay({ctx,game,cast,city,go,bell = ()=>{},blocked = ()=>f
   }
 
   function draw(camera,hidden) {
-    node.hidden = hidden
+    node.hidden = hidden || !!riding?.() && riding() !== 'car' && !now
     const plan = !now && offer ? offer : plan_(), run = now?.run, glow = plan.villain.glow
     for (const s of all) { s.mesh.visible = false; s.uniforms.body.value.copy(me) }
     if (film.on) { lead = null; film.look(camera); return }
@@ -376,7 +376,7 @@ export function missionPlay({ctx,game,cast,city,go,bell = ()=>{},blocked = ()=>f
     line.hidden = t >= noteEnd
     write('.line',note)
     const ask = $('.ask')
-    ask.hidden = !friend || friend.held > 0
+    ask.hidden = !friend || friend.held > 0 || !!riding?.()
     if (!ask.hidden) {
       v.set(friend.x,friend.y+2.15,friend.z).project(camera)
       ask.style.left = 50+50*v.x+'%'

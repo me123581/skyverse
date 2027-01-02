@@ -1,4 +1,4 @@
-import { walk, over, unletter } from './reach.js'
+import { walk, over, unletter, typed } from './reach.js'
 
 // Bits follow the browser's standard gamepad button order.
 const A=1, B=2, Y=1<<3, LB=1<<4, RB=1<<5, LT=1<<6, RT=1<<7, X=1<<2, VIEW=1<<8, LS=1<<10, RS=1<<11
@@ -102,8 +102,12 @@ export function gamepad(on, state, held, ui, invoke, grounded = ()=>false, danci
     const [x,y,u,v] = g.axes
     const move = scale(x,y,.16), aim = scale(u,v,.14)
     if (move || aim || down) ui.activity('controller')
+    if (down & MENU && typed('done')) { blocked |= bits; return }
     if (down & MENU) return invoke('togglePause')
     // View restarts on the summit from anywhere, a race's results card included.
+    // While letters are open, the other buttons type too.
+    const job = down & X ? 'delete' : down & Y ? 'space' : down & LB ? 'shift' : null
+    if (job && typed(job)) { blocked |= bits; return }
     if (down & VIEW) return invoke('reset')
     if (state.paused) {
       // The big map: the left stick moves it under the mark in the middle,

@@ -21,9 +21,11 @@ const pole = (b,x,z,top)=>{ b.rod([x,0,z],[x,top,z],.02,chrome,8); b.box(x,.01,z
 function strap(b,x,z,y) { b.rod([x,y,z],[x,y-.18,z],.008,dark,5); b.box(x,y-.24,z,.02,.12,.12,brass) }
 
 // Seats run along both sides between the doors.
+// The doors are where the coach's own are outside (rail/paint.js).
 export const coach = {x0:-8.5,x1:8.5,z0:-1.38,z1:1.38,top:2.36,
-  block:[-6.9,-2.3,2.3,6.9].flatMap(x=>signs.map(s=>[x-1.25,s > 0 ? .86 : -1.38,x+1.25,s > 0 ? 1.38 : -.86])),
-  riders:[[-7.6,-1,0,'sit'],[-6.3,1,0,'sit'],[-2.9,1,0,'sit'],[-1.8,-1,0,'sit'],[2.4,1,0,'sit'],[6.6,-1,0,'sit'],[7.4,1,0,'sit'],[4.6,-.95,0,'wait'],[-4.7,.95,1,'wait']]}
+  seats:[-4.6,0,4.6].flatMap(x=>signs.flatMap(s=>[0,1,2,3].map(i=>({x:x-.92+i*.615,z:s*1.14})))),
+  block:[-4.6,0,4.6].flatMap(x=>signs.map(s=>[x-1.25,s > 0 ? .86 : -1.38,x+1.25,s > 0 ? 1.38 : -.86])),
+  riders:[[-5.52,-1,0,'sit'],[-4.29,1,0,'sit'],[-.92,1,0,'sit'],[.31,-1,0,'sit'],[4.91,1,0,'sit'],[3.68,-1,0,'sit'],[5.52,1,0,'sit'],[8,-.8,0,'wait'],[-8,.8,1,'wait']]}
 function drawCoach(b,glass) {
   const {x0,x1,z1,top} = coach, w = x1-x0
   b.box(0,-.02,0,w,.04,2.8,iron(0x57505f))
@@ -39,7 +41,7 @@ function drawCoach(b,glass) {
     // Under the windows, over them, and the posts that part them.
     b.box(0,.22,z+s*.02,w,.44,.05,teal)
     b.box(0,1.98,z+s*.02,w,.22,.05,wall)
-    for (const x of [-6.9,-2.3,2.3,6.9]) {
+    for (const x of [-4.6,0,4.6]) {
       b.box(x,.66,z+s*.02,2.7,.46,.05,wall)
       for (const e of signs) b.box(x+e*1.3,1.3,z,.16,1.3,.09,wall)
       b.box(x,.9,z-s*.01,2.5,.04,.07,chrome)
@@ -48,17 +50,15 @@ function drawCoach(b,glass) {
       // Cards over the windows: stripes and a sun, no words.
       for (let i = 0; i < 3; i++) { const u = x-.8+i*.8; b.box(u,1.985,z-s*.02,.7,.17,.012,p([0xf2b84b,0x3b8f8c,0xc94f3d][i],.2)); b.box(u+.16,1.985,z-s*.03,.1,.1,.01,p(0xfff0cf,.3)) }
     }
-    for (const x of [-4.6,0,4.6]) for (const e of signs) {
-      const u = x+e*.35
-      b.box(u,.5,z-s*.03,.66,1,.04,chrome)
-      b.box(u,1.86,z-s*.03,.66,.16,.04,chrome)
-      for (const k of signs) b.box(u+k*.28,1.4,z-s*.03,.1,.9,.04,chrome)
-      b.box(x+e*.02,.95,z-s*.055,.03,1.9,.02,rubber)
-      b.box(x+e*.9,1.45,z-s*.01,.2,.9,.05,wall)
+    for (const x of [-6.9,-2.3,2.3,6.9]) for (const e of signs) {
+      b.box(x+e*.88,1,z-s*.01,.14,2,.07,wall)
       b.box(x,2.0,z-s*.05,.5,.07,.02,amber)
+      // The ticket reader, on a post by each door.
+      if (e > 0) { b.rod([x+.98,0,s*.74],[x+.98,1.02,s*.74],.022,chrome,7); b.box(x+.98,1.08,s*.74,.15,.14,.13,amber); b.box(x+.98,1.08,s*.74-s*.07,.09,.07,.01,dark) }
     }
+    b.box(s*8.1,.9,z+.0,.8,1.8,.05,wall)
   }
-  for (const x of [-4.6,0,4.6]) pole(b,x,0,top)
+  for (const x of [-6.9,-2.3,2.3,6.9]) pole(b,x-.95,.0,top)
   for (const s of signs) {
     const x = s*8.5
     b.box(x,top/2,0,.06,top,2.8,wall)
@@ -154,6 +154,15 @@ function drawCar(b,paint,cab) {
   b.box(.06,.78,-.645,.26,.16,.02,light(0x59b9b0,.7)); b.box(.06,.64,-.645,.26,.05,.02,chrome)
   for (const x of [-.66,.3,.66]) b.box(x,.84,-.645,.18,.07,.02,dark)
   b.box(.05,.42,-.1,.24,.36,1.1,lining)
+  // Vents, knobs, a phone on its holder with the map, cups, the gear lever
+  // and the glove box; lit buttons by the wheel.
+  for (const x of [-.72,-.14,.26,.72]) for (let i = 0; i < 3; i++) b.box(x,.862-i*.018,-.642,.15,.006,.012,chrome)
+  for (const x of [-.02,.06,.14]) { b.rod([x,.56,-.652],[x,.56,-.625],.018,chrome,10); b.rod([x,.56,-.627],[x,.56,-.622],.006,light(0xffd9a0,1),6) }
+  b.box(.24,1.02,-.66,.085,.15,.01,rubber); b.box(.24,1.02,-.653,.074,.135,.004,light(0x2f5f8c,.9)); b.beam([.215,.97,-.65],[.25,1.07,-.65],.008,.002,light(0xffb04a,1.3)); b.rod([.24,.95,-.67],[.24,.9,-.7],.008,dark,6)
+  for (const z of [.05,.17]) b.rod([.05,.6,z],[.05,.7,z],.04,z > .1 ? {kind:'paint',color:0xf2683b,glow:.1} : {kind:'paint',color:0xefe2c8,glow:.1},12,.034)
+  b.rod([.05,.6,-.2],[.05,.75,-.22],.012,chrome,8); b.sphere(.05,.77,-.222,.03,.03,.03,rubber,8,6)
+  b.box(.62,.7,-.645,.36,.13,.012,rubber); b.box(.62,.745,-.636,.08,.014,.012,chrome)
+  for (let i = 0; i < 4; i++) b.box(-.62+i*.035,.78,-.643,.022,.016,.01,light([0xff6a4a,0x6fe0a0,0x6fb2ff,0xffd060][i],1))
   for (const s of signs) {
     b.beam([s*.8,.93,-.98],[s*.62,1.4,-.34],.06,.05,lining)
     for (const [z,d] of cab && s > 0 ? [[-.41,1.06],[1.2,.36]] : [[.2,2.3]]) { b.box(s*.84,.62,z,.08,.56,d,lining); b.box(s*.82,.92,z,.09,.05,d,hide) }
@@ -182,7 +191,36 @@ export function interior(ctx,kind,paint) {
   if (kind === 'train') drawCoach(b,glass); else if (kind === 'bus') drawBus(b); else if (kind === 'lift') drawLift(b); else drawCar(b,paint,kind === 'cab')
   const mesh = b.build(ctx,{...settings,name:'Inside · '+kind},true)
   if (kind === 'train') glass.build(ctx,{...settings,name:'Inside · panes',parent:mesh},true)
+  // The sliding leaves, a pair of sets to either side; only the platform's move.
+  if (kind === 'train') {
+    const sets = signs.flatMap(s=>signs.map(e=>{
+      const l = new Batch()
+      for (const x of [-6.9,-2.3,2.3,6.9]) {
+        const u = x+e*.38, z = s*1.36
+        l.box(u,.5,z,.74,1,.04,chrome); l.box(u,1.86,z,.74,.16,.04,chrome)
+        for (const k of signs) l.box(u+k*.32,1.4,z,.1,.9,.04,chrome)
+        l.box(x+e*.02,.95,z-s*.02,.03,1.9,.03,rubber)
+      }
+      return {s,e,mesh:l.build(ctx,{...settings,name:'Inside · doors',parent:mesh},true)}
+    }))
+    mesh.doors = (side,open) => { for (const k of sets) k.mesh.position.x = k.s === side ? k.e*.7*open : 0 }
+  }
   if (kind === 'car' || kind === 'cab') { const w = new Batch(); ring(w,0,0,0,.18,.35); mesh.wheel = w.build(ctx,{...settings,name:'Inside · wheel',parent:mesh},true); mesh.wheel.position.set(-.38,.92,-.5) }
+  // What moves on the dashboard: the needles, and a little star on a string.
+  if (kind === 'car') {
+    const hand = color => { const w = new Batch(); w.box(0,.016,0,.005,.034,.003,light(color,1.3)); return w.build(ctx,{...settings,name:'Inside · needle',parent:mesh},true) }
+    const quick = hand(0xff5a3c), turns = hand(0xffb04a), w = new Batch()
+    w.rod([0,0,0],[0,-.1,0],.0022,rubber,4); for (let i = 0; i < 5; i++) { const a = i*Math.PI*.4; w.box(Math.sin(a)*.014,-.118+Math.cos(a)*.014,0,.014,.014,.008,light(0x59d0c4,.7)) }
+    const star = w.build(ctx,{...settings,name:'Inside · star',parent:mesh},true)
+    quick.position.set(-.48,.95,-.645); turns.position.set(-.28,.95,-.645); star.position.set(0,1.3,-.35)
+    let sway = 0
+    mesh.dials = (car,t) => {
+      const v = Math.abs(car?.speed ?? 0)
+      quick.rotation.z = 2.1-4.2*Math.min(1,v/96); turns.rotation.z = 2.1-4.2*(.18+.8*((v/15)%1)*Math.min(1,v/6))
+      sway += ((car?.steer ?? 0)*Math.min(1,v/20)*.7-sway)*.12
+      star.rotation.z = sway+.05*Math.sin(t*3.1); star.rotation.x = .04*Math.sin(t*2.3)
+    }
+  }
   if (kind === 'lift') { const w = new Batch(); w.box(0,0,0,.14,.05,.02,amber); mesh.light = w.build(ctx,{...settings,name:'Inside · floor light',parent:mesh},true); mesh.light.position.set(1.06,.62,-1.25) }
   mesh.frustumCulled = false; mesh.visible = false
   mesh.traverse(o=>{ o.userData.noReflect = true; o.frustumCulled = false })
