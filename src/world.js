@@ -91,6 +91,7 @@ export async function city(ctx,progress){
       ctx.movers=(t,p)=>{
         const moving=trains(t,ctx.borough).concat(ctx.inlandTrains?.(t)??[],cars(t,p,100))
         if(ctx.bridgeCars && (!p || Math.abs(p.x+p.z+252) < 135))moving.push(...ctx.bridgeCars(t,p))
+        if(ctx.sideCars && (!p || Math.abs(p.x)>1180 && p.z<110 && p.z>-870))moving.push(...ctx.sideCars(t,p))
         if(ctx.trams && (!p || p.z< -92 && p.x>190 && p.x<440))moving.push(...ctx.trams(t,p))
         return ctx.vessels && (!p || p.z < -65) ? moving.concat(ctx.vessels(t,p)) : moving
       }

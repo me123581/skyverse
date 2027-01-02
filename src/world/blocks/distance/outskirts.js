@@ -14,7 +14,7 @@ import { towered } from '../../manhattan.js'
 
 // Allow the whole orbit of the camera around a player at any edge.
 const borough={center:544,halfWidth:82*reach.last+60,halfDepth:696,wall:82*reach.last+39,end:1218,ceiling:530}
-const crossing={...borough,center:-80,halfDepth:1321,north:-1366}
+const crossing={...borough,center:-80,halfDepth:1321,north:-1810}
 // The inland annex is a second walkable rectangle beyond the old boundary.
 const south={left:reach.left,right:reach.right,end:annex.crossings.at(-1)}
 const inland=area=>{

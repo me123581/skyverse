@@ -218,6 +218,7 @@ void main() {
   c += vec3(.81,.69,.48) * shine * soft(12.*flare) *
     smoothstep(.27,.51,stroke+.58*b.y) * brush;
 
+  float froth = 0.;
   for (int i=0;i<MARKERS;i++) c = buoy(c,buoys[i],eye,ray,h,chop,stroke);
 
   // Stern wash and bow waves share the vessel's actual course. The reflected
@@ -241,6 +242,7 @@ void main() {
     float foam = wedge + smoothstep(-5.,2.,tail) * soft(width/(4.+.085*max(0.,tail)));
     vec3 cream = mix(vec3(1.17,.95,.85),vec3(.41,.43,.68),night);
     c = mix(c,cream,clamp(foam*contrast*(.49+stroke+.31*wash.x),0.,.83));
+    froth = max(froth,foam*contrast*(.35+.9*stroke+.3*wash.x));
     float dx = eye.x + ray.x*reflection - boat.x + (1.8+relative*.96)*chop;
     dx -= spacing*floor(dx/spacing+.5);
     float hull = stripe(dx,size-1.-.94*max(0.,relative),2.5);
@@ -250,6 +252,7 @@ void main() {
     c += vec3(.73,.42,.18) * hull * smoothstep(1.5,3.,relative) * smoothstep(.05,.48,stroke);
     float spray = stripe(bow,1.06,.99)*smoothstep(-1.,4.,aft)*(1.-smoothstep(.38*size,1.33*size,aft));
     c = mix(c,cream,clamp(spray*(.9+stroke+.89*caps.y),0.,1.));
+    froth = max(froth,spray*.6);
   }
 
   if (dist>585.) {
@@ -257,7 +260,7 @@ void main() {
     vec3 sky = air(c,water) + vec3(.121,.071,.014)*(1.-night);
     c = mix(c,sky,.87*haze);
   }
-  if (paint < .5) c = air(openWater(water,vec2(chop,stroke)*.16/(1.+dist*.004),vec4(0.),0.,vec3(0.),normalize(sun),night),water);
+  if (paint < .5) c = air(openWater(water,vec2(chop,stroke)*.16/(1.+dist*.004),vec4(0.),clamp(froth,0.,1.),vec3(0.),normalize(sun),night),water);
   gl_FragColor = vec4(max(c,vec3(.002)),1.);
 }
 `

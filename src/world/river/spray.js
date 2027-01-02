@@ -34,10 +34,13 @@ void main(){
 `
 
 const fragmentShader = /*glsl*/`
-uniform float paint;
+uniform float paint, night;
+uniform vec3 sun;
 varying vec4 stroke;
 varying vec3 shade, rim;
 varying float tear;
+float grainy(vec2 p){return fract(sin(dot(floor(p),vec2(12.9898,78.233)))*43758.5453);}
+float mottled(vec2 p){vec2 i=floor(p),f=fract(p);f*=f*(3.-2.*f);return mix(mix(grainy(i),grainy(i+vec2(1.,0.)),f.x),mix(grainy(i+vec2(0.,1.)),grainy(i+1.),f.x),f.y);}
 void main(){
   float u=stroke.x, v=stroke.y, k=stroke.z, alpha=stroke.w;
   float light;
@@ -66,6 +69,23 @@ void main(){
     light=.08+.29*v+.45*milk+.27*edge+.28*line+.27*glint;
     float root=smoothstep(.0,.29,v+(.09*streak-.05)*paint);
     alpha*=(.47+.23*v+.24*milk+.15*line)*mix(1.,hole,paint)*root;
+  }
+  if (paint<.5) {
+    // Real water: a thin clear sheet breaking into white droplets.
+    float low=1.-smoothstep(.2,.52,normalize(sun).y);
+    vec3 sky=mix(mix(vec3(.62,.72,.82),vec3(.66,.60,.62),low),vec3(.13,.16,.22),night);
+    vec3 bright=mix(mix(vec3(.97,.98,1.),vec3(1.,.90,.80),low),vec3(.34,.39,.48),night);
+    float veil;
+    if (v>1.5) veil=.45+.5*smoothstep(.2,.7,v-2.);
+    else {
+      vec2 q=vec2(u*9.+k*31.,v*7.-tear*3.);
+      float lace=.6*mottled(q)+.4*mottled(q*2.7+5.);
+      float torn=smoothstep(.30+.38*tear,.52+.38*tear,lace+.22*(1.-v));
+      veil=smoothstep(.35,.8,lace)*.7+.3*v;
+      alpha=stroke.w*(.16+.62*torn*(.45+.55*v))*smoothstep(0.,.25,v+.1);
+    }
+    gl_FragColor=vec4(mix(sky*.8,bright,veil),min(alpha,.92));
+    return;
   }
   vec3 color=mix(shade,rim,light) * (.64+.49*k);
   gl_FragColor=vec4(color,min(alpha,1.));

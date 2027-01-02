@@ -17,17 +17,28 @@ const sky={kind:'zinc',color:0x839ba1}
 // The two crossings frame the last stretch of working water. Distance
 // along the diagonal roadway is measured by its -Z projection.
 // Their strands share the main bridge's existing filtered line drawing.
-function approach(b,wire,toLocal,east) {
+function approach(ctx,b,wire,toLocal,east) {
   const offset=east?1430:-1370, slope=east ? .2 : -.25
   const yaw=-Math.atan(slope), c=Math.cos(yaw), u=Math.sin(yaw)
   const p=(x,y,s)=>[offset+slope*(s-398)+x*c,y,-s-x*u]
-  const box=(x,y,s,w,h,d,color)=>b.box(...p(x,y,s),w,h,d,color,yaw)
+  // What is big enough to run into or land on is solid as it is drawn.
+  const box=(x,y,s,w,h,d,color,solid=w*h*d>20)=>{
+    b.box(...p(x,y,s),w,h,d,color,yaw)
+    if(solid)ctx.solid(...p(x,y,s),w,h,d,{yaw,tag:'bridge'})
+  }
+  const strut=(a,z,w,h,grip=true)=>{
+    const [x,y,v]=p(...a), [x2,y2,v2]=p(...z), dx=x2-x, ds=v-v2, length=Math.hypot(dx,ds)
+    if(length>.01)ctx.solid((x+x2)/2,(y+y2)/2,(v+v2)/2,w,h,length+.02,{yaw:-Math.atan2(dx,ds),slope:(y-y2)/length,tag:'bridge',grip})
+  }
   const line=(a,z,...style)=>wire.line(toLocal(p(...a)),toLocal(p(...z)),...style)
   const bulb=(a,...style)=>wire.bulb(toLocal(p(...a)),...style)
   const middle=east?27.6:24.7
   const deck=s=>{
-    if (s<135 || s>662) {
-      const t=s<135?(135-s)/150:(s-662)/166
+    if (s>822) return -19.03
+    if (s>662) return middle-11-(middle+8.03)*(s-662)/160
+    if (s<-15) return -8-Math.min(1,(-15-s)/55)*11.03
+    if (s<135) {
+      const t=(135-s)/150
       return middle-11-(middle-3)*t*(.55+.45*t)
     }
     return middle-11*((s-398.5)/263.5)**2
@@ -43,14 +54,55 @@ function approach(b,wire,toLocal,east) {
     b.quad(l,left,end,e,color)
     b.quad(u,v,next,right,color)
   }
+  // Lanes, a raised middle, and the posts and top rail along each side.
+  const white={kind:'paint',color:0xd9d2c4}, yellow={kind:'paint',color:0xe0a33c}, kerb={kind:'stone',color:0x8f8490}
+  const posts={kind:'iron',color:0x3a4052}
+  function road(a,z,h,k) {
+    const top=s=>h+(k-h)*(s-a)/(z-a)
+    const strip=(u,v,from,to,rise,color)=>b.quad(p(u,top(from)+rise,from),p(v,top(from)+rise,from),p(v,top(to)+rise,to),p(u,top(to)+rise,to),color)
+    for(const s of sides){
+      strip(s*2.5-.1,s*2.5+.1,a,z,.05,yellow)
+      strip(s*14.8-.09,s*14.8+.09,a,z,.05,white)
+      b.beam(p(s*15.42,h+1.75,a),p(s*15.42,k+1.75,z),.16,.16,posts)
+      for(let q=Math.ceil(a/10)*10;q<z;q+=10)strip(s*9.52-.09,s*9.52+.09,q,Math.min(z,q+4),.05,white)
+      for(let q=Math.ceil(a/4)*4;q<z;q+=4)b.box(...p(s*15.42,top(q)+1.38,q),.1,.72,.1,posts,yaw)
+    }
+    b.beam(p(0,h+.14,a),p(0,k+.14,z),3.7,.4,kerb)
+    strut([0,h+.14,a],[0,k+.14,z],3.7,.4,false)
+    if(a>=135&&a<662)return
+    for(let q=Math.ceil(a/40)*40;q<Math.min(z,800);q+=40){
+      b.box(...p(0,top(q)+4,q),.24,7.6,.24,posts,yaw)
+      for(const s of sides){
+        b.box(...p(s*1.3,top(q)+7.7,q),2.6,.16,.2,posts,yaw)
+        bulb([s*2.5,top(q)+7.5,q],.5,0xffbe73,.92)
+      }
+    }
+  }
+  // Where the road meets the streets the traffic goes in and out through a
+  // toll hall, dark inside, its lanes lit over the doors.
+  function hall(from,to,front) {
+    const mid=(from+to)/2, long=to-from, y=-19.05, open=front?from:to, out=front?-1:1
+    box(0,y+7.2,mid,35,2.2,long,stone)
+    box(0,y+8.6,mid,36.4,.7,long+1.4,concrete)
+    for(const s of sides)box(s*16.6,y+3.1,mid,1.9,6.2,long,stone)
+    box(0,y+3.1,front?to-.4:from+.4,31.4,6.2,.8,{kind:'iron',color:0x14161f})
+    for(const x of [0,-9.52,9.52])box(x,y+3.1,open-out*.8,x?.7:3.5,6.2,1.4,concrete,true)
+    for(const x of [-12.71,-6.33,6.33,12.71]){
+      b.box(...p(x,y+7.1,open+out*.12),3.6,.9,.2,{kind:'iron',color:0x232a3a},yaw)
+      b.box(...p(x,y+7.1,open+out*.26),1.5,.42,.1,{kind:'light',color:Math.sign(x)*(front?1:-1)>0?0x74e0a0:0xff6a4a,glow:-1.5},yaw)
+    }
+  }
   const stops=[-15,37,91,135]
   for (let i=1;i<=16;i++) stops.push(135+527*i/16)
-  stops.push(709,771,828)
+  stops.push(735,765,800,822,848)
   for (let i=0;i<stops.length-1;i++) {
     const a=stops[i], z=stops[i+1], h=deck(a), k=deck(z)
-    band(a,z,h,k,15.5,4,asphalt)
+    const thick=z>800||a<0?1.2:4
+    band(a,z,h,k,15.5,thick,asphalt)
+    strut([0,h-thick/2,a],[0,k-thick/2,z],31,thick)
+    road(a,z,h,k)
     if (a<135 || a>=662) {
-      if (a!==-15) {
+      if (a!==-15 && a!==662 && a<800) {
         box(0,(h-22)*.5,a,23,h+15,6.5,stone)
         box(0,h-5.8,a,31,4,8.2,concrete)
       }
@@ -59,6 +111,8 @@ function approach(b,wire,toLocal,east) {
     }
     for (const sign of sides) {
       const x=15.42*sign
+      b.beam(p(x,h+.5,a),p(x,k+.5,z),.56,1.1,concrete)
+      strut([x,h+.5,a],[x,k+.5,z],.56,1.1,false)
       line([x,h+.7,a],[x,k+.7,z],1.38,0xd59070,.96,.28)
       if (a>=135 && a<662) {
         line([x,h-6.2,a],[x,k-6.2,z],1.64,beam.color)
@@ -70,6 +124,8 @@ function approach(b,wire,toLocal,east) {
       }
     }
   }
+  hall(826,846,true)
+  hall(-94,-74,false)
   box(0,(deck(135)-27.7)*.5,135,34,deck(135)+16.7,10,stone)
   box(0,deck(135)-6.5,135,36,6.2,12,concrete)
   const random=rng(east?170:802)
@@ -78,12 +134,14 @@ function approach(b,wire,toLocal,east) {
     wire.glide(toLocal(p(x,y,sign>0?135:662)),toLocal(p(x,y,sign>0?662:135)),
       i%5 ? .69 : .93,i%5?0xffd999:0xea5039,(i+random()*.68)/12)
   }
-  return {p,box,line,bulb,deck}
+  // The road as it is laid, from one hall to the other: straight runs.
+  const knots=[-94,-70,...stops].map(s=>[s,deck(s)])
+  return {p,box,line,bulb,deck,strut,way:{offset,slope,knots}}
 }
 
 // On the blue side of the river a pair of stepped, split steel towers
 // supports paired strands. The cable bands alternate dark and sunlit.
-function suspension(b,{box,line,bulb,deck}) {
+function suspension(b,{box,line,bulb,deck,strut}) {
   for (const s of [201,600]) {
     const h=deck(s)
     box(0,-15.2,s,58.3,18.2,21,stone)
@@ -140,6 +198,7 @@ function suspension(b,{box,line,bulb,deck}) {
     for (let i=0;i<n;i++) {
       const from=strand(i), to=strand(i+1), [x,y,s]=from
       line(from,to,2.37,0x832b31,1,.49,0xba4934,.39)
+      strut(from,to,.9,.9)
       if (i===0) continue
       line(from,[sign*15.52,deck(s)+.33,s],.55,0x472538,.91)
       if (!(i%3)) bulb([x,y+1.4,s],.83,0xffb257,.93)
@@ -149,7 +208,7 @@ function suspension(b,{box,line,bulb,deck}) {
 
 // The opposite reach is a pinned through arch. A narrow daylight gap
 // separates the deep truss from each cutwater at the springing.
-function arch(b,{p,box,line,bulb,deck}) {
+function arch(b,{p,box,line,bulb,deck,strut}) {
   const ends=[181,615], n=32
   for (const s of ends) {
     box(0,-16.1,s,47,16.3,20,stone)
@@ -169,6 +228,8 @@ function arch(b,{p,box,line,bulb,deck}) {
     for (let i=0;i<n;i++) {
       const a=node(i,true), z=node(i+1,true), u=node(i,false), v=node(i+1,false)
       const x=a[0], s=a[2], h=deck(s)
+      strut(a,z,3.1,2.8)
+      strut(u,v,3.1,2.8)
       // Flat painted webs and narrow upper flanges, separately coloured.
       for (const [l,r] of [[a,z],[u,v]]) {
         const edge=(q,b,h)=>p(q[0]+b,q[1]+h,q[2])
@@ -210,9 +271,11 @@ function arch(b,{p,box,line,bulb,deck}) {
 export function horizons(ctx,wire,frame) {
   const b=new Batch(), inverse=frame.clone().invert(), scratch=new Vector3()
   const local=world=>scratch.fromArray(world).applyMatrix4(inverse).toArray()
-  suspension(b,approach(b,wire,local,true))
-  arch(b,approach(b,wire,local,false))
+  const east=approach(ctx,b,wire,local,true), west=approach(ctx,b,wire,local,false)
+  suspension(b,east)
+  arch(b,west)
   const span=b.build(ctx,{name:'River reaches · steel arch and cable crossing',shadow:false,aerial:landmarkAir})
   span.userData.bridgeReflection=true
   watch(ctx,span)
+  return [east.way,west.way]
 }

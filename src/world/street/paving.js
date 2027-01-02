@@ -342,6 +342,7 @@ export function gridPlan(ctx) {
     }
     mill(mills)
     for(const side of [-1,1]) {far(side);over(side)}
+    over(0)
   }
   // The mills' avenues come on from the old edge; their cross streets
   // run out to the far frontage.
@@ -389,7 +390,7 @@ export function gridPlan(ctx) {
   function over(side) {
     const {avenues:lanes,crossings:streets}=overStreets(side)
     for(const [j,z] of [reach.over.top-6,...streets].entries()) {
-      const below=j===streets.length ? z+6 : streets[j]-6
+      const below=j===streets.length ? side ? z+6 : reach.over.edge : streets[j]-6
       const face=()=>r()<.47 ? 'avenue':'express', key=()=>r()<.46?'local':'back'
       for(const [i,x] of lanes.entries()) {
         // The avenue next to the old blocks is theirs, and laid already.

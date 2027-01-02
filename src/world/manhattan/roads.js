@@ -92,7 +92,8 @@ function flags(ctx,b,material,make) {
       walk(ctx,b,x-5,z+72,72,5,1,0x988a82,false)
       walk(ctx,b,x+99,z,72,5,3,0x988a82,false)
     }
-    walk(ctx,b,972,-1370,1920,10,2,0x938889,false)
+    // The next row of blocks has its own pavement across the street.
+    tar(b,-948,-1377.2,1920,7.3,0x575356,1,0)
   }
   // Where the city goes on either side, its own pavements take over.
   if(ctx.borough!==true) {

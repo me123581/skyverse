@@ -13,7 +13,8 @@ test('the reaches add as much city again on either side',()=>{
   assert.equal(new Set(all.map(String)).size,all.length)
   assert.ok(all.every(([k,n])=>inReach(k,n)))
   const across = [...reaches()].filter(([,n])=>n < -1)
-  assert.equal(across.length,2*22*9)
+  // Nine rows either side of the old blocks, and six right across behind.
+  assert.equal(across.length,2*22*15+23*6)
   assert.ok(across.every(([k,n])=>inReach(k,n)))
   const old = sidewalks(true).filter(e=>!e.reach)
   assert.ok(old.every(e=>!inReach(e.k,e.j)),'no street twice')
@@ -43,4 +44,25 @@ test('the player can go to the far ends, over land only',()=>{
   for (let i = 0; i < 240; i++) { wind.wind(p,v,1/60,true,up); p.z += v.z/60 }
   assert.ok(p.z > -135)
   assert.ok(within(0,-400,0))
+  // And on behind the old blocks of the opposite bank.
+  for (const x of [0,1500,-2000]) assert.ok(within(x,-1780,0) && !within(x,-1830,0))
+})
+test('the side bridges carry cars from hall to hall, on the road as it is laid',async()=>{
+  const {sideTraffic,heightOn} = await import('../src/world/bridge/sideTraffic.js')
+  const {context} = await import('./side-bridge-context.mjs')
+  const ctx = context(), knots = [[-94,-19.03],[-70,-19.03],[0,-5],[400,16],[822,-19.03],[848,-19.03]]
+  sideTraffic(ctx,[{offset:1430,slope:.2,knots},{offset:-1370,slope:-.25,knots}])
+  const y = heightOn(knots)
+  assert.equal(y(-94),-19.03)
+  assert.ok(Math.abs(y(200)-5.5) < 1e-9)
+  for (const t of [0,31.7,400]) for (const eye of [{x:1430,z:-400},{x:-1370,z:-300}]) {
+    const near = ctx.sideCars(t,eye)
+    assert.ok(near.length > 3,'cars about')
+    for (const c of near) {
+      const side = c.x > 0 ? [1430,.2] : [-1370,-.25]
+      assert.ok(Math.abs(c.x-side[0]-side[1]*(-c.z-398)) < 14,'between the rails')
+      assert.ok(Math.abs(c.y-c.h/2-y(-c.z)) < 1,'on the road')
+    }
+  }
+  assert.equal(ctx.roadPoses(0,null).length,ctx.roadFleet.length)
 })

@@ -189,6 +189,8 @@ vec3 air(vec3 rgb,vec3 p){
 
 const transition=/* glsl */`
 void main(){
+  // By real light the far bank is lit as the near one is.
+  if(paint<.5){nearElevation();return;}
   float reach=length(vPoint.xz-cameraPosition.xz);
   float west=smoothstep(.085,.62,(cameraPosition.z-vPoint.z)/max(.1,reach));
   float openWater=smoothstep(-790.,-534.,cameraPosition.z);

@@ -49,11 +49,19 @@ export function slipways(b,sign){
     for(const s of [-1,1]){
       const q=s*15.42
       const foot=z=>point(q,-19.71,z), curb=z=>point(q,grade(z)+.7,z)
-      if(s>0)b.quad(foot(e),foot(a),curb(a),curb(e),0x865b61)
-      else b.quad(foot(a),foot(e),curb(e),curb(a),0x865b61)
+      // The cross street goes through under the ramp, between two walls.
+      for(const [f,t] of a===15?[[15,27],[43,70]]:[[a,e]]){
+        if(s>0)b.quad(foot(t),foot(f),curb(f),curb(t),0x865b61)
+        else b.quad(foot(f),foot(t),curb(t),curb(f),0x865b61)
+      }
       deck(a,e,start+.7,end+.7,q-.69,q+.69,paint)
       const r=s*2.31
       deck(a,e,start+.1,end+.1,r-.14,r+.14,paint)
+    }
+    if(a===15){
+      b.quad(point(-15.42,-19.71,27),point(15.42,-19.71,27),point(15.42,grade(27)-.1,27),point(-15.42,grade(27)-.1,27),0x6f5059)
+      b.quad(point(15.42,-19.71,43),point(-15.42,-19.71,43),point(-15.42,grade(43)-.1,43),point(15.42,grade(43)-.1,43),0x6f5059)
+      b.quad(point(-15.42,grade(27)-.75,27),point(15.42,grade(27)-.75,27),point(15.42,grade(43)-.75,43),point(-15.42,grade(43)-.75,43),0x4b3c49)
     }
     deck(a,e,start+.41,end+.41,-1.88,1.88,0x493a54)
   }

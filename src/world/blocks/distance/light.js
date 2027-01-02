@@ -86,6 +86,19 @@ const fragmentShader=/* glsl */`
       float shift=clamp((-p.y+13.)/55.,0.,1.)*3.+clamp((-p.y-67.)/43.,0.,1.)*4.;
       vec2 road=(p+vec2(29.,-35.+shift))/vec2(82.,74.)+.5;
       vec3 mask=texture2D(asphalt,road).rgb;
+      if(paint<.5){
+        vec3 sr=normalize(sun);
+        float worn=.8+.2*fract(sin(dot(floor(p*.7),vec2(12.9,78.2)))*43758.5);
+        vec3 tarmac=vec3(.045,.045,.048)*worn+mask.r*vec3(.16,.155,.145)+vec3(.22,.15,.03)*mask.g;
+        vec3 lightOn=sunTint(sr.y)*max(0.,sr.y)*.45*(1.-night)+skyTint(sr.y,night);
+        vec3 ground=tarmac*lightOn;
+        #ifdef BOROUGH
+          vec2 cell=(fract(road)-.5)*vec2(82.,74.);
+          ground+=(traffic(p,cell,3.07)+traffic(p.yx,cell.yx,2.37))*mix(.10,.5,night);
+        #endif
+        gl_FragColor=vec4(air(pow(max(ground,0.),vec3(1./2.2)),point),1.);
+        return;
+      }
       vec3 gray=vec3(.038,.033,.096)+mask.r*vec3(.39,.395,.52);
       gray+=vec3(.34,.24,.07)*mask.g;
       gray*=1.-night*.41;
@@ -303,6 +316,35 @@ const fragmentShader=/* glsl */`
           base=mix(base,outcolor,1.-smoothstep(95.,181.,reach));
         }
       #endif
+    }
+    if(paint<.5){
+      // Realistic: the wall as the stone, brick or metal it is, in the sun
+      // and the open sky, its panes mirroring that sky and a few rooms lit.
+      vec3 s=normalize(sun),wallColour=pow(clamp(natural(tint),0.,1.),vec3(2.2))*.9;
+      float lumin=dot(wallColour,vec3(.27,.6,.13));
+      wallColour*=mix(clamp(.20/max(.03,lumin),1.,2.6),1.,step(.7,abs(wall.y)));
+      float direct=max(0.,dot(wall,s))*(1.-night);
+      vec3 dome=mix(vec3(.16,.145,.13)*(1.-.8*night),skyTint(s.y,night),.5+.5*wall.y);
+      dome*=mix(.55,1.,smoothstep(-16.,60.,point.y));
+      vec3 sum=wallColour*(sunTint(s.y)*direct*.82+dome);
+      if(kind>.5){
+        vec4 cut=texture(plates,vec3(bay,kind-1.));
+        float pane=smoothstep(.12,.5,cut.g);
+        vec3 eye=normalize(cameraPosition-point),ray=reflect(-eye,normalize(wall));
+        vec3 seen=openSkyColour(normalize(vec3(ray.x,abs(ray.y)+.03,ray.z)),s,night);
+        seen=mix(vec3(.05,.055,.06)*(1.-.8*night),seen,smoothstep(-.05,.25,ray.y+.06*sin(floor(bay.x*24.)*3.1)));
+        float fres=.16+.7*pow(1.-max(0.,dot(eye,wall)),4.);
+        sum=mix(sum*mix(1.,.55+.6*cut.r,.7),vec3(.018,.022,.028)*(1.-.7*night)+seen*fres,pane);
+        float room=max(cut.b,cut.a)*step(.45,fract(seed*7.3+floor(bay.x*24.)*.377+floor(bay.y*32.)*.613));
+        sum+=vec3(1.,.72,.42)*room*room*mix(.05,.62,max(night,lowSun(s.y)*.35));
+      }else if(spec.z<0.&&spec.z>-1.5){
+        float tar2=fract(sin(dot(floor(point.xz*.5),vec2(12.9,78.2)))*43758.5);
+        sum*=.72+.12*tar2;
+      }
+      base=pow(max(sum,0.),vec3(1./2.2));
+      if(kind<-.5)base=natural(tint)*spec.z*.8;
+      gl_FragColor=vec4(air(base,point),1.);
+      return;
     }
     if(kind<-.5){
       float flash=kind< -1.5?.29+.71*pow(max(0.,cos(time*3.7+seed*31.)),4.):1.;

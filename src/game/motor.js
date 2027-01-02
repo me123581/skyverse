@@ -236,7 +236,7 @@ export function createMotor(ctx) {
         v.z = z+heading.z*carry
       }
     }
-    const lift = grip ? (run ? 22 : 18) : go ? (run ? 24.5 : 21) : 18.5
+    const lift = grip ? (run ? 18.5 : 15.5) : go ? (run ? 17.5 : 15) : 13.5
     takeOff(lift+(support?.s?.vy || 0))
   }
 
@@ -1057,12 +1057,12 @@ export function createMotor(ctx) {
       if (action.mode === 'wall' && action.ironwork && straight(input) && intent.dot(action.wall) < -.98)
         action.ironCast = action.wall
       pushOff = walls.launch(heading,input.run,dt)
-      const rise = input.run ? 22 : 18
+      const rise = input.run ? 18.5 : 15.5
       takeOff(pushOff ? Math.min(rise,pushOff.rise/pushOff.span+G*(pushOff.span+dt)*.5) : rise)
       wallWait = .33
     } else if (buffer > 0) {
       walls.rebound(heading)
-      takeOff(18.5)
+      takeOff(14.5)
       wallWait = .33
     } else if (input.dive && !heldDive) {
       // A fresh dive lets go. Finish the fall before reaching again,

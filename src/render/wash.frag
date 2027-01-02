@@ -294,7 +294,19 @@ void main(){
     // Realistic: the same surface in linear light. What it is made of says
     // how rough it is; the sun, the sky and the street light it.
     vec3 s=normalize(sun),alb=pow(clamp(natural(base),0.,1.),vec3(2.2))*.84;
+#ifdef LACQUER
+    // A car keeps the colour it was sprayed, only a little quieter.
+    // A wheel is one printed disc, told by its own faint glow (wheelFace in
+    // street/motors/sheet.js): dull dark rubber round a grey rim.
+    bool wheel=k==4&&abs(vSurface.y-.174)<.003;
+    bool enamel=!wheel&&(k==3||k==4||k==0);
+    if(wheel)alb=vec3(mix(.016,.24,smoothstep(.22,.6,gray(base))));
+    if(enamel)alb=pow(clamp(mix(vec3(gray(base)),base,.82),0.,1.),vec3(2.2))*.8;
+#endif
     bool metal=k==4||k==5||k==9;
+#ifdef LACQUER
+    if(wheel)metal=false;
+#endif
     float rough=glass>.5?.07:metal?.34:clamp(.92-spec*1.1-.3*(w.a-.5),.28,.95);
     vec3 f0=metal?mix(vec3(.30),alb,.6):vec3(glass>.5?.075:.035);
     float nv=max(.03,dot(n,eye)),nl=max(0.,dot(n,s))*smoothstep(-.02,.06,face);
@@ -320,6 +332,19 @@ void main(){
       env=mix(mix(vec3(.10,.10,.105),vec3(.012,.014,.022),night)+.10*skyL,env,over);
       sum=sum*.55+env*(Fe+.26);
     }else sum+=env*Fe*(1.-rough*.72)*open3*(metal?1.4:1.);
+#ifdef LACQUER
+    if(enamel){
+      // The clear coat: a sharp sun, the sky above and the street below.
+      vec3 coatRay=reflect(-eye,N);
+      vec3 seen=openSkyColour(normalize(vec3(coatRay.x,abs(coatRay.y)+.02,coatRay.z)),s,night);
+      seen=mix(mix(vec3(.07,.068,.066),vec3(.012,.013,.02),night),seen,smoothstep(-.04,.16,coatRay.y));
+      float coat=.045+.75*pow(1.-max(0.,dot(N,eye)),5.);
+      // Tyres and dark trim take no lacquer.
+      coat*=smoothstep(.02,.10,gray(base));
+      sum=sum*(1.-coat)+seen*coat*open3;
+      sum+=key*pow(max(0.,dot(N,half3)),420.)*1.6*step(0.,dot(N,s));
+    }
+#endif
     vec3 lamps=lampPool*lampPool*.9+alb*lampPool*1.5;
     lit=pow(max(sum+lamps,vec3(0.)),vec3(1./2.2));
   }
@@ -329,7 +354,11 @@ void main(){
   lit=mix(lit,base*max(1.,glow),clamp(glow,0.,1.));
   /* finish */
   // Painted windows and trims take the real colours of glass and stone.
+#ifdef LACQUER
+  if(paint<.5)lit=mix(mix(natural(lit),lit,.85),lit,.72*night);
+#else
   if(paint<.5)lit=mix(natural(lit),lit,.72*night);
+#endif
   // A cool shadow on the masonry picks up the same copper as the
   // high windows on the opposite side of the avenue.
   vec3 rooftops=air(max(lit,vec3(.002)),p);

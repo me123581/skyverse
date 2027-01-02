@@ -20,6 +20,9 @@ export function part(name) {
     if (m) side = '_'+m[1].toLowerCase()
   }
   n = n.toLowerCase()
+  // Finger0 to Finger42, as 3ds Max counts them: the digit, then its joint.
+  const counted = n.match(/finger[_\-. ]?([0-4])([12])?(?!\d)/)
+  if (counted) return side && Object.values(digits).slice(0,5)[+counted[1]]+'_0'+(1+Number(counted[2]||0))+side
   const digit = Object.keys(digits).find(d=>n.includes(d))
   if (digit) {
     const at = Number(n.match(/\d+/)?.[0] ?? (/prox/.test(n) ? 1 : /inter/.test(n) ? 2 : /dist/.test(n) ? 3 : 0))
@@ -39,6 +42,33 @@ export function part(name) {
 const sides = ['_l','_r']
 export const needed = ['pelvis','head',...sides.flatMap(s=>['upperarm','lowerarm','hand','thigh','calf','foot'].map(b=>b+s))]
 
+// Fingers whose names say nothing are told by where they grow: the chains
+// out of the hand, the thumb the one that starts nearest the wrist.
+function fingers(anchors,side) {
+  const hand = anchors.get('hand'+side)
+  if (!hand || ['index','middle','ring','pinky'].some(d=>anchors.has(d+'_01'+side))) return
+  const at = b => V().setFromMatrixPosition(b.matrixWorld), wrist = at(hand), named = new Set(anchors.values())
+  const chains = []
+  const climb = (b,line) => {
+    const next = b.children.filter(c=>c.isBone && !named.has(c))
+    if (!next.length) { if (line.length > 1) chains.push(line) }
+    else for (const c of next) climb(c,line.length && next.length > 1 && line.length < 2 ? [c] : [...line,c])
+  }
+  climb(hand,[])
+  if (chains.length < 2 || chains.length > 5) return
+  // A palm bone before each finger: the last three joints are the finger.
+  const list = chains.map(line=>line.length > 4 ? line.slice(-4,-1) : line.length > 3 ? line.slice(-3) : line)
+  const tip = list.reduce((s,l)=>s.add(at(l.at(-1)).sub(wrist)),V()).normalize()
+  const along = l => at(l[0]).sub(wrist).dot(tip)
+  const thumb = list.length > 3 && !anchors.has('thumb_01'+side) ? [...list].sort((a,b)=>along(a)-along(b))[0] : null
+  const rest = list.filter(l=>l !== thumb), near = thumb ? at(thumb[0]) : at(rest[0][0])
+  rest.sort((a,b)=>at(a[0]).distanceTo(near)-at(b[0]).distanceTo(near))
+  const put = (d,line) => line.slice(0,3).forEach((b,i)=>anchors.set(d+'_0'+(i+1)+side,b))
+  if (thumb) put('thumb',thumb)
+  const ways = {1:['middle'],2:['index','ring'],3:['index','middle','ring'],4:['index','middle','ring','pinky'],5:['index','middle','ring','pinky']}
+  rest.slice(0,4).forEach((line,i)=>put(ways[rest.length][i],line))
+}
+
 // Our bone for each of the model's: {map: source bone → ours, anchors: ours → source bone}.
 export function match(bones) {
   const all = new Set(bones), anchors = new Map(), spine = []
@@ -50,6 +80,7 @@ export function match(bones) {
   }
   const slots = spine.length === 1 ? ['spine_02'] : spine.length === 2 ? ['spine_01','spine_03'] : ['spine_01','spine_02','spine_03']
   if (spine.length) slots.forEach((s,i)=>anchors.set(s,spine[Math.round(i*(spine.length-1)/Math.max(1,slots.length-1))]))
+  for (const side of sides) fingers(anchors,side)
   const missing = needed.filter(n=>!anchors.has(n))
   const own = new Map([...anchors].map(([k,b])=>[b,k])), map = new Map()
   for (const bone of all) {
@@ -117,8 +148,11 @@ export function moves(from,to) {
       }
     } else if (/^foot/.test(name)) base.copy(align)
     // Along the limb it stretches to our length; across, only to our size.
-    const k = stretch-1, {x,y,z} = axis
-    const pull = new Matrix4().set(1+k*x*x,k*x*y,k*x*z,0, k*x*y,1+k*y*y,k*y*z,0, k*x*z,k*y*z,1+k*z*z,0, 0,0,0,1)
+    // A part much shorter or longer than ours gets slimmer or fuller with
+    // it, most of the way, so that it does not look squashed or drawn out.
+    const wide = /^(spine|upperarm|lowerarm|thigh|calf)/.test(name) ? Math.min(1.3,Math.max(.72,stretch**.65)) : 1
+    const k = stretch-wide, {x,y,z} = axis
+    const pull = new Matrix4().set(wide+k*x*x,k*x*y,k*x*z,0, k*x*y,wide+k*y*y,k*y*z,0, k*x*z,k*y*z,wide+k*z*z,0, 0,0,0,1)
     // The neck says where its head goes, so it is placed first.
     if (name === 'head' && up && /^neck/.test(up)) move(up)
     const s = from.get(name), t = placeOf(name)
@@ -205,6 +239,23 @@ export function fit(scene,{bind,index:own}) {
   settle(from,to)
   const carry = moves(from,to)
   const turns = new Map([...carry].map(([n,{matrix}])=>[n,new Matrix3().getNormalMatrix(matrix)]))
+  // A hand with no finger bones at all still closes: what lies past its
+  // knuckles goes to our fingers' joints, and its thumb to the thumb's.
+  const spotOf = n => V().setFromMatrixPosition(bind[index[n]])
+  const mitts = sides.filter(s=>!['index','middle','ring'].some(d=>from.has(d+'_01'+s)) &&
+    ['middle_01','middle_02','middle_03','thumb_01','thumb_02'].every(n=>n+s in index)).map(s=>({hand:'hand'+s,side:s,
+    a:spotOf('middle_01'+s),b:spotOf('middle_02'+s),c:spotOf('middle_03'+s),t:spotOf('thumb_02'+s),wrist:spotOf('hand'+s)}))
+  const soft = (v,a,b) => { const t = Math.min(1,Math.max(0,(v-a)/(b-a))); return t*t*(3-2*t) }
+  function knuckles(list,at) {
+    const held = list.find(([k])=>mitts.some(m=>m.hand === k))
+    if (!held) return list
+    const m = mitts.find(m=>m.hand === held[0]), d = m.b.clone().sub(m.a).normalize(), s = at.clone().sub(m.a).dot(d)
+    const gap = m.b.distanceTo(m.a), first = soft(s,-.35*gap,.35*gap), second = first*soft(s,.65*gap,1.3*gap)
+    const line = m.a.clone().addScaledVector(d,s), thumb = at.distanceTo(m.t) < at.distanceTo(line) ? soft(at.distanceTo(m.wrist),.02,.06) : 0
+    const w = held[1], parts = thumb ? [['hand'+m.side,w*(1-thumb)],['thumb_01'+m.side,w*thumb]] :
+      [['hand'+m.side,w*(1-first)],['middle_01'+m.side,w*(first-second)],['middle_02'+m.side,w*second]]
+    return [...list.filter(x=>x !== held),...parts.filter(([,v])=>v > 1e-4)].sort((x,y)=>y[1]-x[1])
+  }
   const colour = []
   let inside = 0
   const position = [], normal = [], uv = [], skinIndex = [], skinWeight = [], indices = [], groups = []
@@ -233,12 +284,13 @@ export function fit(scene,{bind,index:own}) {
       else n.transformDirection(mesh.bindMatrix)
       n.transformDirection(blend)
       sum.set(0,0,0); lean.set(0,0,0)
-      const list = [...share].sort((x,y)=>y[1]-x[1])
+      let list = [...share].sort((x,y)=>y[1]-x[1])
       for (const [k,w] of list) {
         sum.addScaledVector(q.copy(p).applyMatrix4(carry.get(k).matrix),w/total)
         lean.addScaledVector(m.copy(n).applyMatrix3(turns.get(k)).normalize(),w/total)
       }
       lean.normalize()
+      if (mitts.length) list = knuckles(list,sum)
       position.push(sum.x,sum.y,sum.z)
       rest.push(p.x,p.y,p.z)
       normal.push(lean.x,lean.y,lean.z)
@@ -250,7 +302,8 @@ export function fit(scene,{bind,index:own}) {
       uv.push(spot.x,spot.y)
       colour.push(...a.color ? [a.color.getX(i),a.color.getY(i),a.color.getZ(i)] : [1,1,1])
       inside += blend.determinant() < 0 ? 1 : -1
-      for (let k = 0; k < 4; k++) { skinIndex.push(list[k] ? index[list[k][0]] : 0); skinWeight.push(list[k] ? list[k][1]/total : 0) }
+      const kept = list.slice(0,4).reduce((s,[,w])=>s+w,0) || total
+      for (let k = 0; k < 4; k++) { skinIndex.push(list[k] ? index[list[k][0]] : 0); skinWeight.push(list[k] ? list[k][1]/kept : 0) }
     }
     const at = g.index, count = at?.count ?? a.position.count
     const cuts = Array.isArray(mesh.material) && g.groups.length ? g.groups : [{start:0,count,materialIndex:0}]

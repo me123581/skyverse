@@ -945,7 +945,7 @@ export function lamps(ctx,edges,lights) {
   const inland=ctx.borough?annex:{avenues:[],crossings:[]}
   const west=ctx.borough?mills:{avenues:[],crossings:[]}
   const signals=fixtures(ctx,4*(avenues.length*(crossings.length-1)+inland.avenues.length*inland.crossings.length+
-    west.avenues.length*west.crossings.length+(ctx.borough?2*reachStreets(1).avenues.length*(reachStreets(1).crossings.length-1)+2*overStreets(1).avenues.length*overStreets(1).crossings.length:0)),
+    west.avenues.length*west.crossings.length+(ctx.borough?2*reachStreets(1).avenues.length*(reachStreets(1).crossings.length-1)+2*overStreets(1).avenues.length*overStreets(1).crossings.length+overStreets(0).avenues.length*overStreets(0).crossings.length:0)),
     signal,span,paint,bake)
   const cells=new Map()
   let id=0
@@ -1012,6 +1012,10 @@ export function lamps(ctx,edges,lights) {
     for(const sx of far.avenues)for(const [j,sz] of far.crossings.entries()) if(j) junction(sx,sz,j,late,true)
     const over=overStreets(side)
     for(const sx of over.avenues)for(const [j,sz] of over.crossings.entries()) junction(sx,sz,crossings.length+j,late,true)
+  }
+  if(ctx.borough) {
+    const back=overStreets(0)
+    for(const sx of back.avenues)for(const [j,sz] of back.crossings.entries()) junction(sx,sz,crossings.length+j,late,true)
   }
   drawList(ctx,[...cells.values()],[...lanterns,...signals])
 }

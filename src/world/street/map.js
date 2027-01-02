@@ -48,24 +48,30 @@ export const reach = {first:12, last:33, north:-1, south:annex.south,
   // And on the opposite bank, beside the old blocks there: the same streets
   // turned half a circle about the river. They take up at the old blocks' own
   // outer avenues, which are the grid's eleventh and twelfth to the metre.
-  over:{first:12, north:-18, south:-10, quay:-662, top:-1380}}
+  // Past the old blocks' last street (`old`) the rows run right across.
+  over:{first:12, north:-24, south:-10, old:-18, quay:-662, top:-1824, edge:-1377}}
 export function* reaches() {
   for (const side of [-1,1]) for (let n=reach.north; n<=reach.south; n++)
     for (let k=side>0 && n>=annex.north ? annex.east+1 : reach.first; k<=reach.last; k++) yield [side*k,n]
   const {first,north,south}=reach.over
   for (const side of [-1,1]) for (let n=south; n>=north; n--)
     for (let k=first; k<=reach.last; k++) yield [side*k,n]
+  for (let n=reach.over.old-1; n>=north; n--) for (let k=1-first; k<first; k++) yield [k,n]
 }
 export const inReach = (k,n) => n>=reach.north && n<=reach.south && Math.abs(k)<=reach.last &&
   (Math.abs(k)>=reach.first || k===annex.east+1 && n>=annex.north) ||
-  n>=reach.over.north && n<=reach.over.south && Math.abs(k)>=reach.over.first && Math.abs(k)<=reach.last
+  n>=reach.over.north && n<=reach.over.south && (n<reach.over.old || Math.abs(k)>=reach.over.first) && Math.abs(k)<=reach.last
 // The streets of a side: its avenues, and every cross street over them.
 export const reachStreets = side => ({
   avenues:Array.from({length:reach.last-reach.first+1},(_,i)=>avenue(side>0 ? reach.first+1+i : -reach.last+i)),
   crossings:[...expanded.crossings,...annex.crossings]
 })
 // The opposite bank's, the last street first and the one by the river last.
-export const overStreets = side => ({
+export const overStreets = side => !side ? {
+  // Behind the old blocks, between the two sides.
+  avenues:Array.from({length:2*reach.over.first-2},(_,i)=>avenue(2-reach.over.first+i)),
+  crossings:Array.from({length:reach.over.old-reach.over.north},(_,i)=>74*(reach.over.north+i)-39)
+} : ({
   avenues:Array.from({length:reach.last-reach.over.first+2},(_,i)=>avenue(side>0 ? reach.over.first+i : -reach.last+i)),
   crossings:Array.from({length:reach.over.south-reach.over.north+2},(_,i)=>74*(reach.over.north+i)-39)
 })

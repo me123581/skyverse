@@ -48,3 +48,18 @@ test('a short or long neck keeps close to its own length, and the head stays on 
     assert(size>.7&&size<1.3,long+' became '+size)
   }
 })
+
+import {part} from '../src/designer/fit.js'
+test('fingers counted from nought, as 3ds Max names them, are understood',()=>{
+  for (const [name,want] of [['Bip01 L Finger0','thumb_01_l'],['Bip01 R Finger1','index_01_r'],['Bip01 L Finger21','middle_02_l'],['Bip01 R Finger42','pinky_03_r']])
+    assert.equal(part(name),want,name)
+})
+test('a part shorter than ours is made slimmer with it, not squashed',()=>{
+  const v = (x,y,z=0)=>new Vector3(x,y,z)
+  const body = waist => new Map(Object.entries({pelvis:v(0,1),spine_02:v(0,1.1),neck_01:v(0,1.1+waist),head:v(0,1.25+waist),
+    thigh_l:v(.1,.95),thigh_r:v(-.1,.95),calf_l:v(.1,.5),calf_r:v(-.1,.5),foot_l:v(.1,.08),foot_r:v(-.1,.08)}))
+  const made = moves(body(.6),body(.4)).get('spine_02').matrix, at = v(0,1.1).applyMatrix4(made)
+  const tall = v(0,1.2).applyMatrix4(made).distanceTo(at), wide = v(.1,1.1).applyMatrix4(made).distanceTo(at)
+  assert(tall < .1,'it is still brought to our length')
+  assert(wide/tall < 1.35 && wide/tall > 1,'squashed '+(wide/tall).toFixed(2))
+})

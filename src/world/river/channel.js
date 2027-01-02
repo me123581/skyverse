@@ -155,9 +155,12 @@ void main() {
       c+=.29*milk*stripe(rim-1.58,.24,.22)*smoothstep(.12,.48,nib);
     }
   }
+  // How much of this point is foam, for the realistic look.
+  float foamed=froth(vec3(0.),p,vec3(1.),chop,stroke,nib,510.*banks.rg).r;
   c=froth(c,p,milk,chop,stroke,nib,510.*banks.rg);
   float bubbles=ripple(p,chop,stroke);
   c=mix(c,milk,clamp(bubbles,0.,.94));
+  foamed=max(foamed,clamp(bubbles,0.,.94));
   // Broad sweeps of peach sky, warm reeled-out dock lamps and the
   // greens and violets of deep channels gather between the headlands.
   float outer=smoothstep(865.,1670.,abs(p.x));
@@ -190,7 +193,7 @@ void main() {
     float glimmer=banks.b*soft(coast.x*.021)+banks.a*soft(coast.y*.021);
     c+=vec3(.964,.491,.15)*glimmer*max(.04,.37+stroke)*(.75+.63*night)*(1.-haze);
   }
-  if (paint<.5) c=air(openWater(water,vec2(chop,stroke)*.16/(1.+dist*.004),vec4(0.),0.,vec3(0.),normalize(sun),night),water);
+  if (paint<.5) c=air(openWater(water,vec2(chop,stroke)*.16/(1.+dist*.004),vec4(ink.rgb*2.,ink.a*strength),clamp(foamed,0.,1.),vec3(0.),normalize(sun),night),water);
   gl_FragColor=vec4(max(c,vec3(.002)),1.);
 }
 `

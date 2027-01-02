@@ -8,7 +8,7 @@ export const ZIP = {
   // A straight zip adds a little pace. Turning with one spends some.
   floor:36, gain:6, cap:66, surge:.32, fall:.6,
   // Perches: how far and how steep a point can be, and the launch off it.
-  near:9, far:64, above:17, below:30, window:.3, late:.2, brisk:30
+  near:9, far:64, above:8, below:30, window:.3, late:.2, brisk:30
 }
 
 // Things too low or too slight to perch on, and street dressing.
@@ -199,7 +199,7 @@ export function zipline(geo,body,p,v,action) {
   function launch(heading,quality) {
     // Never less than the pace brought to the point.
     const carry = clamp(Math.max(pace*(.35+.3*quality)+10+14*quality,entry*(.9+.25*quality)),26,70)
-    v.set(heading.x*carry,13+11*quality,heading.z*carry)
+    v.set(heading.x*carry,9.5+6.5*quality,heading.z*carry)
     spring = 0
     press = Infinity
     charges = ZIP.charges

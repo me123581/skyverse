@@ -12,6 +12,7 @@ import { landing as island } from './bridge/landing.js'
 import { keepsakes } from './bridge/keepsakes.js'
 import { promenaders } from './bridge/promenaders.js'
 import { horizons } from './bridge/horizon.js'
+import { sideTraffic } from './bridge/sideTraffic.js'
 import { watch } from './bridge/visibility.js'
 import { flags, traffic } from './bridge/motion.js'
 
@@ -313,12 +314,16 @@ export function bridge(ctx,options={}) {
     name:'East River · masonry, roadway and arched approaches',
     aerial:open ? landmarkAir : crossingAir
   },true)
+  let reaches
   if (open) {
     watch(ctx,structure)
-    if (options.reaches!==false) horizons(ctx,wire,frame)
+    if (options.reaches!==false) reaches=horizons(ctx,wire,frame)
   }
   wire.draw()
   flags(ctx,frame,span)
-  if (open) bridgeTraffic(ctx,path,ends[0],landing)
+  if (open) {
+    bridgeTraffic(ctx,path,ends[0],landing)
+    if (reaches) sideTraffic(ctx,reaches)
+  }
   else traffic(ctx,frame,span,ends,landing,foot,grade(ends[0]))
 }

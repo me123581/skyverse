@@ -276,6 +276,8 @@ export function traffic(borough=false) {
   // The reaches, after everything older. Their cross streets take up where
   // the old ones leave off, a block past the last avenue either way.
   if(south) {
+    // An avenue that one of the side bridges comes down on carries no cars.
+    const ramped=(x,z)=>x===avenue(-15)&&z>0||x===avenue(17)&&z>0||x===avenue(19)&&z<0
     const first=outer.length, rows=[...crossings.slice(1),...south.crossings]
     const run=(a,b)=>Array.from({length:b-a+1},(_,i)=>avenue(a+i))
     for(const d of [-1,1]) {
@@ -285,25 +287,37 @@ export function traffic(borough=false) {
           service(sideStreet(z,d,lanes),false,0,0,false,true)
       }
       for(const side of [-1,1]) for(let k=reach.first+2;k<reach.last;k+=2)
-        service(uptown(avenue(side*k+(d===1?0:1)),d,1.58,[...crossings,...south.crossings]),false,0,0,false,true)
+        if(!ramped(avenue(side*k),60)&&!ramped(avenue(side*k+1),60))
+          service(uptown(avenue(side*k+(d===1?0:1)),d,1.58,[...crossings,...south.crossings]),false,0,0,false,true)
     }
     // The opposite bank: the same pairs turned about the river.
     const turn=(x,z)=>[2*avenue(0)-x,-825-z]
+    const turned=(avenueX,d,pairs,turn)=>{
+      const [x]=turn(avenueX,0), path=uptown(x,d,1.58,pairs,turn), {at,center}=path
+      service({...path,near:false,center:turn(center,0)[0],at(out,i,p){
+        at(out,i,p)
+        ;[out[i],out[i+1]]=turn(out[i],out[i+1])
+        out[i+2]*=-1
+        out[i+3]*=-1
+      }},false,0,0,false,true)
+    }
     for(const d of [-1,1]) for(const side of [-1,1]) {
       const {avenues:lanes,crossings:rows}=overStreets(side)
       const own=lanes.filter(x=>Math.abs(x-12)>1000)
-      for(const z of rows) service(sideStreet(z,d,own),false,0,0,false,true)
+      for(const z of rows) if(z>reach.over.edge) service(sideStreet(z,d,own),false,0,0,false,true)
       const pairs=[...rows,rows[0]-74].map(z=>turn(0,z)[1]).sort((a,b)=>a-b)
       for(let i=side<0?1:0;i+1<lanes.length;i+=2) {
-        const [x]=turn(lanes[d===1 ? i+1 : i],0), path=uptown(x,d,1.58,pairs,turn)
-        const {at,center}=path
-        service({...path,near:false,center:turn(center,0)[0],at(out,i,p){
-          at(out,i,p)
-          ;[out[i],out[i+1]]=turn(out[i],out[i+1])
-          out[i+2]*=-1
-          out[i+3]*=-1
-        }},false,0,0,false,true)
+        // Not under the side bridges' ramps.
+        if(!ramped(lanes[i],-820)&&!ramped(lanes[i+1],-820)) turned(lanes[d===1 ? i+1 : i],d,pairs,turn)
       }
+    }
+    // Behind the old blocks the cross streets run the whole way over, and
+    // the avenues turn back at the old blocks' last street.
+    const back=overStreets(0), lowered=(x,z)=>[2*avenue(0)-x,-1491-z]
+    for(const d of [-1,1]) {
+      for(const z of back.crossings) service(sideStreet(z,d,run(-reach.last,reach.last+1)),false,0,0,false,true)
+      const pairs=[...back.crossings,back.crossings[0]-74].map(z=>lowered(0,z)[1]).sort((a,b)=>a-b)
+      for(let i=0;i+1<back.avenues.length;i+=2) turned(back.avenues[d===1 ? i+1 : i],d,pairs,lowered)
     }
     for(const pass of outer.slice(first)) route(...pass)
   }
@@ -440,7 +454,7 @@ function narrow(paths) {
 // The moving and parked fleet share models. Only the white paint mask gets
 // a custom finish. Parking also dims the light lenses without a second mesh.
 export function vehicleMaterial(ctx,map,bend='') {
-  return ctx.material({
+  const material=ctx.material({
     dynamic:true,side:DoubleSide,map,
     bendDecl:'attribute vec4 coat; attribute float travel; attribute vec3 movement; attribute vec3 restyle;',
     bend:`
@@ -459,6 +473,9 @@ export function vehicleMaterial(ctx,map,bend='') {
       ${bend}
     `
   })
+  // Enamel under clear lacquer, for the realistic look (render/wash.frag).
+  if(material?.defines)material.defines.LACQUER=1
+  return material
 }
 
 function instances(ctx,type,lod,capacity,material,draw) {

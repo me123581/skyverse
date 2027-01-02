@@ -28,6 +28,7 @@ const signs = ['ALDER','ROWAN','HAZEL','LINDEN']
 
 export function use(k, n) {
   const c = Math.abs(k)-area.first, roll = rng(70423+k*9173+n*3571)
+  if (n < area.over.old) return Math.hypot(k*.8,(n-area.over.old+3)*1.3)+roll()*3 < 9 ? 'towers' : roll() < .6 ? 'lofts' : 'houses'
   const d = Math.hypot(c-10.5,(n-(n < -1 ? -13 : k < 0 ? 12 : 8))*.9)+roll()*2.4
   return d < 5.6 ? 'towers' : d < 10.5 || n < 1 || roll() < .25 ? 'lofts' : 'houses'
 }
@@ -88,7 +89,10 @@ export function* sites(ctx) {
       const [x,,z] = point(0,0,(a+b)/2)
       ctx.solid(x,y-.5,z,31,1,(b-a)/Math.cos(yaw),{yaw,slope,tag:'bridge'})
     }
-    deck(-134,15,-8,0)
+    // Filled ground under it, but for the cross street's way through.
+    const fill=(a,b,top)=>{ const [x,,z]=point(0,0,(a+b)/2); ctx.solid(x,(top-19.2)/2,z,30.8,top+19.2,b-a,{yaw,tag:'bridge'}) }
+    fill(15,27,-11.6)
+    fill(43,58,-17.8)
     deck(15,70,-8-11.03/2,-Math.tan(turn))
   }
 }
@@ -99,6 +103,8 @@ function bank(ctx) {
   const b = new Batch(), {quay,top} = area.over, y = -19.2
   const stone = [0xaf9a8b,0xa08c86,0xb8a594], iron = 0x3b3f58, wood = 0x8f6543, leaf = [0x5f7a4f,0x7f8a4a,0xb9793f]
   const r = rng(40861)
+  const back = (area.over.edge+top)/2
+  ctx.solid(12,y-.5,back,1930,1,area.over.edge-top,{tag:'ground',grip:false})
   for (const side of [-1,1]) {
     const inner = side < 0 ? -948 : 972, outer = side < 0 ? area.left-60 : area.right+60
     const west = Math.min(inner,outer), east = Math.max(inner,outer), w = east-west
@@ -117,6 +123,26 @@ function bank(ctx) {
         b.box(x+9,y+.6,quay-6,3,.14,.7,wood)
         b.box(x+9,y+1,quay-6.35,3,.5,.1,wood)
         for (const s of [-1,1]) b.box(x+9+1.2*s,y+.36,quay-6,.12,.45,.6,iron)
+      }
+    }
+    // The plots the side bridges come down over: lawns, beds and trees,
+    // clear of the road above them.
+    for (const [k,n] of reaches()) if (Math.sign(k) === side && underRamp(k,n)) {
+      const cx = 82*k+12, cz = n === -1 ? -82.5 : 74*n-2, deep = n === -1 ? 17 : 19
+      const road = n < -1 ? k > 0 ? 1430+.2*(-cz-398) : -1370-.25*(-cz-398) : landing(side).x(cz)
+      for (const u of [-16,0,16]) for (const v of [-deep*.55,deep*.55]) {
+        const x = cx+u, z = cz+v
+        if (Math.abs(x-road) < 29) continue
+        b.box(x,y+.34,z,13,.34,deep*.9,stone[1])
+        b.box(x,y+.46,z,12.2,.24,deep*.9-.8,leaf[0])
+        ctx.solid(x,y+.34,z,13,.5,deep*.9,{tag:'park',grip:false})
+        for (const s of [-1,1]) {
+          const tall = 4.2+2*r(), tx = x+3.4*s, tz = z+(r()-.5)*deep*.5
+          b.box(tx,y+.5+tall*.3,tz,.34,tall*.6,.34,wood)
+          for (let i = 0; i < 4; i++) b.box(tx+(r()-.5)*1.8,y+tall*.62+i*.62,tz+(r()-.5)*1.8,3.4-i*.55,1.25,3.2-i*.5,leaf[Math.floor(r()*3)],r()*3)
+        }
+        b.box(x,y+.72,z+deep*.45+1.2,3,.14,.7,wood)
+        for (const s of [-1,1]) b.box(x+1.2*s,y+.42,z+deep*.45+1.2,.12,.5,.6,iron)
       }
     }
     for (const h of [.75,1.45]) b.box((west+east)/2,y+h,quay-.35,w,.08,.08,iron)

@@ -208,11 +208,11 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
     const was = done()
     blink()
     if (kind === 'lift') {
-      const s = was.stop, top = was.up, [x,z] = outward({x:s.x,z:s.z_,yaw:s.yaw},top ? 0 : .83,top ? 1.15 : s.z+1.9)
+      const s = was.stop, top = was.up, [x,z] = outward({x:s.x,z:s.z_,yaw:s.yaw},top ? 0 : .83,top ? -2.2 : s.z+1.9)
       me.set(x,(top ? s.hi : floor(x,s.lo,z)?.y ?? s.lo)+.03,z)
       motor.velocity.set(0,0,0)
-      // Upstairs, from the side: the shaft is close behind.
-      lens.look({dx:turn(s.yaw+(top ? Math.PI/2 : Math.PI),lens.yaw)})
+      // Upstairs well inside the hall, the doors behind and the cabins ahead.
+      lens.look({dx:turn(s.yaw+(top ? 0 : Math.PI),lens.yaw)})
       say(top ? 'The air tram stops on both sides of this platform.' : 'Street level.',5)
       return
     }

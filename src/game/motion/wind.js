@@ -1,7 +1,7 @@
 import { reach } from '../../world/street/map.js'
 
 // As far inland as the opposite bank goes, past its last street.
-export const INLAND = -1366
+export const INLAND = -1810
 
 // Where the reaches' land ends at the river, and the river's own edges begin.
 export const SHORE = -128

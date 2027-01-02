@@ -150,7 +150,7 @@ test('a dive with the button held hands it back: the line after the dive is caug
 
 test('presses let go before their lines end play out exactly as before',()=>{
   // The motor before one line per press caught on these ticks and came to
-  // rest at this x (recorded again for physics 3.0), to the last bit. The rule must not touch a
+  // rest at this x (recorded again for physics 3.0, and for the lower jumps), to the last bit. The rule must not touch a
   // press that never outlives its line.
   const motor = createMotor({shapes:avenue})
   motor.reset([0,40,30],0,0)
@@ -162,5 +162,5 @@ test('presses let go before their lines end play out exactly as before',()=>{
     had = !!motor.action.anchor
   }
   assert.deepEqual(catches,[8,45,90,135,180,225,270,315])
-  assert.equal(motor.position.x.toFixed(4),'-1.4849')
+  assert.equal(motor.position.x.toFixed(4),'-1.8519')
 })
