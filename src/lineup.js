@@ -45,6 +45,12 @@ export function choose(id,guest = null) {
   } catch { return now }
   return lineup()
 }
+// A new picture of one already there; nothing for one who is not.
+export function repaint(id,guest) {
+  const own = guests()
+  if (!own[id]) return
+  try { localStorage.setItem(shelf,JSON.stringify({...own,[id]:guest})) } catch { /* The old one stays. */ }
+}
 // One who is gone leaves the loading screen too.
 export function drop(id) { if (lineup().includes(id)) { const now = lineup().filter(x=>x !== id); try { localStorage.setItem(key,JSON.stringify(now)) } catch { /* As it was. */ } } return lineup() }
 const posters = typeof document === 'undefined' ? {} : import.meta.glob('../art/posters/*.webp',{eager:true,query:'?url',import:'default'})

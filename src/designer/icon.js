@@ -14,6 +14,14 @@ export const poses = {
   wave:['Wave',{upperarm:[.45,-.88,0],lowerarm:[.12,-.92,.35],r:{upperarm:[.85,.1,.2],lowerarm:[.25,.95,.15]}}],
   crouch:['Crouch',{upperarm:[.5,-.7,.5],lowerarm:[-.1,-.8,.6],thigh:[.55,-.1,.8],calf:[.05,-.85,-.5]}]
 }
+// How close the picture is taken: 1 as it comes, more is nearer. Going in,
+// the middle moves up to the head, so the face stays in the picture.
+export const zooms = [.5,3]
+export const zoomed = v => Number.isFinite(v) ? Math.min(zooms[1],Math.max(zooms[0],v)) : 1
+export function closer(centre,half,head,zoom) {
+  const z = zoomed(zoom), k = z > 1 ? 1/z : 1
+  return {centre:head.clone().lerp(centre,k),half:half/z}
+}
 export const views = {face:'Face',chest:'Chest',full:'Whole body'}
 // How the game's own heroes stand for their pictures.
 const stand = {upperarm:[.24,-.97,0],lowerarm:[.1,-.98,.16],thigh:[.1,-1,0],calf:[.02,-1,0]}
@@ -88,7 +96,7 @@ export function portrait(root) {
   const camera = new T.PerspectiveCamera(24,1,.01,1000)
 
   // {pose, view, turn (degrees), back (css colour or null to choose one)} → {url, back}
-  return {draw({pose = 'hero',view = 'chest',turn = 25,back = null}) {
+  return {draw({pose = 'hero',view = 'chest',turn = 25,back = null,zoom = 1}) {
     for (const [b,q] of rest) b.quaternion.copy(q)
     strike(root,anchors,frame,pose)
     const head = place(anchors.get('head')), tall = head.distanceTo(place(anchors.get('pelvis')))
@@ -99,6 +107,7 @@ export function portrait(root) {
       const s = box.getSize(new T.Vector3())
       centre = box.getCenter(new T.Vector3()); half = Math.max(s.x,s.y,s.z)*.54
     }
+    ;({centre,half} = closer(centre,half,head.clone().addScaledVector(frame.up,.1*tall),zoom))
     const a = turn*Math.PI/180, way = frame.front.clone().multiplyScalar(Math.cos(a)).addScaledVector(frame.left,Math.sin(a))
     const across = new T.Vector3().crossVectors(frame.up,way), far = half/Math.tan(12*Math.PI/180)
     camera.position.copy(centre).addScaledVector(way,far).addScaledVector(frame.up,-.12*half)
@@ -125,11 +134,12 @@ export function portrait(root) {
   },
   // The picture the main heroes have: the same stance, turn, framing and flat
   // colour. {poster} for the loading screen, {face} for the cards in Skins.
-  card() {
+  // `zoom` as for the icon; `tint` keeps the colour it had.
+  card(zoom = 1,tint = null) {
     for (const [b,q] of rest) b.quaternion.copy(q)
     strike(root,anchors,frame,'stand')
     const head = place(anchors.get('head')), tall = head.distanceTo(place(anchors.get('pelvis')))
-    const centre = head.clone().addScaledVector(frame.up,-.2*tall), half = .64*tall, a = -32*Math.PI/180
+    const {centre,half} = closer(head.clone().addScaledVector(frame.up,-.2*tall),.64*tall,head.clone().addScaledVector(frame.up,.1*tall),zoom), a = -32*Math.PI/180
     const way = frame.front.clone().multiplyScalar(Math.cos(a)).addScaledVector(frame.left,Math.sin(a))
     const across = new T.Vector3().crossVectors(frame.up,way), lens = new T.PerspectiveCamera(24,.75,half/10,half*40)
     lens.position.copy(centre).addScaledVector(way,half/Math.tan(12*Math.PI/180))
@@ -142,13 +152,13 @@ export function portrait(root) {
       const canvas = document.createElement('canvas'), g = canvas.getContext('2d',{willReadFrequently:true})
       canvas.width = 600; canvas.height = 800
       g.drawImage(r.domElement,0,0)
-      const tint = backdrop(g.getImageData(0,0,600,800).data)
+      tint ??= backdrop(g.getImageData(0,0,600,800).data)
       g.globalCompositeOperation = 'destination-over'
       g.fillStyle = tint; g.fillRect(0,0,600,800)
       const small = document.createElement('canvas')
       small.width = small.height = 112
       small.getContext('2d').drawImage(canvas,60,0,480,480,0,0,112,112)
-      return {tint,poster:canvas.toDataURL('image/webp',.82),face:small.toDataURL('image/webp',.85)}
+      return {tint,zoom:zoomed(zoom),poster:canvas.toDataURL('image/webp',.82),face:small.toDataURL('image/webp',.85)}
     } finally { r.setSize(size,size,false) }
   },dispose() {
     steps.dispose()

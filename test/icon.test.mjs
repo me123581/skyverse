@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import {poses,facing,strike,backdrop} from '../src/designer/icon.js'
+import {poses,facing,strike,backdrop,closer,zoomed} from '../src/designer/icon.js'
 
 function body(turn=0){
   const root=new T.Group(),at=new Map(),b=(name,parent,x,y,z=0)=>{const o=new T.Bone();o.position.set(x,y,z);(parent?at.get(parent):root).add(o);at.set(name,o)}
@@ -28,4 +28,12 @@ test('every pose points the limbs where it says, whichever way the model faces',
 test('a red character stands before blue-green',()=>{
   const c=new T.Color(backdrop(new Uint8ClampedArray(Array.from({length:64},(_,i)=>[220,30,30,255][i%4])))),h={}
   c.getHSL(h);assert(Math.abs(h.h-.5)<.05)
+})
+
+test('zooming in comes nearer and keeps the head in the picture; out shows more',()=>{
+  const centre=new T.Vector3(0,1,0),head=new T.Vector3(0,1.7,0),at=z=>closer(centre,.9,head,z)
+  assert(at(1).centre.equals(centre)&&at(1).half===.9)
+  for(const z of [1,1.5,2,3,9]){const {centre:c,half}=at(z);assert(head.y-c.y<half,'head in at '+z)}
+  assert(at(.5).half===1.8&&at(.5).centre.equals(centre))
+  assert(zoomed(99)===3&&zoomed(0)===.5&&zoomed(undefined)===1&&zoomed(NaN)===1)
 })

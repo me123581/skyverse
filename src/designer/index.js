@@ -7,9 +7,9 @@ import { dusk, slots, css } from '../player/wardrobe.js'
 import { latest, remembered } from '../skins.js'
 import { print } from '../player/print.js'
 import { extras, applyDesign, tailorModel } from './apply.js'
-import { cast, lineup, choose, drop, at as poster } from '../lineup.js'
+import { cast, lineup, choose, drop, at as poster, repaint } from '../lineup.js'
 import { check, hang, build, slim } from './rig.js'
-import { portrait, poses, views } from './icon.js'
+import { portrait, poses, views, zooms, zoomed } from './icon.js'
 import { facePanel } from '../face/panel.js'
 import './designer.css'
 
@@ -45,8 +45,11 @@ export function parse(text) {
     face:{on:v.face?.on === true,hair:isColour(v.face?.hair) ? v.face.hair : null,bald:v.face?.bald === true,style:typeof v.face?.style === 'string' ? v.face.style.slice(0,12) : null,
       tune:Object.fromEntries(['length','volume','curl'].map(k=>[k,Number.isFinite(v.face?.tune?.[k]) ? Math.max(-1,Math.min(1,v.face.tune[k])) : 0])),light:Number.isFinite(v.face?.light) ? Math.max(-.8,Math.min(.8,v.face.light)) : 0},
     icon:{pose:Object.hasOwn(poses,v.icon?.pose) ? v.icon.pose : 'hero',view:Object.hasOwn(views,v.icon?.view) ? v.icon.view : 'chest',
-      turn:Number.isFinite(v.icon?.turn) ? Math.max(-80,Math.min(80,v.icon.turn)) : 25,back:/^#[0-9a-f]{6}$/i.test(v.icon?.back) ? v.icon.back : null}}
+      turn:Number.isFinite(v.icon?.turn) ? Math.max(-80,Math.min(80,v.icon.turn)) : 25,back:/^#[0-9a-f]{6}$/i.test(v.icon?.back) ? v.icon.back : null,zoom:zoomed(v.icon?.zoom)}}
 }
+// The zoom sliders go by doublings, so each step looks the same size.
+const notch = .25, ends = zooms.map(z=>Math.log2(z))
+const zoomer = (what,name) => `<div class="tools zoom" role="group" aria-label="${name}"><span>Zoom</span><button type="button" data-zoom="${what}" data-by="${-notch}" aria-label="Zoom out">−</button><label class="wide"><input type="range" data-d="${what}" min="${ends[0]}" max="${ends[1]}" step="any" aria-label="${name}"></label><button type="button" data-zoom="${what}" data-by="${notch}" aria-label="Zoom in">+</button></div>`
 
 // The model's file, too large for localStorage.
 function shelf(mode,act) {
@@ -134,7 +137,8 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     '<div class="bones" hidden><p>Skeleton check:</p><p class="verdict"></p><ul></ul><div class="tools"><button type="button" data-do="remake"></button></div></div>'+
     '<div class="maker" hidden><p>App icon for this character:</p><img alt="App icon preview"><div class="tools poses">'+Object.entries(poses).map(([id,[name]])=>`<button type="button" data-pose="${id}" aria-pressed="false">${name}</button>`).join('')+'</div>'+
     '<div class="tools views">'+Object.entries(views).map(([id,name])=>`<button type="button" data-view="${id}" aria-pressed="false">${name}</button>`).join('')+'</div>'+
-    '<div class="tools"><label><input type="color" data-d="back"><span>Background</span></label><label class="wide"><input type="range" data-d="turn" min="-80" max="80"><span>Turn</span></label><button type="button" data-do="again">Make another</button></div></div>'+
+    '<div class="tools"><label><input type="color" data-d="back"><span>Background</span></label><label class="wide"><input type="range" data-d="turn" min="-80" max="80"><span>Turn</span></label><button type="button" data-do="again">Make another</button></div>'+zoomer('iconzoom','App icon zoom')+
+    '<p>Main picture, for the hero cards and the loading screen:</p><img class="main" alt="Main picture preview">'+zoomer('mainzoom','Main picture zoom')+'</div>'+
     '<p>Main heroes on the loading screen (pick up to 3):</p><div class="stars">'+Object.keys(cast).map(id=>`<button type="button" data-star="${id}" aria-label="${cast[id][0]}${/masked/.test(id) ? ', masked' : ''}"><img src="${poster(id)}" alt="" loading="lazy"></button>`).join('')+'</div>'+
     '<details class="allowed" hidden><summary>Skins and main heroes for everyone</summary><p>Tap a skin to turn it off for everyone. You still see them all. The main heroes you picked above become everyone’s main heroes too, until they pick their own.</p><div class="choices"></div><div class="tools"><button type="button" data-do="allow">Save for everyone</button></div></details>'+
     '<details class="published" hidden><summary>Delete shared characters</summary><p>Every character in your GitHub folder. Press Delete, and then Commit changes on the GitHub page that opens. It leaves everyone’s game within about 15 minutes.</p><ul></ul></details>'+
@@ -236,6 +240,7 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     }
     stars(lineup())
     allowed()
+    shown()
   }
   // Taken one at a time, and only once Skins is opened: a file may be large.
   async function takePictures() {
@@ -310,17 +315,50 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
       const made = model.portrait.draw(design.icon)
       icon = made.url
       $('.maker img').src = icon
+      $('[data-d="iconzoom"]').value = Math.log2(design.icon.zoom)
       $('[data-d="back"]').value = made.back
       $('[data-d="turn"]').value = design.icon.turn
       for (const [k,q] of [['pose','.poses'],['view','.views']]) for (const b of $(q).children) b.setAttribute('aria-pressed',String(b.dataset[k] === design.icon[k]))
     } catch (error) { icon = null; console.warn('Icon',error) }
+  }
+  const worn_ = () => (design.borrowed ? 's:' : 'm:')+design.model
+  function shown() {
+    const p = model && pictures.get(worn_())
+    if (!p?.poster) return
+    $('.maker .main').src = p.poster
+    $('[data-d="mainzoom"]').value = Math.log2(zoomed(p.zoom))
+  }
+  // The main picture, taken again from nearer or further: the preview at once,
+  // its card and the loading screen when the sliding stops.
+  let snap = 0, settle = 0
+  function retake(zoom) {
+    const id = worn_(), from = model
+    cancelAnimationFrame(snap)
+    snap = requestAnimationFrame(()=>{
+      if (model !== from || worn_() !== id) return
+      try { pictures.set(id,model.portrait.card(zoom,pictures.get(id)?.tint)) } catch (error) { return console.warn('Picture',error) }
+      shown()
+      clearTimeout(settle)
+      settle = setTimeout(()=>{
+        const p = pictures.get(id)
+        if (!p?.poster) return
+        shelf('readwrite',s=>s.put(p,'card:'+id)).catch(()=>{})
+        repaint('guest:'+id,{name:titled(id.slice(2)),tint:p.tint,poster:p.poster})
+        present()
+      },400)
+    })
+  }
+  function zoom(what,by,to = null) {
+    if (!model) return
+    const now = what === 'iconzoom' ? design.icon.zoom : zoomed(pictures.get(worn_())?.zoom), next = zoomed(2**(to ?? Math.log2(now)+by))
+    if (what === 'iconzoom') { design.icon.zoom = next; redraw() } else retake(next)
   }
   let later = 0
   function redraw() { cancelAnimationFrame(later); later = requestAnimationFrame(()=>{ draw(); badge(); clearTimeout(timer); timer = setTimeout(keep,400) }) }
   const pick = list => list[Math.floor(Math.random()*list.length)]
   function another() {
     const {pose} = design.icon
-    design.icon = {pose:pick(Object.keys(poses).filter(p=>p !== pose)),view:pick(['face','chest','chest','full']),turn:Math.round(Math.random()*90-45),
+    design.icon = {pose:pick(Object.keys(poses).filter(p=>p !== pose)),view:pick(['face','chest','chest','full']),turn:Math.round(Math.random()*90-45),zoom:design.icon.zoom,
       back:'#'+[0,8,4].map(n=>{ const k = (n+another.hue/30)%12; return Math.round(255*(.5-.34*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0') }).join('')}
     another.hue = (another.hue+137)%360
     redraw()
@@ -403,10 +441,11 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
         for (const name of design.kept.splice(0,Math.max(0,design.kept.length-most))) forget(name)
       }
       if (!again || !pictures.get(id)?.face) try {
-        pictures.set(id,next.portrait.card())
+        pictures.set(id,next.portrait.card(pictures.get(id)?.zoom))
         shelf('readwrite',s=>s.put(pictures.get(id),'card:'+id)).catch(()=>{})
       } catch (error) { console.warn('Picture',error) }
       design.icon.back = null
+      design.icon.zoom = 1
       examine()
       draw()
       change()
@@ -578,6 +617,7 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     }
     if (b.dataset.allow) return allow(b.dataset.allow)
     if (b.dataset.pose) { design.icon.pose = b.dataset.pose; return redraw() }
+    if (b.dataset.zoom) return zoom(b.dataset.zoom,Number(b.dataset.by))
     if (b.dataset.view) { design.icon.view = b.dataset.view; return redraw() }
     const what = b.dataset.do
     if (what === 'rub') { rub = !rub; b.setAttribute('aria-pressed',String(rub)) }
@@ -598,6 +638,7 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     else if (d === 'colour') { design.colour = hex(e.target.value); change() }
     else if (d === 'back') { design.icon.back = e.target.value; redraw() }
     else if (d === 'turn') { design.icon.turn = Number(e.target.value); redraw() }
+    else if (d === 'iconzoom' || d === 'mainzoom') zoom(d,0,Number(e.target.value))
     else if (d === 'on') { design.on = e.target.checked; change(false) }
   })
   node.addEventListener('change',e=>{
