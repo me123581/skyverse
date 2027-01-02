@@ -6,6 +6,8 @@ import { Vector3 } from 'three'
 import { world as solids } from '../game/courses/place.js'
 import { drive, near, wait } from './drive.js'
 import { walk, stand, shell, outward, inward, lifted, tripTime } from './room.js'
+import { journey } from './journey.js'
+import { mapName } from '../map.js'
 import { interior, coach, bus, lift, makes } from './interior.js'
 import { cast, palette } from '../world/sidewalk/wardrobe.js'
 import './rides.css'
@@ -17,7 +19,7 @@ const cabin = number => { const f = number === 1 ? 1 : -1; return {x0:-1.56,x1:1
 const blank = input => Object.fromEntries(Object.entries(input).map(([k,v])=>[k,typeof v === 'number' ? 0 : typeof v === 'boolean' ? false : v]))
 const words = ['Where to, hero? Pick a spot on the map.','First time I had a hero in the back seat!','My sister saw you over the river. Nobody believed her.','No rope marks on the seats, please.','Traffic is easy. It is the pigeons you have to watch.']
 
-export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()=>'keyboard',pad = ()=>'X'}) {
+export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()=>'keyboard',pad = ()=>'X',beep = ()=>{},map = ()=>{}}) {
   const {motor,lens} = game, cars = ctx.cars, left = []
   const node = document.createElement('section')
   node.className = 'ink-ride'; node.hidden = true
@@ -97,10 +99,54 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
     return null
   }
 
+  // Names for the stops: the places on the city's map nearest to them.
+  let places = []
+  ;({manhattan:()=>import('../game/routes/places/manhattan.js'),sunset:()=>import('../game/routes/places/sunset.js')})[mapName]?.().then(m=>{ places = m.places.filter(p=>p[3] !== 'water' && p[3] !== 'line') }).catch(()=>{})
+  function name(x,z,used) {
+    let best = null, far = Infinity
+    for (const p of places) { const d = Math.hypot(p[1]-x,p[2]-z)+(used.has(p[0]) ? 260 : 0); if (d < far) { far = d; best = p[0] } }
+    return best
+  }
+  const film = (camera,eye,look_,fov) => {
+    camera.position.copy(eye); camera.lookAt(look_)
+    if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix() }
+    camera.updateMatrixWorld()
+  }
+  // A clear place to step to from a door, on the pavement if there is one.
+  function kerb(f,[u0,v0]) {
+    let road = null
+    for (const u of [2.2,3,3.8,4.6,1.3]) for (const v of [0,-1.5,1.5,-3,3]) {
+      const [x,z] = outward(f,u0+u,v0+v), g = floor(x,-19.2,z)
+      if (!g || g.water || g.moving || Math.abs(g.y+19.2) > .8 || !world().clear(x,g.y+.05,z)) continue
+      if (g.y > -19.15) return {x,y:g.y,z}
+      road ??= {x,y:g.y,z}
+    }
+    const [x,z] = outward(f,u0+1,v0)
+    return road ?? {x,y:-19.2,z}
+  }
+  // What a trip by bus or taxi asks of the rides (journey.js).
+  const host = {ctx,cars,game,floor,blink,say,beep,name,film,kerb,
+    turn:(yaw,view)=>turn(yaw,view),me:()=>ride.me,stand(x,z){ ride.me = {x,z} },room:(dt,input)=>inRoom(dt,input),
+    ready:(x,z)=>!!floor(x,-19.2,z),
+    // The inside and who is in it, seen through the door from the start; and
+    // the room to walk about in once aboard.
+    furnish(kind){
+      ride.mesh = interior(ctx,kind === 'bus' ? 'bus' : 'cab',kind === 'bus' ? undefined : ride.paint ?? 0xffae1a)
+      ride.riders = guests(kind === 'bus' ? bus.riders : [[-.4,-.11,2,'sit']])
+    },
+    settle(kind){ if (kind === 'bus') enter() },
+    unsettle(){ ride.room = null },
+    map(list){ if (list.length) map(); else say('This one ends here. Get off and take another.',5) },
+    finish(p){
+      const {trip} = ride
+      ride.mesh.visible = false; ride = null; game.seat(null); going.push(trip)
+      motor.position.set(p.x,p.y+.03,p.z); motor.velocity.set(0,0,0); motor.runSpeed = 0
+    }}
+  const going = []
   function body() {
+    if (ride.trip) return ride.trip.post()
     if (ride.kind === 'tram') return ctx.trams(game.t).find(b=>b.id === ride.id)
     if (ride.kind === 'train') return trains(game.t)[ride.id]
-    if (ride.kind === 'taxi' || ride.kind === 'bus') { const c = cars.at(ride.id); return c && {...c,y:-19.2,yaw:Math.atan2(-c.dx,-c.dz),vx:c.dx*c.speed,vz:c.dz*c.speed} }
   }
   // Where the room is now: its floor's middle, and how it is turned.
   function frame() {
@@ -127,35 +173,45 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
       const i = Math.min(n-1,Math.max(0,Math.round(u/PITCH+(n-1)/2)))
       ride.coach = (i-(n-1)/2)*PITCH
     }
-    if (k === 'bus') cars.take(ride.id)
     if (k === 'lift') ride.t = 0
     ride.frame = frame()
     const [u,v] = inward(ride.frame,me.x,me.z)
     ride.me = k === 'lift' ? {x:0,z:.35} : k === 'bus' ? stand(bus,.5,-2.6) : k === 'train' ? stand(coach,[-4.6,0,4.6].sort((a,b)=>Math.abs(a-u)-Math.abs(b-u))[0],0) : stand(ride.room,.2*Math.sign(u),v)
     ride.yaw = ride.frame.yaw
     if (k !== 'tram') ride.mesh = interior(ctx,k)
-    ride.riders = (ride.room.riders ?? []).map(([x,z,way,role],i)=>{
+    ride.riders = guests(ride.room.riders ?? [])
+    // Look down the length of it.
+    const ahead = ride.frame.yaw+(k === 'train' ? Math.PI/2 : 0)
+    lens.look({dx:turn(ahead,lens.yaw)})
+  }
+  function guests(list) {
+    return list.map(([x,z,way,role],i)=>{
       const design = [18,4,12,10,21,20,13,25,14][(i+(ride.id??0))%9]
       const turned = way === 0 ? z > 0 ? Math.PI : 0 : way === 1 ? 1.3 : way === 2 ? Math.PI : .6
       return {design,role,x,z,turned,scale:cast[design].height,dyes:palette(design,(i+1)%4),side:i%2 ? 1 : -1,phase:0,seed:(i*3.727)%16,stride:1.25,
         aside:0,glance:0,noShadow:true,alpha:1,seatHeight:role === 'sit' ? .47 : undefined}
     })
-    // Look down the length of it.
-    const ahead = ride.frame.yaw+(k === 'train' ? Math.PI/2 : 0)
-    lens.look({dx:turn(ahead,lens.yaw)})
   }
   // Passengers go through the crowd's own drawing.
   ;(ctx.sidewalkGuests ??= []).push((t,dt,camera,player,visible)=>{
-    if (!ride?.riders || !ride.frame) return
+    const f = ride?.trip ? ride.trip.floor() : ride?.frame
+    if (!ride?.riders || !f) return
     for (const a of ride.riders) {
-      const [x,z] = outward(ride.frame,a.x,a.z), eye = ctx.camera.position
+      const [x,z] = outward(f,a.x,a.z), eye = ctx.camera.position
       // Nobody stands in front of the lens.
       if (Math.hypot(x-eye.x,z-eye.z) < 1.3) continue
-      visible.push(Object.assign(a.now ??= {...a},{x,z,y:ride.frame.y,yaw:a.turned+ride.frame.yaw}))
+      visible.push(Object.assign(a.now ??= {...a},{x,z,y:f.y,yaw:a.turned+f.yaw}))
     }
   })
   function board(o) {
     ride = {...o}
+    if (o.kind === 'bus' || o.kind === 'taxi') {
+      ride.trip = journey(host,o)
+      host.furnish(o.kind)
+      game.wing.close(); game.seat(seat); offer = null
+      if (o.kind === 'taxi') say('“'+words[chat++%words.length]+'”',6)
+      return
+    }
     blink()
     if (o.kind === 'car') {
       if (o.car) left.splice(left.indexOf(o.car),1)
@@ -168,8 +224,7 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
       say(device() === 'gamepad' ? 'Stick to steer, right trigger to go faster, Circle or B to brake' : device() === 'touch' ? 'Steer and go with the stick' : 'W and S to drive, A and D to steer, Shift to go faster, Q to brake',6)
       dress(ride.car.type,ride.car.paint ?? o.take?.paint)
       ride.car.paint ??= o.take?.paint
-    } else if (o.kind === 'taxi') { cars.take(o.id); dress('taxi',o.paint); const b = body(); lens.look({dx:turn(b.yaw,lens.yaw)}); ride.yaw = b.yaw; say('“'+words[chat++%words.length]+'”',6) }
-    else {
+    } else {
       enter()
       if (o.kind !== 'lift') say(o.kind === 'tram' ? 'Over the river we go! Have a walk around.' : 'Have a walk around while it drives.',5)
     }
@@ -186,6 +241,7 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
     ride.close = !outside
   }
   function view() {
+    if (ride?.trip) { ride.trip.buttons()[1]?.do(); return true }
     if (ride?.kind !== 'car') return false
     ride.close = outside = !ride.close
     outside = !ride.close
@@ -198,7 +254,7 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
     ride = null
     game.seat(null)
     if (was.mesh) was.mesh.visible = false
-    if (was.kind === 'bus' || was.kind === 'taxi') cars.give(was.id)
+    was.trip?.end()
     return was
   }
   const moving = () => Math.hypot(ride.speed?.x||0,ride.speed?.z||0) > 2.5
@@ -257,11 +313,13 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
   function give(c) { cars.drop(c.slot); cars.give(c.from) }
 
   const seat = {
-    get hidden() { return ride?.kind === 'car' || ride?.kind === 'taxi' },
+    get hidden() { return ride?.kind === 'car' },
+    get still() { return !!ride?.trip && ride.trip.phase !== 'free' },
     before(input) {
       // Put somewhere else by the map or a mission: the ride is over.
       if (ride.set && motor.position.distanceTo(at) > 30) { const k = done(); if (k.kind === 'car') { cars.place(k.car,0,0); k.car.speed = 0; left.push(k.car) } return input }
       ride.input = input
+      if (ride.trip) return blank(input)
       if (!ride.room && (input.jumpDown || input.jump && !ride.jump)) { leave(11); return {...blank(input)} }
       ride.jump = !!input.jump
       return blank(input)
@@ -269,6 +327,19 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
     after(dt) {
       if (!ride) return
       const {input} = ride
+      if (ride.trip) {
+        const {trip} = ride
+        if (ride.room) ride.frame = frame()
+        trip.step(dt,input)
+        if (ride !== null) {
+          if (ride.room) ride.frame = frame()
+          const p = trip.post()
+          motor.velocity.set(trip.inside ? p.vx : 0,0,trip.inside ? p.vz : 0)
+          ride.set = true
+        }
+        at.copy(motor.position)
+        return
+      }
       if (ride.kind === 'car') {
         const c = ride.car, gas = input.y || (input.run && !input.x ? 1 : input.run && device() === 'gamepad' ? 1 : 0)
         const hit = drive(c,{gas,turn:input.x||0,brake:!!input.dive,boost:!!input.run},dt,{clear,floor})
@@ -301,12 +372,12 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
     },
     // From a seat the eye is the passenger's own.
     view(camera) {
-      if (ride?.kind !== 'taxi' && !(ride?.kind === 'car' && ride.close)) return
-      const c = ride.car ?? body()
-      if (!c) return
+      if (ride?.trip) return void ride.trip.view(camera,(x,y,z)=>new Vector3(x,y,z))
+      if (!(ride?.kind === 'car' && ride.close)) return
+      const c = ride.car
       const m = ride.make, back = m.back ?? 0, tall = m.tall ?? 1, f = {x:c.x,z:c.z,yaw:c.yaw}
-      const [x,z] = ride.car ? outward(f,-.38*(m.wide ?? 1),back+.17) : outward(f,0,.82)
-      camera.position.set(x,c.y+(ride.car ? 1.2 : 1.19)*tall,z)
+      const [x,z] = outward(f,-.38*(m.wide ?? 1),back+.17)
+      camera.position.set(x,c.y+1.2*tall,z)
       camera.rotation.set(Math.max(-.9,Math.min(.7,-(lens.pitch-.02))),lens.yaw,0,'YXZ')
       if (camera.fov !== 68) { camera.fov = 68; camera.updateProjectionMatrix() }
       camera.updateMatrixWorld()
@@ -344,26 +415,29 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
   function pose() {
     const m = ride?.mesh
     if (!m) return
-    const f = ride.room ? ride.frame : ride.car ?? body()
-    m.visible = !!f && (!!ride.room || ride.kind === 'taxi' || ride.close)
+    const f = ride.trip ? ride.trip.floor() : ride.room ? ride.frame : ride.car ?? body()
+    m.visible = !!f && (!!ride.trip || !!ride.room || ride.close)
     if (!m.visible) return
     m.position.set(f.x,f.y,f.z); m.rotation.y = f.yaw
-    if (!ride.room && ride.make.back) { const [x,z] = outward(f,0,ride.make.back); m.position.x = x; m.position.z = z }
+    if (!ride.room && ride.make?.back) { const [x,z] = outward(f,0,ride.make.back); m.position.x = x; m.position.z = z }
     if (m.wheel) m.wheel.rotation.z = -(ride.car?.steer ?? 0)*1.6
     if (m.light) { const k = lifted(ride.t,ride.stop.hi-ride.stop.lo); m.light.position.y = .62+1.36*(ride.up ? k : 1-k) }
   }
 
   function act() {
     if (blocked()) return false
+    if (ride?.trip) { ride.trip.buttons()[0]?.do(); return true }
     if (ride) { if (ride.kind !== 'lift') leave(); return true }
     if (!offer || busy()) return false
     board(offer)
     return true
   }
-  let count = 0
+  let count = 0, last = 0
   function step() {
+    const dt = Math.min(.1,Math.max(0,game.t-last)); last = game.t
+    for (const trip of [...going]) if (!trip.drift(dt)) going.splice(going.indexOf(trip),1)
     if (!ride && ++count%12 === 0) offer = busy() ? null : find()
-    if (ride) hint = ride.kind === 'car' ? '' : ride.kind === 'taxi' ? 'Open the map and pick a place to go there' : ''
+    if (ride) hint = ride.trip?.hint() ?? ''
     // Once far away, a car left behind goes back to its own street.
     const me = motor.position
     for (const c of [...left]) if (Math.hypot(c.x-me.x,c.z-me.z) > 420) { left.splice(left.indexOf(c),1); give(c) }
@@ -377,18 +451,22 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
     const html = speed+(speed && text ? '<br>' : '')+text
     if (line.dataset.is !== html) { line.dataset.is = html; line.innerHTML = html }
     line.hidden = !html
-    button.hidden = !ride && !offer || ride?.kind === 'lift'
-    const say_ = ride ? ride.kind === 'car' || ride.kind === 'taxi' ? 'Get out' : ride.kind !== 'bus' && moving() ? 'Climb out on the roof' : 'Get off' : offer?.text ?? ''
+    const two = ride?.trip?.buttons()
+    button.hidden = !ride && !offer || ride?.kind === 'lift' || !!two && !two[0]
+    const say_ = two ? two[0]?.text ?? '' : ride ? ride.kind === 'car' ? 'Get out' : moving() ? 'Climb out on the roof' : 'Get off' : offer?.text ?? ''
     if (label.textContent !== say_) label.textContent = say_
     const k = device() === 'gamepad' ? pad() : device() === 'touch' ? '' : 'Z'
     kbd.hidden = !k
     if (kbd.textContent !== k) kbd.textContent = k
-    swap.hidden = ride?.kind !== 'car'
+    swap.hidden = two ? !two[1] : ride?.kind !== 'car'
     if (!swap.hidden) {
       const other = device() === 'gamepad' ? pad() === 'X' ? 'Y' : 'Triangle' : 'X'
       swap.children[0].hidden = !k; swap.children[0].textContent = other
-      swap.children[1].textContent = ride.close ? 'Outside view' : 'Inside view'
+      swap.children[1].textContent = two ? two[1].text : ride.close ? 'Outside view' : 'Inside view'
     }
   }
-  return {act,step,draw,leave,view,get ride(){return ride},get on(){return !!ride},get kind(){return ride?.kind ?? null},get offer(){return offer},get car(){return ride?.car ?? null},board,find}
+  // For the map: the stops to choose from, and a choice made.
+  const trip = () => ride?.trip?.picking ? ride.trip : null
+  return {get stops(){return trip()?.stops ?? null},get picking(){return trip()?.kind ?? null},pick:stop=>trip()?.pick(stop),anywhere:(x,z)=>trip()?.anywhere(x,z),
+    act,step,draw,leave,view,get ride(){return ride},get on(){return !!ride},get kind(){return ride?.kind ?? null},get offer(){return offer},get car(){return ride?.car ?? null},board,find}
 }

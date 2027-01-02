@@ -286,6 +286,33 @@ export const DANCES=[
   {id:'heart', label:'Heart', steps:[[heart,3.4]]},
   {id:'box', label:'Boxing', steps:[[box,3.2]]}
 ].map(d=>({...d, length:d.steps.reduce((a,[,t])=>a+t,0)}))
+
+// Held while riding (rides/journey.js): in a seat, hands on the knees, and a
+// ticket held out to the reader. Not among the dances to choose from.
+function sit(u) {
+  const s=stand(), breath=.008*sin(u*1.7)
+  s.cy=-.335; s.cz=-.38
+  s.hip=[-.06,0,0]; s.chest=[.05+breath,.03*sin(u*.5),0]; s.neck=[.04,0,0]; s.head=[.02,.16*sin(u*.37),0]
+  s.legs=[1,-1].map(side=>leg(side,{x:side*.13,z:.03,yaw:side*.1,knee:.05}))
+  s.arms=[1,-1].map(()=>arm({up:.34,out:.3,cross:.12,elbow:.72,wrist:-.12,fist:.3}))
+  return s
+}
+// Low in the back of a car: leaning back, legs out in front.
+function cab(u) {
+  const s=sit(u)
+  s.cy=-.76
+  s.hip=[-.14,0,0]; s.chest=[-.04,.04*sin(u*.5),0]; s.neck=[.12,0,0]; s.head=[.14,.14*sin(u*.37),0]
+  s.legs=[1,-1].map(side=>leg(side,{x:side*.13,z:.1,yaw:side*.08,knee:.06}))
+  s.arms=[1,-1].map(()=>arm({up:.2,out:.3,cross:.14,elbow:.8,wrist:-.1,fist:.3}))
+  return s
+}
+function ticket(u) {
+  const s=stand(), out=smooth(.1,.6,u)-smooth(1.35,1.75,u)
+  s.chest=[.03+.07*out,.1*out,0]; s.head=[.02+.24*out,-.12*out,0]
+  s.arms=[arm(),arm({up:mix(-.15,1.0,out),out:mix(.33,.26,out),elbow:mix(.36,.62,out),wrist:-.1*out,fist:mix(.25,.62,out),twist:.5*out})]
+  return s
+}
+const HELD=[{id:'sit',steps:[[sit,60]],length:60},{id:'cab',steps:[[cab,60]],length:60},{id:'ticket',steps:[[ticket,30]],length:30}]
 const FADE=.22
 
 function blend(a,b,w) {
@@ -418,7 +445,7 @@ export function dance(rig) {
   update.toggle=()=>{on=!on; return on}
   // Start a dance by id from the top, or stop with none.
   update.play=id=>{
-    const dance=DANCES.find(d=>d.id===id)
+    const dance=DANCES.find(d=>d.id===id) ?? HELD.find(d=>d.id===id)
     if(!dance) {on=false; return}
     from=on && weight>0 ? last : null
     current=dance
@@ -431,7 +458,8 @@ export function dance(rig) {
   // The half turn owed to the motor's heading, taken once.
   update.flip=()=>{const a=pending; pending=0; taken=a!==0; return a}
   update.turned=false
-  Object.defineProperty(update,'active',{get:()=>on})
+  Object.defineProperty(update,'active',{get:()=>on && !HELD.includes(current)})
+  Object.defineProperty(update,'posed',{get:()=>on && HELD.includes(current)})
   // Backward speed, m/s, for the motor to carry the body during the glide.
   Object.defineProperty(update,'travel',{get:()=>travel})
   return update

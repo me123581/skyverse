@@ -382,6 +382,9 @@ export function createMotor(ctx) {
   }
 
   function walk(dt,input,grip) {
+    // Set down by a ride with nothing underfoot yet: look again, or fall.
+    support ??= feet.below(p.x,p.y+.5,p.z,1)
+    if (!support) return mode('air')
     const driver = support.s?.dynamic && support.s.tag === 'car' ? support : null
     if (driver) follow(dt)
     delta.copy(intent).multiplyScalar(pace(input))

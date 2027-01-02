@@ -113,3 +113,6 @@
   .ink-controls .atlas .sheet {margin-top:8px}
   .ink-controls .atlas .how {margin-top:7px;font-size:13px}
 }
+.ink-controls .atlas .stops:not([hidden]) {display:flex;flex-wrap:wrap;gap:7px;padding-top:12px}
+.ink-controls .atlas .stops button {min-height:44px;gap:8px;padding:5px 13px;font-size:17px}
+.ink-controls .atlas .stops b {color:var(--sun)}

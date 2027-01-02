@@ -80,8 +80,10 @@ function drawBus(b) {
   b.box(0,top+.02,0,2.2,.04,d,ceil)
   for (const s of signs) {
     b.box(s*.5,top-.03,0,.16,.05,d-.8,lamp)
-    b.box(s*x1,.36,0,.05,.78,d,navy); b.box(s*(x1-.03),.74,0,.05,.04,d,chrome)
-    b.box(s*x1,top-.17,0,.06,.34,d,wall)
+    // The kerb side leaves room for the door, down a step to the street.
+    const from = s > 0 ? -3.82 : z0, long = z1-from, mid = (z1+from)/2
+    b.box(s*x1,.36,mid,.05,.78,long,navy); b.box(s*(x1-.03),.74,mid,.05,.04,long,chrome)
+    b.box(s*x1,top-.17,mid,.06,.34,long,wall)
     for (let i = 0; i < 6; i++) b.box(s*(x1-.035),top-.17,-3.6+i*1.45,.012,.22,1.1,p([0xf2b84b,0x3b8f8c,0xc94f3d][i%3],.2))
     for (let z = z0; z <= z1+.01; z += 1.65) b.box(s*x1,1.26,z,.07,1.06,.09,dark)
     b.rod([s*.42,1.86,z0+1.6],[s*.42,1.86,z1-.5],.017,brass,7)
@@ -91,6 +93,9 @@ function drawBus(b) {
     for (const e of signs) seat(b,s*(.69+e*.19),z+.02,.36,Math.PI,e > 0 ? 0x3f7d86 : 0x356b78)
   for (let i = 0; i < 5; i++) seat(b,-.84+i*.42,4.62,.4,Math.PI,0x3f7d86)
   for (const [x,z] of [[.3,-3.1],[-.25,.2],[.25,.2],[.25,2.6]]) pole(b,x,z,top)
+  b.box(x1+.02,-.2,-4.34,.3,.05,.98,iron(0x605c70)); b.box(x1-.1,-.02,-4.34,.05,.05,.98,amber)
+  for (const z of [-4.86,-3.82]) b.box(x1+.04,.85,z,.14,2.3,.05,dark)
+  b.box(x1+.04,2.0,-4.34,.14,.05,1,dark); b.box(x1-.12,2.06,-4.34,.1,.03,.9,lamp)
   // The front: the driver's corner, the wheel, and the windscreen's frame.
   b.box(0,.42,z0+.1,2.1,.84,.36,dark); b.box(-.5,.88,z0+.34,1,.1,.24,rubber)
   for (let i = 0; i < 5; i++) b.box(-.84+i*.16,.95,z0+.34,.07,.02,.06,i%2 ? amber : light(0x7fe0cc,1))
@@ -137,7 +142,9 @@ function drawLift(b) {
 
 // From the seat of a car: the bonnet, the dash, the pillars and the roof.
 // y here is up from the road.
-function drawCar(b,paint) {
+// `cab`: a taxi with a passenger in the back, its rear door drawn apart
+// (door.js) and the seats a little further forward behind it.
+function drawCar(b,paint,cab) {
   const body = p(paint,.05), lining = p(0x45405a,.05), hide = cloth(0x7a4a38)
   b.box(0,.84,-1.62,1.62,.16,1.3,body); b.box(0,.93,-1.55,.9,.03,1.1,body)
   for (const s of signs) { b.box(s*.74,.86,-1.62,.18,.2,1.34,body); b.box(s*.98,.98,-.62,.16,.13,.1,body); b.box(s*.98,.98,-.565,.12,.09,.01,zinc(0xbfd0d8)) }
@@ -149,15 +156,16 @@ function drawCar(b,paint) {
   b.box(.05,.42,-.1,.24,.36,1.1,lining)
   for (const s of signs) {
     b.beam([s*.8,.93,-.98],[s*.62,1.4,-.34],.06,.05,lining)
-    b.box(s*.84,.62,.2,.08,.56,2.3,lining); b.box(s*.82,.92,.2,.09,.05,2.3,hide)
+    for (const [z,d] of cab && s > 0 ? [[-.41,1.06],[1.2,.36]] : [[.2,2.3]]) { b.box(s*.84,.62,z,.08,.56,d,lining); b.box(s*.82,.92,z,.09,.05,d,hide) }
     b.box(s*.79,.74,-.2,.05,.05,.3,chrome)
-    b.beam([s*.84,.93,.34],[s*.68,1.4,.34],.05,.1,lining)
+    b.beam([s*.84,.93,cab ? .08 : .34],[s*.68,1.4,cab ? .08 : .34],.05,.1,lining)
     b.beam([s*.8,.93,1.42],[s*.62,1.4,1.02],.07,.07,lining)
     b.box(s*.64,1.4,.34,.07,.05,1.4,lining)
-    for (const [z,y] of [[.32,.44],[1.12,.44]]) {
+    for (const [z,y] of cab ? [[-.06,.44],[.82,.28]] : [[.32,.44],[1.12,.44]]) {
       b.box(s*.4,y,z-.05,.52,.16,.5,hide); b.beam([s*.4,y+.04,z+.2],[s*.4,y+.56,z+.36],.5,.12,hide,[0,0,1]); b.box(s*.4,y+.68,z+.4,.26,.16,.09,hide)
     }
   }
+  if (cab) { b.box(0,1.4,.55,.3,.02,.14,light(0xffe2b0,1.2)); b.box(0,.34,.5,1.5,.03,.5,cloth(0x3a3444)) }
   b.box(0,1.43,.34,1.34,.035,1.42,p(0xb9a995,.08)); b.box(0,1.39,-.36,1.3,.05,.08,lining)
   b.box(0,1.33,-.36,.24,.07,.03,rubber); b.box(0,1.33,-.343,.21,.05,.005,zinc(0xbfd0d8))
   b.box(0,.3,.3,1.6,.04,2.4,dark); b.box(0,.9,1.55,1.5,.05,.4,lining)
@@ -171,15 +179,15 @@ export function interior(ctx,kind,paint) {
   const key = kind+(paint ?? '')
   if (drawn.has(key)) return drawn.get(key)
   const b = new Batch(), glass = new Batch(), settings = {dynamic:true,shadow:false}
-  if (kind === 'train') drawCoach(b,glass); else if (kind === 'bus') drawBus(b); else if (kind === 'lift') drawLift(b); else drawCar(b,paint)
+  if (kind === 'train') drawCoach(b,glass); else if (kind === 'bus') drawBus(b); else if (kind === 'lift') drawLift(b); else drawCar(b,paint,kind === 'cab')
   const mesh = b.build(ctx,{...settings,name:'Inside · '+kind},true)
   if (kind === 'train') glass.build(ctx,{...settings,name:'Inside · panes',parent:mesh},true)
-  if (kind === 'car') { const w = new Batch(); ring(w,0,0,0,.18,.35); mesh.wheel = w.build(ctx,{...settings,name:'Inside · wheel',parent:mesh},true); mesh.wheel.position.set(-.38,.92,-.5) }
+  if (kind === 'car' || kind === 'cab') { const w = new Batch(); ring(w,0,0,0,.18,.35); mesh.wheel = w.build(ctx,{...settings,name:'Inside · wheel',parent:mesh},true); mesh.wheel.position.set(-.38,.92,-.5) }
   if (kind === 'lift') { const w = new Batch(); w.box(0,0,0,.14,.05,.02,amber); mesh.light = w.build(ctx,{...settings,name:'Inside · floor light',parent:mesh},true); mesh.light.position.set(1.06,.62,-1.25) }
   mesh.frustumCulled = false; mesh.visible = false
   mesh.traverse(o=>{ o.userData.noReflect = true; o.frustumCulled = false })
   // Keep a few paints, not every one ever driven.
-  if (kind === 'car') for (const [k,m] of drawn) if (k.startsWith('car') && drawn.size > 8) { m.parent?.remove(m); m.traverse(o=>o.geometry?.dispose()); drawn.delete(k); break }
+  if (kind === 'car' || kind === 'cab') for (const [k,m] of drawn) if (k.startsWith('ca') && drawn.size > 8) { m.parent?.remove(m); m.traverse(o=>o.geometry?.dispose()); drawn.delete(k); break }
   drawn.set(key,mesh)
   return mesh
 }

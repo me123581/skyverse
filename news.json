@@ -1,33 +1,8 @@
 {
- "title": "The Whole City update",
- "notes": [
-  [
-   "A bigger city, with no empty end",
-   "Sunset City goes six streets further back, with blocks, cars and people. The spot where you could see under the game is gone."
-  ],
-  [
-   "Two real side bridges",
-   "The outer bridges are solid now. They have lanes, railings and traffic, and they come down onto the streets."
-  ],
-  [
-   "Realistic everywhere",
-   "Far buildings, cars, the river and splashes now follow the Realistic style too. Comic looks the same as before."
-  ],
-  [
-   "Gentler jumps, better elevator",
-   "Jumps and double jumps are about half as high, and the elevator lets you out in the middle of the platform."
-  ],
-  [
-   "Your models, exactly as they are",
-   "Characters you load keep their own skeleton, height and shape. Nothing is stretched or squashed, and hands relax."
-  ],
-  [
-   "Delete means gone",
-   "A shared character you delete leaves your cards, your main heroes and this device right away."
-  ],
-  [
-   "Main heroes for everyone",
-   "The game's owner can now choose the heroes on everyone's loading screen."
+  "title": "The Ticket to Ride update",
+  "notes": [
+    ["Ride the bus", "The door opens, you step in, scan your ticket, find a seat and sit down. Then pick your stop on the map."],
+    ["Take a taxi", "The back door swings open and you can see inside. Get in, then choose a stop or any spot on the map."],
+    ["Watch or skip", "Enjoy the whole ride, or press Skip the ride. Either way you see your hero step out at the other end."]
   ]
- ]
 }

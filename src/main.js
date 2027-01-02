@@ -468,7 +468,8 @@ function realtime(ctx,game,wardrobe){
   import('./lineup.js').then(m=>document.querySelector('.ink-controls .actions').style.setProperty('--poster',`url("${m.at(m.lineup()[0])}")`))
   if(solo&&!proof)import('./rides/index.js').then(m=>{
     rides=m.rides({ctx,game,blocked:()=>state.paused||!!trip||!!courses?.holds||!!story?.scene,
-      busy:()=>!!story?.busy,device:()=>ui.device,pad:()=>padKind()==='playstation'?'□':'X'})
+      busy:()=>!!story?.busy,device:()=>ui.device,pad:()=>padKind()==='playstation'?'□':'X',
+      beep(){sound.effect((bell,out)=>chime(bell,out,6,false))},map(){setTimeout(()=>{if(!state.paused&&rides?.picking)actions.map()})}})
     if(__QA__)globalThis.rides=rides
     refresh=true
   }).catch(error=>console.warn('Rides',error))
@@ -521,7 +522,8 @@ function realtime(ctx,game,wardrobe){
     else ui.menu.view('menu')
   }
   const chart=atlas({host:ui.menu.atlasCard,view:ui.menu.view,race,routes:()=>game.routes,camera:ctx.camera,
-    motor:game.motor,low,device:()=>ui.device,trip:{free:roams,ends:running,aim:(x,z)=>aim(x,z,city()),go:travel,mission(i){resume();story?.begin(i)}},missions:()=>story?.places??[]})
+    motor:game.motor,low,device:()=>ui.device,trip:{free:roams,ends:running,aim:(x,z)=>aim(x,z,city()),go:travel,mission(i){resume();story?.begin(i)},
+      fixed:()=>rides?.picking==='bus',stop(s){resume();rides?.pick(s)}},missions:()=>story?.places??[],stops:()=>rides?.stops??null})
 
   // Going somewhere from the big map (routes/travel.js), at any time in
   // play: never in the course maker, on the way to a course's start or on
@@ -540,6 +542,8 @@ function realtime(ctx,game,wardrobe){
   }
   function travel(x,z){
     if(!roams())return
+    // From the back of a taxi: the driver takes you.
+    if(rides?.picking){resume();rides.anywhere(x,z);return}
     // A run under way ends here, its attempt sent as a restart, as leaving
     // the course sends it, with no time and no board entry, and the course
     // turned off. A player's course is left where the player

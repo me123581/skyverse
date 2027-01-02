@@ -51,10 +51,10 @@ const looks = {
 // `aim(x, z)`, the spot a pick comes to, or null; `go(x, z)`, the move
 // itself, once confirmed. `routes()`, the course
 // raced now, when it is not the city's own.
-export function atlas({ host, view, race, routes=()=>race, camera, motor, low=false, device=()=>'keyboard', trip=null, missions=()=>[] }) {
+export function atlas({ host, view, race, routes=()=>race, camera, motor, low=false, device=()=>'keyboard', trip=null, missions=()=>[], stops=()=>null }) {
   let made = null, sheet, canvas, c, how, from = null, bar, roam = false, pin = null, tap = null
   let plan = null, preparing = null, v = null, limits = [1e-3,CLOSEST], box = null
-  let tilt = true
+  let tilt = true, line = null
   let frame = 0, size = [0,0,1], drawn = 0, list = [], ways = []
   const shown = new Map(), sides = new Map(), widths = new Map(), held = new Map()
   const calm = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : {matches:false}
@@ -79,7 +79,9 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
           <button type="button" data-go="no" aria-label="Cancel">${marks.close}</button>
         </div>
       </div>
+      <div class="stops" role="group" aria-label="Stops" hidden></div>
       <p class="how"></p>`
+    host.querySelector('.stops').addEventListener('click',e=>{ const b = e.target.closest('[data-stop]'); if (b) trip?.stop?.(line?.[b.dataset.stop]) })
     host.querySelector('h2').textContent = cityName()
     sheet = host.querySelector('.sheet')
     canvas = sheet.querySelector('canvas')
@@ -303,6 +305,12 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
   let chosen = null, plain = null
   function pick(x,y) {
     if (!roam || !v || !trip) return
+    // On a bus or in a taxi, its stops; a bus goes nowhere else.
+    if (line) {
+      const stop = line.find(s=>{ const [sx,sy] = project(v,s.x,s.z); return Math.hypot(sx-x,sy-y) < 26 })
+      if (stop) return trip.stop(stop)
+      if (trip.fixed?.()) return
+    }
     // A mission's mark takes a press near it.
     const near = missions().find(m=>{ const [mx,my] = project(v,m.x,m.z); return Math.hypot(mx-x,my-14-y) < 24 })
     const at = near ? [near.x,near.z] : trip.aim(...unproject(v,x,y))
@@ -622,7 +630,23 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
 
   // The missions: a numbered flag of the villain's colour, a tick when done.
   function quests() {
-    for (const m of missions()) {
+    if (line?.length) {
+      c.globalAlpha = 1; c.lineJoin = c.lineCap = 'round'
+      for (const [w,colour] of [[9,ink],[5,sun]]) {
+        c.beginPath()
+        ;[motor.position,...line].forEach((s,i)=>{ const q = project(v,s.x,s.z); i ? c.lineTo(...q) : c.moveTo(...q) })
+        c.lineWidth = w; c.strokeStyle = colour; c.stroke()
+      }
+      line.forEach((s,i)=>{
+        const [x,y] = project(v,s.x,s.z)
+        c.beginPath(); c.arc(x,y,13,0,2*Math.PI); c.fillStyle = paper; c.fill(); c.lineWidth = 3; c.strokeStyle = ink; c.stroke()
+        if ('letterSpacing' in c) c.letterSpacing = '0px'
+        c.font = "italic 800 17px 'Barlow Condensed',sans-serif"; c.textAlign = 'center'; c.textBaseline = 'middle'
+        c.fillStyle = ink; c.fillText(String(i+1),x,y+1)
+        c.textAlign = 'left'; c.lineWidth = 4; c.strokeText(s.name,x+19,y+1); c.fillStyle = sun; c.fillText(s.name,x+19,y+1)
+      })
+    }
+    for (const m of line ? [] : missions()) {
       const [x,y] = project(v,m.x,m.z), r = m.here ? 15 : 12
       c.globalAlpha = 1
       c.beginPath(); c.ellipse(x,y,r*.8,r*.35,0,0,2*Math.PI); c.fillStyle = 'rgba(20,15,40,.5)'; c.fill()
@@ -746,6 +770,11 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
     const kind = device()
     how.textContent = howWords(roam,ending,kind)
     how.classList.toggle('only',!roam)
+    line = roam ? stops() : null
+    const sign = host.querySelector('.stops')
+    sign.hidden = !line
+    sign.replaceChildren(...(line ?? []).map((s,i)=>{ const b = document.createElement('button'), n = document.createElement('b'); b.type = 'button'; b.dataset.stop = i; n.textContent = i+1; b.append(n,s.name); return b }))
+    if (line) how.textContent = trip.fixed?.() ? 'Choose your stop' : 'Choose a stop, or pick any spot on the map'
     // The card takes the keys (+, -, the arrows), with no ring on the map.
     host.focus({preventScroll:true})
     if (!plan) {
@@ -760,6 +789,13 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
       if (host.hidden) return
     }
     home(!v)
+    // The whole line in view, and the first stop ready to press.
+    if (line?.length) {
+      const all = [motor.position,...line], xs = all.map(s=>s.x), zs = all.map(s=>s.z), mid = a => (Math.min(...a)+Math.max(...a))/2
+      const wide = Math.max(200,Math.hypot(Math.max(...xs)-Math.min(...xs),Math.max(...zs)-Math.min(...zs)))
+      v = keep({...v,x:mid(xs),z:mid(zs),s:Math.min(v.width,v.height)*.8/wide},box,limits)
+      sign.querySelector('button')?.focus({preventScroll:true})
+    }
     drawn = 0
     ask()
   }

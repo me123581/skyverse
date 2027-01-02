@@ -138,7 +138,8 @@ export function play(ctx,asset,first,{sky='sunset'}={}){
       }
     }
     if(seat)input=seat.before(input)
-    motor.step(t,beat,wing.before(input),lens.yaw,lens.pitch)
+    // Carried through a door or in a seat, the body is moved for it.
+    if(!seat?.still)motor.step(t,beat,wing.before(input),lens.yaw,lens.pitch)
     const veer=wing.after(beat,input,lens.yaw)
     if(veer)lens.look({dx:veer,locked:look?.locked})
     seat?.after(beat)

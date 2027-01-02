@@ -1,5 +1,7 @@
+import { way } from '../../rides/line.js'
+import { cut } from '../../rides/cut.js'
 import {
-  DoubleSide, DynamicDrawUsage, Frustum, InstancedBufferAttribute,
+  BufferAttribute, DoubleSide, DynamicDrawUsage, Frustum, InstancedBufferAttribute,
   InstancedBufferGeometry, InstancedMesh, Matrix4, Mesh, PlaneGeometry,
   ShaderMaterial, Sphere
 } from 'three'
@@ -676,6 +678,7 @@ export function fleet(ctx,edges,lights) {
   ctx.cars=lending()
   // Cars for the player (rides/): one may be taken off the street, and a car
   // of its make driven in its place. Each of these is a mesh of its own.
+  let clock=0
   function lending() {
     const own=[], pose=new Matrix4(), places=4
     const make=(type,slot)=>{
@@ -707,6 +710,29 @@ export function fleet(ctx,edges,lights) {
         const car=cars[i]
         return {i,type:car.type,paint:car.paint,parked:i>=moving,x:poses[4*i],z:poses[4*i+1],dx:poses[4*i+2],dz:poses[4*i+3],speed:i<moving?speed[i]:0}
       },
+      // Where a moving car will be, every half second from now (rides/line.js).
+      ahead(i) {
+        const at=[poses[4*i],poses[4*i+1]], out=new Float32Array(cars.length*4), found=[], place={x:0,z:0}
+        return way(s=>{
+          place.x=at[0]; place.z=at[1]
+          positions(out,clock+s,null,null,null,place,70,found)
+          if(!found.includes(i)) return null
+          return [at[0]=out[4*i],at[1]=out[4*i+1],out[4*i+2],out[4*i+3]]
+        })
+      },
+      // The moving car nearest a place now, wherever in the city that is.
+      closest(x,z) {
+        const out=new Float32Array(cars.length*4), found=[]
+        for(const r of [60,160,320]) {
+          positions(out,clock,null,null,null,{x,z},r,found)
+          const list=found.filter(i=>i<start && !cars[i].taken && cars[i].type!=='truck' && cars[i].type!=='bus').map(i=>[i,Math.hypot(out[4*i]-x,out[4*i+1]-z)]).sort((a,b)=>a[1]-b[1])
+          for(const [i] of list.slice(0,6)) {
+            poses.set(out.subarray(4*i,4*i+4),4*i)
+            if(this.ahead(i).at(-1).s>30) return i
+          }
+        }
+        return null
+      },
       take(i) {
         cars[i].taken=true
         if(i<moving) return
@@ -732,6 +758,33 @@ export function fleet(ctx,edges,lights) {
         mesh.geometry.attributes.coat.setXYZW(0,(paint>>16)/255,((paint>>8)&255)/255,(paint&255)/255,1)
         mesh.geometry.attributes.coat.needsUpdate=true
         return slot
+      },
+      // A make with its doors cut free: body first, then a piece for each box,
+      // every one placed by a matrix of its own (rides/door.js).
+      parts(type,boxes) {
+        const whole=make(type,'pattern'), {geometry}=whole, attributes={}
+        for(const [name,a] of Object.entries(geometry.attributes)) if(!a.isInstancedBufferAttribute) attributes[name]={size:a.itemSize,array:a.array}
+        // A passenger painted on the glass does not swing out with the door.
+        const pieces=cut({attributes,index:geometry.index?.array},boxes,tri=>tri.every(v=>v.uv?.[0]<-3.5))
+        const list=pieces.map((piece,i)=>{
+          const mesh=i?make(type,'door '+i):whole, g=mesh.geometry
+          g.setIndex(null)
+          for(const [name,array] of Object.entries(piece)) g.setAttribute(name,new BufferAttribute(array,attributes[name].size,geometry.attributes[name]?.normalized))
+          g.setDrawRange(0,Infinity); g.clearGroups()
+          return mesh
+        })
+        return {
+          place(i,matrix,on,paint,travel,brake) {
+            const mesh=list[i], {coat,travel:roll,movement}=mesh.geometry.attributes
+            mesh.visible=on
+            if(!on) return
+            mesh.setMatrixAt(0,matrix)
+            coat.setXYZW(0,(paint>>16)/255,((paint>>8)&255)/255,(paint&255)/255,1)
+            roll.setX(0,travel); movement.setXYZ(0,brake,0,1)
+            mesh.instanceMatrix.needsUpdate=coat.needsUpdate=roll.needsUpdate=movement.needsUpdate=true
+          },
+          hide() { for(const mesh of list) mesh.visible=false }
+        }
       },
       drop(slot) {
         const {mesh,type}=own[slot]
@@ -764,6 +817,7 @@ export function fleet(ctx,edges,lights) {
       cars[i].paint=paint
       areas.add({x,z,start:i,end:i+1})
     }
+    clock=time
     const viewer=camera.position
     const atCurb=viewer.y<12 && viewer.z> -150
     // The quality setting shortens how far away traffic is animated.
