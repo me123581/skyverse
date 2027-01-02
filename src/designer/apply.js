@@ -5,6 +5,7 @@ import { print } from '../player/print.js'
 import { layers, depth } from '../player/layers.js'
 import { JACKET, PRINT } from '../player/atelier.js'
 import { fit } from './fit.js'
+import { OwnSkeleton } from './own.js'
 
 const {sin,cos,PI} = Math
 export const extras = [['cape','Cape'],['scarf','Scarf'],['pack','Backpack']]
@@ -184,13 +185,13 @@ export function tailorModel(scene,parts) {
       if (both) s.indices.push(ids[2],ids[1],ids[0])
     }
   }
-  return {geometry:geometryOf(s),texture,tint:chest(s,texture.image),strain:made.strain}
+  return {geometry:geometryOf(s),texture,tint:chest(s,texture.image),strain:made.strain,seats:made.seats,low:made.low}
 }
 
 // Dress `player` in a design: {on, set, art, wear, colour}, and a model
 // tailored above, or null. Called again whenever anything changes.
 export function applyDesign(player,design,model = null) {
-  const {actor,uniforms,index} = player.parts
+  const {actor,uniforms,index,bind} = player.parts
   const had = actor.userData.design ??= {meshes:[],drawn:false}
   for (const mesh of had.meshes) {
     mesh.removeFromParent()
@@ -198,6 +199,7 @@ export function applyDesign(player,design,model = null) {
     if (mesh.material !== actor.material) { mesh.material.dispose(); mesh.customDepthMaterial.dispose() }
   }
   had.meshes = []
+  had.skeleton?.dispose(); had.skeleton = null
   const add = (geometry,material,shade,brought = false) => {
     const mesh = new T.SkinnedMesh(geometry,material)
     mesh.name = 'Design'
@@ -205,7 +207,7 @@ export function applyDesign(player,design,model = null) {
     mesh.castShadow = true
     mesh.customDepthMaterial = shade
     mesh.userData.brought = brought
-    mesh.bind(actor.skeleton,new T.Matrix4())
+    mesh.bind(had.skeleton ?? actor.skeleton,new T.Matrix4())
     actor.parent.add(mesh)
     had.meshes.push(mesh)
   }
@@ -213,6 +215,7 @@ export function applyDesign(player,design,model = null) {
   actor.visible = !own
   had.tint = own ? model.tint : null
   if (own) {
+    had.skeleton = new OwnSkeleton(actor.skeleton,bind,index,model.seats,model.low)
     const u = {...uniforms,art:{value:model.texture}}
     const skin = layers(u)
     skin.side = T.FrontSide

@@ -108,7 +108,8 @@ for (const s of sides) {
 
 // The move that carries each of the model's limbs onto ours. `from` and `to`
 // give the joints, by our names, in metres; answers name → {matrix, turn}.
-export function moves(from,to) {
+// `own`: every part keeps its own length, and its joints sit where it puts them.
+export function moves(from,to,own = false) {
   const has = n => from.has(n) && to.has(n)
   // Stand the model as ours stands: up along the spine, its left on our left.
   const frame = j => {
@@ -135,10 +136,10 @@ export function moves(from,to) {
     if (next && !upright(name)) {
       const a = from.get(next).clone().sub(from.get(name)), b = to.get(next).clone().sub(to.get(name))
       if (a.length() > 1e-6 && b.length() > 1e-6) {
-        stretch = b.length()/(a.length()*size)
+        stretch = own ? 1 : b.length()/(a.length()*size)
         // A neck keeps close to its own length, and the head sits where it
         // ends: pulled to ours, a short one thins out and a long one folds.
-        if (/^neck/.test(name)) {
+        if (!own && /^neck/.test(name)) {
           stretch = Math.min(1.2,Math.max(.8,stretch))
           seat.set(next,placeOf(name).clone().addScaledVector(b.clone().normalize(),a.length()*size*stretch))
         }
@@ -155,7 +156,8 @@ export function moves(from,to) {
     const pull = new Matrix4().set(wide+k*x*x,k*x*y,k*x*z,0, k*x*y,wide+k*y*y,k*y*z,0, k*x*z,k*y*z,wide+k*z*z,0, 0,0,0,1)
     // The neck says where its head goes, so it is placed first.
     if (name === 'head' && up && /^neck/.test(up)) move(up)
-    const s = from.get(name), t = placeOf(name)
+    const s = from.get(name), t = own && up && name !== 'pelvis' ? s.clone().applyMatrix4(move(up).matrix) : placeOf(name)
+    if (own) seat.set(name,t)
     const matrix = new Matrix4().makeTranslation(t.x,t.y,t.z)
       .multiply(new Matrix4().makeRotationFromQuaternion(base)).multiply(new Matrix4().makeScale(size,size,size))
       .multiply(pull).multiply(new Matrix4().makeTranslation(-s.x,-s.y,-s.z))
@@ -164,6 +166,7 @@ export function moves(from,to) {
     return made
   }
   for (const n of from.keys()) if (to.has(n)) move(n)
+  out.seats = seat
   return out
 }
 
@@ -237,11 +240,26 @@ export function fit(scene,{bind,index:own}) {
   const from = new Map([...anchors].map(([n,b])=>[n,V().setFromMatrixPosition(b.matrixWorld)]))
   const to = new Map([...from.keys()].filter(n=>n in index).map(n=>[n,V().setFromMatrixPosition(bind[index[n]])]))
   settle(from,to)
-  const carry = moves(from,to)
+  const carry = moves(from,to,true)
+  // Where each of our bones sits in this body: its own joint, or, where it
+  // has none, as far from the one before it as ours is.
+  const seats = new Map(), chain = [...new Set(['pelvis',...Object.keys(parents)])].filter(n=>n in index)
+  const seatOf = n => {
+    if (seats.has(n)) return seats.get(n)
+    let at = carry.seats.get(n)?.clone()
+    if (!at) {
+      at = V().setFromMatrixPosition(bind[index[n]])
+      const up = parents[n]
+      if (up && up in index) at.sub(V().setFromMatrixPosition(bind[index[up]])).add(seatOf(up))
+    }
+    seats.set(n,at)
+    return at
+  }
+  chain.forEach(seatOf)
   const turns = new Map([...carry].map(([n,{matrix}])=>[n,new Matrix3().getNormalMatrix(matrix)]))
   // A hand with no finger bones at all still closes: what lies past its
   // knuckles goes to our fingers' joints, and its thumb to the thumb's.
-  const spotOf = n => V().setFromMatrixPosition(bind[index[n]])
+  const spotOf = n => seatOf(n).clone()
   const mitts = sides.filter(s=>!['index','middle','ring'].some(d=>from.has(d+'_01'+s)) &&
     ['middle_01','middle_02','middle_03','thumb_01','thumb_02'].every(n=>n+s in index)).map(s=>({hand:'hand'+s,side:s,
     a:spotOf('middle_01'+s),b:spotOf('middle_02'+s),c:spotOf('middle_03'+s),t:spotOf('thumb_02'+s),wrist:spotOf('hand'+s)}))
@@ -313,5 +331,5 @@ export function fit(scene,{bind,index:own}) {
       groups.push({start,count:indices.length-start,material:[mesh.material].flat()[cut.materialIndex||0]})
     }
   }
-  return {position,normal,uv,skinIndex,skinWeight,indices,groups,low,colour,mirrored:inside > 0,strain:strain(rest,position,indices)}
+  return {position,normal,uv,skinIndex,skinWeight,indices,groups,low,colour,seats:new Map([...seats].map(([n,v])=>[local(n),v])),mirrored:inside > 0,strain:strain(rest,position,indices)}
 }

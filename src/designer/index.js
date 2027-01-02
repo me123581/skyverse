@@ -136,7 +136,7 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     '<div class="tools views">'+Object.entries(views).map(([id,name])=>`<button type="button" data-view="${id}" aria-pressed="false">${name}</button>`).join('')+'</div>'+
     '<div class="tools"><label><input type="color" data-d="back"><span>Background</span></label><label class="wide"><input type="range" data-d="turn" min="-80" max="80"><span>Turn</span></label><button type="button" data-do="again">Make another</button></div></div>'+
     '<p>Main heroes on the loading screen (pick up to 3):</p><div class="stars">'+Object.keys(cast).map(id=>`<button type="button" data-star="${id}" aria-label="${cast[id][0]}${/masked/.test(id) ? ', masked' : ''}"><img src="${poster(id)}" alt="" loading="lazy"></button>`).join('')+'</div>'+
-    '<details class="allowed" hidden><summary>Which skins players can use</summary><p>Tap a skin to turn it off for everyone. You still see them all.</p><div class="choices"></div><div class="tools"><button type="button" data-do="allow">Save for everyone</button></div></details>'+
+    '<details class="allowed" hidden><summary>Skins and main heroes for everyone</summary><p>Tap a skin to turn it off for everyone. You still see them all. The main heroes you picked above become everyone’s main heroes too, until they pick their own.</p><div class="choices"></div><div class="tools"><button type="button" data-do="allow">Save for everyone</button></div></details>'+
     '<details class="published" hidden><summary>Delete shared characters</summary><p>Every character in your GitHub folder. Press Delete, and then Commit changes on the GitHub page that opens. It leaves everyone’s game within about 15 minutes.</p><ul></ul></details>'+
     '<details class="owner"><summary>Game owner</summary><div class="tools"><input type="password" data-d="code" aria-label="Owner code" placeholder="Owner code"><button type="button" data-do="unlock">Unlock</button></div></details>'+
     '<div class="design-say" role="status"></div></div><input type="file" data-file="picture" accept="image/*" hidden><input type="file" data-file="model" accept=".glb" multiple hidden>'
@@ -187,7 +187,11 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     allowed()
   }
   function saveAllowed() {
-    const list = new Blob([JSON.stringify({off},null,2)],{type:'application/json'})
+    // Stars that are only on this device cannot be anyone else's main hero.
+    const picked = lineup(), mine = picked.filter(id=>id.startsWith('guest:') && !shared.includes(id.slice(8)) || id.startsWith('guest:m:'))
+    if (mine.length) return tell(mine.map(id=>titled(id.slice(8))).join(' and ')+' is only on your device. Share it first, or pick another main hero for everyone.',true)
+    const heroes = picked.map(id=>{ const p = id.startsWith('guest:') && pictures.get(id.slice(6)); return p ? {id,name:titled(id.slice(8)),tint:p.tint,poster:p.poster} : {id} })
+    const list = new Blob([JSON.stringify({off,heroes},null,2)],{type:'application/json'})
     const link = Object.assign(document.createElement('a'),{href:URL.createObjectURL(list),download:'skins.json'})
     link.click()
     setTimeout(()=>URL.revokeObjectURL(link.href),5000)
@@ -199,7 +203,7 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     const list = $('.published ul')
     list.textContent = 'Looking in your GitHub folder…'
     let names
-    try { names = await folder() } catch { list.textContent = 'GitHub did not answer. Wait a minute, then close this list and open it again.'; return }
+    try { names = (await folder()).filter(n=>!wiped.has(n)) } catch { list.textContent = 'GitHub did not answer. Wait a minute, then close this list and open it again.'; return }
     list.replaceChildren(...names.map(name=>{
       const row = document.createElement('li'), label = document.createElement('span'), b = document.createElement('button')
       label.textContent = name.replace(/\.glb$/i,'')
@@ -214,7 +218,9 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     const name = e.target.closest('[data-unshare]')?.dataset.unshare
     if (!name) return
     window.open(unshared(name),'_blank','noopener')
-    tell('GitHub is opening. Press the green Commit changes button there, and '+titled(name)+' is gone for everyone within about 15 minutes.')
+    // Off this device too: its card, its copy, and its place as a main hero.
+    e.target.closest('li').remove()
+    wipe(name).then(()=>tell('GitHub is opening. Press the green Commit changes button there, and '+titled(name)+' is gone for everyone within about 15 minutes. It is off this device already.'))
   })
   function present() {
     const list = people().filter(id=>!gone(id))
@@ -422,6 +428,19 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     await moved
     for (const k of ['file:'+name,'card:'+id]) await shelf('readwrite',s=>s.delete(k)).catch(()=>{})
   }
+  // One the owner deletes is gone from here at once, however it got here.
+  const wiped = new Set((()=>{ try { return JSON.parse(localStorage.getItem('skyverse-wiped')) || [] } catch { return [] } })())
+  async function wipe(name) {
+    wiped.add(name)
+    try { localStorage.setItem('skyverse-wiped',JSON.stringify([...wiped].slice(-60))) } catch { /* This page only. */ }
+    shared = shared.filter(n=>n !== name)
+    pictures.delete('s:'+name); drop('guest:s:'+name)
+    shelf('readwrite',s=>s.delete('card:s:'+name)).catch(()=>{})
+    const own = design.kept.find(n=>n === name || titled(n) === titled(name))
+    if (design.model && (design.model === name || design.model === own)) await unmodel()
+    if (own) { design.kept = design.kept.filter(n=>n !== own); if (design.mine === own) design.mine = null; await forget(own); keep() }
+    present()
+  }
   // Characters the owner of this game has shared, kept by its server
   // (scripts/shared.mjs). A game hosted without that keeps to itself.
   let owner = false, keyed = false, last = null, failed = ''
@@ -432,8 +451,9 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     try {
       const r = bare() ? new Response(JSON.stringify({names:await sharedNames()}),{headers:{'Content-Type':'application/json'}}) : await fetch('/shared/list'), v = r.ok && /json/.test(r.headers.get('content-type')) ? await r.json() : null
       owner = v?.owner === true
-      const names = Array.isArray(v?.names) ? v.names.filter(n=>typeof n === 'string' && safe(n)) : []
+      const names = Array.isArray(v?.names) ? v.names.filter(n=>typeof n === 'string' && safe(n) && !wiped.has(n)) : []
       if (names.join('/') !== shared.join('/')) {
+        for (const name of shared) if (!names.includes(name)) { pictures.delete('s:'+name); drop('guest:s:'+name); shelf('readwrite',s=>s.delete('card:s:'+name)).catch(()=>{}) }
         shared = names
         present()
         if (node.offsetParent) takePictures()
@@ -468,6 +488,8 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
   // Asked for before the owner's code was given: goes on once it is.
   let wanted = false
   async function share() {
+    // Shared again under a name once deleted: it may show again.
+    if (design.model && wiped.delete(design.model)) try { localStorage.setItem('skyverse-wiped',JSON.stringify([...wiped])) } catch { /* This page only. */ }
     // Never an older one in place of one that would not load.
     if (failed) return tell('“'+failed+'” could not be loaded, so there is nothing to share yet. Press Load model and try it again.',true)
     // The one loaded just now, or the one kept from another day.
@@ -568,7 +590,7 @@ export function designer({actor,worn,changed = ()=>{},fresh = ()=>{},badge = ()=
     else if (what === 'again') another()
     else if (what === 'remake') remake()
     else if (what === 'unlock') unlock()
-    else $(`[data-file="${what}"]`).click()
+    else $(`[data-file="${what}"]`)?.click()
   })
   node.addEventListener('input',e=>{
     const {slot,d} = e.target.dataset

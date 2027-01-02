@@ -21,7 +21,18 @@ export function parse(text,own = {}) {
   const list = Array.isArray(v) ? [...new Set(v.filter(id=>typeof id === 'string' && (Object.hasOwn(cast,id) || Object.hasOwn(own,id))))].slice(0,3) : []
   return list.length ? list : first
 }
-export function lineup() { try { return parse(localStorage.getItem(key),guests()) } catch { return first } }
+// The owner's pick for everyone (skins.js keeps it), for who has made none.
+import { heroes } from './skins.js'
+const given = () => { try { return heroes(localStorage.getItem('skyverse-skins')) } catch { return [] } }
+const everyone = () => given().map(h=>h.id).filter(id=>Object.hasOwn(cast,id) || id.startsWith('guest:'))
+const who = id => guests()[id] ?? given().find(h=>h.id === id)
+export function lineup() {
+  try {
+    const kept = localStorage.getItem(key), all = everyone()
+    if (!kept && all.length) return all
+    return parse(kept,{...Object.fromEntries(given().map(h=>[h.id,h])),...guests()})
+  } catch { return first }
+}
 // `guest` is the picture of one who is not of the game's own cast.
 export function choose(id,guest = null) {
   const now = lineup()
@@ -37,15 +48,14 @@ export function choose(id,guest = null) {
 // One who is gone leaves the loading screen too.
 export function drop(id) { if (lineup().includes(id)) { const now = lineup().filter(x=>x !== id); try { localStorage.setItem(key,JSON.stringify(now)) } catch { /* As it was. */ } } return lineup() }
 const posters = typeof document === 'undefined' ? {} : import.meta.glob('../art/posters/*.webp',{eager:true,query:'?url',import:'default'})
-export const at = id => posters['../art/posters/'+id+'.webp'] ?? guests()[id]?.poster
+export const at = id => posters['../art/posters/'+id+'.webp'] ?? who(id)?.poster
 
 const tips = ['Open your wings at the top of a swing for the longest glide.','Dive first, then pull up: speed turns into height.',
   'Wait for a villain’s shield to drop, then strike.','Pick any spot on the map to travel there.','Draw your own jacket in Skins.']
 export function stage(node) {
   if (!node) return
-  const own = guests()
   node.replaceChildren(...lineup().map((id,i)=>{
-    const [name,tint] = cast[id] ?? [own[id].name,own[id].tint]
+    const [name,tint] = cast[id] ?? [who(id).name,who(id).tint]
     const figure = document.createElement('figure')
     figure.style.cssText = `--c:${tint};--i:${i}`
     figure.append(Object.assign(document.createElement('img'),{src:at(id),alt:'',decoding:'async'}),

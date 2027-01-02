@@ -25,3 +25,11 @@ test('a loaded hero stands on the loading screen only with a sound picture',()=>
   assert.deepEqual(parse('["guest:m:b.glb"]',own),first)
   assert.deepEqual(guests('nonsense'),{})
 })
+
+import {heroes} from '../src/skins.js'
+test('main heroes for everyone: built-in ones, and shared ones with a picture',()=>{
+  const pic = 'data:image/webp;base64,AAAA'
+  const list = [{id:'rook'},{id:'guest:s:Encore.glb',name:'Encore',tint:'#7a3d90',poster:pic},{id:'guest:m:Mine.glb',name:'Mine',tint:'#111111',poster:pic},{id:'guest:s:x.glb',name:'X',tint:'#111111',poster:'https://a.b/c.png'}]
+  assert.deepEqual(heroes(JSON.stringify({heroes:list})).map(h=>h.id),['rook','guest:s:Encore.glb'])
+  assert.deepEqual(heroes('oops'),[])
+})
