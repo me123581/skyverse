@@ -11,6 +11,12 @@ export const foods = {
   doughnut:{name:'doughnut',layers:[[0,.028,.066,0xd9964c,'ring'],[.028,.012,.062,0xf08fb0,'ring']]},
   berries:{name:'box of strawberries',layers:[[0,.02,.075,0xd8332f,'dome'],[.014,.05,.06,0xe2443c,'dome'],[.056,.012,.03,0x4f9a3b,'disc']]},
   taco:{name:'taco',layers:[[0,.05,.085,0xe9b24a,'bar'],[.045,.012,.075,0x62a53f,'rod'],[.055,.01,.07,0xc9432f,'rod']]},
+  fries:{name:'box of fries',layers:[[0,.07,.05,0xd8332f,'bar'],[.065,.045,.045,0xf7c43c,'bar'],[.1,.02,.03,0xf2b53a,'rod']]},
+  shake:{name:'strawberry milkshake',drink:true,layers:[[0,.11,.036,0xf7a6b8,'disc'],[.11,.03,.04,0xfff3ec,'dome'],[.135,.012,.012,0xd8332f,'dome']]},
+  cola:{name:'cold cola',drink:true,layers:[[0,.1,.034,0xd8332f,'disc'],[.03,.03,.035,0xfff3dc,'disc'],[.1,.008,.037,0xfff3dc,'disc'],[.108,.05,.006,0x2f9c95,'disc']]},
+  pancakes:{name:'stack of pancakes',layers:[[0,.014,.08,0xd9964c,'disc'],[.015,.014,.076,0xe9b268,'disc'],[.03,.014,.08,0xd9964c,'disc'],[.045,.006,.06,0x8a4a22,'disc'],[.051,.014,.018,0xffe9a0,'bar']]},
+  noodles:{name:'bowl of noodles',layers:[[0,.05,.075,0x2f6fa0,'disc'],[.05,.012,.068,0xf0cf7c,'disc'],[.06,.012,.04,0xc9432f,'rod'],[.06,.008,.05,0x62a53f,'rod']]},
+  popcorn:{name:'box of popcorn',layers:[[0,.09,.05,0xd8332f,'bar'],[.03,.03,.051,0xfff3dc,'bar'],[.088,.045,.052,0xffeeb8,'dome']]},
   ice:{name:'ice cream',layers:[[0,.06,.03,0xd39a55,'disc'],[.06,.05,.05,0xffe3c8,'dome'],[.1,.045,.04,0xf08fb0,'dome']]}
 }
 // Half as deep as a layer goes at x across it, and how tall it is there.
@@ -36,16 +42,17 @@ export function slice(food,i) {
   return out
 }
 export const kinds = {
-  burger:{mark:'food',names:['Bun Voyage'],sells:['burger','cheese','hotdog'],color:0xd8432f,hi:'Hi! Welcome to Bun Voyage!'},
-  doughnut:{mark:'food',names:['The Hole Story'],sells:['doughnut','ice'],color:0xd9668c,hi:'Hi! Everything is fresh today!'},
-  pizza:{mark:'food',names:['A Slice Above'],sells:['pizza'],color:0x2f7d4f,hi:'Hello hello! Hot out of the oven!'},
-  berries:{mark:'food',names:['Berry Good'],sells:['berries','ice'],color:0xc2334a,hi:'Hi there! Picked this morning!'},
-  taco:{mark:'food',names:['Taco Tower'],sells:['taco','hotdog'],color:0xd98a24,hi:'Hey! Good to see you!'},
+  burger:{mark:'food',names:['Bun Voyage'],sells:['burger','cheese','hotdog','fries','shake','cola'],color:0xd8432f,hi:'Hi! Welcome to Bun Voyage!'},
+  doughnut:{mark:'food',names:['The Hole Story'],sells:['doughnut','pancakes','ice','shake','cola'],color:0xd9668c,hi:'Hi! Everything is fresh today!'},
+  pizza:{mark:'food',names:['A Slice Above'],sells:['pizza','noodles','fries','cola'],color:0x2f7d4f,hi:'Hello hello! Hot out of the oven!'},
+  berries:{mark:'food',names:['Berry Good'],sells:['berries','ice','pancakes','shake'],color:0xc2334a,hi:'Hi there! Picked this morning!'},
+  taco:{mark:'food',names:['Taco Tower'],sells:['taco','noodles','hotdog','cola'],color:0xd98a24,hi:'Hey! Good to see you!'},
   clothes:{mark:'clothes',names:['Thread Count'],color:0x3b5fa8,hi:'Hi! Try on anything you like.'},
-  mart:{mark:'store',names:['Corner Pocket'],sells:['hotdog','berries','doughnut'],color:0x2b8a8a,hi:'Hi! Come on in.'},
-  cinema:{mark:'cinema',names:['The Big Picture'],color:0x6b3fa0,hi:'Hi! Sit anywhere. The film is starting.'}
+  mart:{mark:'store',names:['Corner Pocket'],sells:['hotdog','berries','doughnut','noodles','cola'],color:0x2b8a8a,hi:'Hi! Come on in.'},
+  fair:{mark:'fair',names:['Cloudtop Fair'],color:0xe8674f,hi:''},
+  cinema:{mark:'cinema',names:['The Big Picture'],sells:['popcorn','hotdog','cola'],color:0x6b3fa0,hi:'Hi! Sit anywhere. The film is starting.'}
 }
-const order = ['burger','clothes','mart','cinema','doughnut','pizza','mart','clothes','berries','taco','mart','burger','clothes','pizza','cinema','ice']
+const order = ['burger','fair','clothes','mart','cinema','doughnut','pizza','mart','clothes','berries','taco','mart','burger','clothes','pizza','cinema','ice']
 // One shop wherever there is a street and no other within `apart` metres.
 export function sites(points,apart = 260) {
   const grid = new Map(), out = [], key = (x,z) => Math.floor(x/apart)+','+Math.floor(z/apart)

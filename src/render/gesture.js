@@ -53,7 +53,7 @@ export function gesture(ctx,hdr,quad){
     const speed=uniforms.speed.value
     const slip=uniforms.slip.value
     const echoes=uniforms.echo.value
-    if(dt===0&&prev>=0)return
+    if(dt===0&&prev>=0&&!ctx.pair)return
     if(!run)history=0
     const shift=run?camera.quaternion.angleTo(previousView)/dt:0
     const turn=run?smoothstep(shift,.092,.48):0
@@ -86,7 +86,8 @@ export function gesture(ctx,hdr,quad){
     uniforms.impression.value=ink[active].texture
     slip.set(0,0,0,0)
     echoes.set(0,0,0,0)
-    if(!a||!p||ctx.low||u.paint.value<.01){
+    // Two views in turn have no one picture before this to smear.
+    if(!a||!p||ctx.low||ctx.pair||u.paint.value<.01){
       history=0
       return
     }

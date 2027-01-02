@@ -5,6 +5,8 @@ import { Vector3, VideoTexture, Mesh, PlaneGeometry, MeshBasicMaterial, SRGBColo
 import { inward, outward } from '../rides/room.js'
 import { foods, kinds, sites, brawl, strike, SLICES } from './menu.js'
 import { room, interior, front, plate, mouth, hall, places } from './room.js'
+import { card } from './card.js'
+import { cartoons, player } from './cartoons.js'
 import { films, credit, programme } from './films.js'
 import { outlook } from './window.js'
 import { crunch, paper, thud, bell } from './sounds.js'
@@ -15,7 +17,7 @@ const mix = (a,b,k) => a+(b-a)*k
 
 // Where each shop's door is, found once its street has come in.
 export function streets(ctx,motor,floor) {
-  let all = null, wait = 0
+  let all = null, wait = 0, clock = 0
   const from = new Vector3(), to = new Vector3()
   function look(s) {
     if (floor(s.x,-19.2,s.z) === null) return false
@@ -31,14 +33,18 @@ export function streets(ctx,motor,floor) {
       s.door = {x,y:g.y,z,yaw:Math.atan2(-nx,-nz)}
       return true
     }
-    s.gone = true
+    // Its building may still be on the way: looked for again, a while
+    // later each time, before the map lets go of it.
+    s.tried = (s.tried ?? 0)+1; s.again = clock+1.5*s.tried
+    if (s.tried > 7) s.gone = true
     return false
   }
   return {
     get all(){ return all ??= ctx.cars?.spread ? sites(ctx.cars.spread(()=>true,[0]).filter(p=>p.dx || p.dz)) : [] },
     step(dt) {
       const me = motor.position
-      if ((wait -= dt) < 0) { wait = .4; let best = null, far = FRONT; for (const s of this.all) if (!s.door && !s.gone) { const d = Math.hypot(s.x-me.x,s.z-me.z); if (d < far) { far = d; best = s } } if (best) look(best) }
+      clock += dt
+      if ((wait -= dt) < 0) { wait = .4; let best = null, far = FRONT; for (const s of this.all) if (!s.door && !s.gone && !(s.again > clock)) { const d = Math.hypot(s.x-me.x,s.z-me.z); if (d < far) { far = d; best = s } } if (best) look(best) }
       for (const s of this.all) if (s.door) {
         const near = Math.hypot(s.x-me.x,s.z-me.z) < FRONT
         if (near && !s.front) { s.front = front(ctx,s.kind); s.front.group.position.set(s.door.x,s.door.y,s.door.z); s.front.group.rotation.y = s.door.yaw }
@@ -81,6 +87,7 @@ function projector(ctx) {
     start(say){ tell = say; asked = false; screen.visible = true; run(show.now) },
     // Each press the next film, and after the last a film of one's own.
     get offer(){ return !mine && !asked && show.now === films.at(-1) ? 'Play my own video' : 'Next film' },
+    own(){ asked = true; pick.click() },
     skip(){ if (this.offer === 'Next film') { asked = false; run(mine ? show.now : show.next()) } else { asked = true; pick.click() } },
     fit(){ const k = video.videoWidth/video.videoHeight || 16/9, w = Math.min(9,5*k); screen.scale.set(w,w/k,1) },stop(){ tell = null; screen.visible = false; video.pause() }}
 }
@@ -88,7 +95,8 @@ function projector(ctx) {
 export function visit(h,o) {
   const {ctx,game} = h, {motor,lens} = game, s = o.shop, type = kinds[s.kind], place = room(s.kind), cinema = s.kind === 'cinema'
   const f = {x:s.door.x-Math.sin(s.door.yaw)*place.z1,y:s.door.y+SKY,z:s.door.z-Math.cos(s.door.yaw)*place.z1,yaw:s.door.yaw}, post = {x:f.x,y:f.y,z:f.z,yaw:f.yaw,vx:0,vz:0,speed:0}
-  let phase = 'walk', t = 0, path = null, pace = 0, seat = null, menu = 0, meal = null, bites = 0, bite = 9, opened = 0, held = false, hits = 0, blow = 9, clap = 0, done = false
+  let chosen = 0
+  let phase = 'walk', t = 0, path = null, pace = 0, seat = null, meal = null, bites = 0, bite = 9, opened = 0, held = false, hits = 0, blow = 9, clap = 0, done = false
   const robbery = s.kind === 'mart' && robbed++%2 === 0 || s.kind !== 'mart' && !cinema && ++calls%5 === 0
   const crew = []
   const to = name => { phase = name; t = 0; path = null; pace = 0 }
@@ -150,7 +158,25 @@ export function visit(h,o) {
     for (const r of crew) if (!r.down) { const d = Math.hypot(m.x-r.x,m.z-r.z); r.turned = Math.atan2(m.x-r.x,m.z-r.z); r.role = d > 1.3 && !(r.hurt > 0) ? 'walk' : 'talk'; r.phase = ((r.phase||0)+dt*1.1)%1 }
     if (blow > .5 && game.actor.posed) pose(null)
   }
-  const choice = () => type.sells?.[menu%type.sells.length]
+  const choice = () => type.sells?.[chosen]
+  // The menu, and then the dish itself brought out before the hero.
+  const order_ = () => card.show({title:s.name,note:'Everything is free for heroes.',items:type.sells.map(id=>({name:foods[id].name[0].toUpperCase()+foods[id].name.slice(1),note:foods[id].drink ? 'Drink' : 'Food',food:id})),pick(it,i){ chosen = i; bring() }})
+  function bring() {
+    meal = plate(ctx,choice()); meal.bites.forEach(m=>{ m.visible = true }); meal.box.forEach(m=>{ m.visible = false }); meal.group.visible = true
+    const [u,y,v] = seat ? [seat.table.x,.775,seat.table.z] : cinema ? [-4.1,1.12,4.9] : [Math.max(-3.6,Math.min(2,h.me().x)),1.08,-2.15], [x,z] = outward(f,u,v)
+    meal.group.position.set(x,f.y+y,z); meal.group.rotation.set(0,f.yaw+Math.PI/2,0); h.sound?.(bell); to('served')
+  }
+  const films_ = () => card.show({title:'What shall we watch?',note:'Each film plays from its makers’ own YouTube channel, so it needs the internet.',items:[{name:'The Skyverse trailer, then Sintel',note:'On the big screen'},...cartoons.map(c=>({...c,note:c.minutes+' min · '+c.by})),{name:'My own video',note:'From this device'}],
+    pick(it,i){ if (it.id) { film.video.pause(); film.screen.visible = false; player.show(it.id) } else { player.hide(); film.screen.visible = true; if (i) film.own(); else film.start(text=>h.say(text,6)) } }})
+  // The player follows the screen's place in the picture.
+  const corner = new Vector3()
+  function cover() {
+    if (!player.on) return
+    const xs = [], ys = [], W = innerWidth, H = innerHeight
+    for (const u of [-4.5,4.5]) for (const y of [.5,5.55]) { const [x,z] = outward(f,u,place.z0+.2); corner.set(x,f.y+y,z).project(ctx.camera); xs.push((corner.x+1)/2*W); ys.push((1-corner.y)/2*H) }
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), w = Math.max(240,x1-x0); player.fit(x0,Math.max(8,y0),w,w*9/16)
+  }
+  const snacks = () => cinema && near(-4.1,5.6,1.7)
   const near = (x,z,r) => { const m = h.me(); return Math.hypot(m.x-x,m.z-z) < r }
   const atTill = () => !cinema && h.me().z < -.6 && h.me().x < 2.9
   function serve() { meal = plate(ctx,choice()); bites = 0; bite = 9; opened = 0; meal.bites.forEach(m=>{ m.visible = true }); meal.box.forEach(m=>{ m.visible = true }); meal.lid(0); held = true; pose(seat ? 'dine' : 'hold'); if (!seat) { ahead(f.yaw+.35); motor.yaw = f.yaw } to('open'); h.say('“Here you go, one '+foods[choice()].name+'!”',3.5) }
@@ -160,7 +186,7 @@ export function visit(h,o) {
     if (bites >= SLICES) return
     bite = 0; bites++; pose(seat ? 'dinebite' : 'bite')
   }
-  function finished() { meal.group.visible = false; mouth(ctx).visible = false; meal = null; held = false; menu++; if (seat) { pose('sit'); to('booth') } else { pose(null); to('free') } }
+  function finished() { meal.group.visible = false; mouth(ctx).visible = false; meal = null; held = false; if (seat) { pose('sit'); to('booth') } else { pose(null); to('free') } }
   function eating(dt) {
     bite += dt; if (seat) rest(); else motor.yaw = f.yaw; motor.runSpeed = 0
     if (phase === 'open') { if (opened) { opened = Math.min(1,opened+dt*1.9); meal.lid(ease(opened)) } if (opened >= 1) { meal.box.forEach(m=>{ m.visible = false }); to('eat') } }
@@ -191,7 +217,8 @@ export function visit(h,o) {
       const a = staff(); if (a) a.turned = mix(a.turned,Math.atan2(h.me().x-a.x,h.me().z-a.z),Math.min(1,dt*4))
       if (a) a.role = t < 4 || crew.length && !done ? 'talk' : 'wait'
       return h.room(dt,input)
-    } else if (phase === 'open' || phase === 'eat') { if (tap) munch(); eating(dt) }
+    } else if (phase === 'served') { if (seat) rest(); if (tap && t > .3 || t > 1.6) serve() }
+    else if (phase === 'open' || phase === 'eat') { if (tap) munch(); eating(dt) }
     else if (phase === 'booth') { rest(); if (!game.actor.posed) pose('sit') }
     else if (phase === 'try') { motor.yaw = f.yaw+.15; motor.runSpeed = 0 }
     else if (phase === 'seated') { const [x,z] = outward(f,seat.x,seat.z-.28); hero(x,f.y+.01,z,f.yaw+Math.PI); if (!game.actor.posed) pose('sit') }
@@ -199,23 +226,26 @@ export function visit(h,o) {
       s.front?.open(1)
       if (stroll(street,[[0,1.6],[0,2.6]],dt,pave) && t > .5) { s.front?.open(0); lens.look({dx:h.turn(s.door.yaw+Math.PI,lens.yaw)}); h.finish({x:motor.position.x,y:motor.position.y-.03,z:motor.position.z}) }
     }
-    if (cinema && film) film.fit()
+    if (cinema && film) { film.fit(); cover() }
   }
   function leave() { end(); h.outside(); const [x,z] = outward(street,0,.35); hero(x,pave(x,z),z,s.door.yaw); to('off') }
-  function end() { if (!cinema) outlook(ctx).hide(); if (s.front) s.front.hidden = false; s.front?.open(0); if (meal) meal.group.visible = false; if (held) mouth(ctx).visible = false; held = false; film?.stop(); pose(null) }
+  function end() { if (!cinema) outlook(ctx).hide(); if (s.front) s.front.hidden = false; s.front?.open(0); if (meal) meal.group.visible = false; if (held) mouth(ctx).visible = false; held = false; film?.stop(); player.hide(); card.hide(); pose(null) }
   const off = {text:'Leave',do:leave}
   function buttons() {
+    if (card.open) return [null,null]
+    if (phase === 'served') return [{text:'Pick it up',do:serve},null]
     if (phase === 'open') return [{text:'Open it',do:munch},null]
-    if (phase === 'eat') return [{text:bites ? 'Take another bite' : 'Take a bite',do:munch},{text:'Put it down',do:finished}]
+    if (phase === 'eat') return [{text:foods[choice()].drink ? 'Take a sip' : bites ? 'Take another bite' : 'Take a bite',do:munch},{text:'Put it down',do:finished}]
     if (phase === 'try') return [{text:'Next outfit',do:()=>mirror(1)},{text:'Keep this one',do(){ to('free'); h.say('Looking good!',3) }}]
-    if (phase === 'booth') return [{text:'Order a '+foods[choice()].name,do:serve},{text:'Stand up',do(){ pose(null); h.stand(seat.x*.5,seat.z-(seat.window ? 1.2 : 0)); seat = null; to('free') }}]
-    if (phase === 'seated') return [{text:film.offer,do(){ film.skip() }},{text:'Stand up',do(){ pose(null); h.stand(seat.x,seat.z-.5); seat = null; to('free') }}]
+    if (phase === 'booth') return [{text:'Look at the menu',do:order_},{text:'Stand up',do(){ pose(null); h.stand(seat.x*.5,seat.z-(seat.window ? 1.2 : 0)); seat = null; to('free') }}]
+    if (phase === 'seated') return [{text:'Choose a film',do:films_},{text:'Stand up',do(){ pose(null); h.stand(seat.x,seat.z-.5); seat = null; to('free') }}]
     if (phase !== 'free') return [null,null]
     if (crew.length && !done) return [{text:'Strike',do:punch},null]
     const out = near(0,place.z1-.4,1.9)
+    if (snacks()) return [{text:'Get a snack',do:order_},off]
     if (cinema) { const q = spot(); return q ? [{text:'Sit down',do(){ seat = q; to('seated') }},off] : out ? [off,null] : [null,off] }
     if (s.kind === 'clothes' && (atTill() || Math.abs(h.me().x) > 1.5) && !out) return [{text:'Try clothes on',do(){ to('try'); motor.runSpeed = 0; h.say(h.clothes.name(),4) }},off]
-    if (type.sells && atTill()) return [{text:'Get a '+foods[choice()].name,do:serve},type.sells.length > 1 ? {text:'Something else',do(){ menu++ }} : off]
+    if (type.sells && atTill()) return [{text:'Look at the menu',do:order_},off]
     const q = bench()
     if (q && !out) return [{text:'Sit by the window',do(){ seat = q; to('booth') }},off]
     return out ? [off,null] : [null,off]
@@ -235,6 +265,7 @@ export function visit(h,o) {
     if (phase === 'walk' || phase === 'off') return h.film(camera,p(street,3.1,1.9,5.2),p(street,0,1.15,.8),56)
     if (phase === 'in') return h.film(camera,p(f,-2.3,2.1,place.z1-4.6),p(f,0,1.15,place.z1-1),62)
     if (seat && !cinema) { const q = seat.table; return h.film(camera,seat.window ? p(f,q.x+seat.dx*.95,1.5,q.z-1.05) : p(f,q.x-Math.sign(q.x)*1.2,1.5,q.z+seat.dz*.7),p(f,q.x-seat.dx*.55,.95,q.z+(seat.window ? .35 : 0)),seat.window ? 64 : 56) }
+    if (phase === 'served') { const m = h.me(); return h.film(camera,p(f,m.x+.9,1.75,m.z+1.3),p(f,m.x,1,m.z-.7),50) }
     if (phase === 'open' || phase === 'eat') { const m = h.me(); return h.film(camera,p(f,m.x+.5,1.5,m.z+1.4),p(f,m.x,1.2,m.z),50) }
     if (phase === 'try') { const m = h.me(); return h.film(camera,p(f,m.x*.7+.3,1.5,m.z+3),p(f,m.x,.95,m.z),46) }
     if (phase === 'free') return follow(camera,(F,u,y,v)=>p(F,u,y,v))

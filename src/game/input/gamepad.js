@@ -1,4 +1,5 @@
 import { walk, over, unletter, typed } from './reach.js'
+import { second } from '../../duo/second.js'
 
 // Bits follow the browser's standard gamepad button order.
 const A=1, B=2, Y=1<<3, LB=1<<4, RB=1<<5, LT=1<<6, RT=1<<7, X=1<<2, VIEW=1<<8, LS=1<<10, RS=1<<11
@@ -88,6 +89,13 @@ export function gamepad(on, state, held, ui, invoke, grounded = ()=>false, danci
     const g = navigator.getGamepads()[index]
     if (!g?.connected) return disconnect()
     frame = requestAnimationFrame(poll)
+    // Lent to the second player: it works the menus, and nothing here in play.
+    if (second.pad === index && !state.paused) {
+      for (const key in held) held[key].set('pad',false)
+      pad.x = pad.y = pad.dx = pad.dy = 0; pad.run = false
+      previous = 0; blocked = 0x3ffff
+      return
+    }
     if (!document.hasFocus()) return
     let bits = 0
     for (let i=0;i<18;i++) {

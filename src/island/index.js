@@ -1020,7 +1020,7 @@ export async function island(ctx,progress) {
   function reshow(p) {
     shownFrom.copy(p)
     for (const tile of tiles.values()) if (tile.state === 'shown') {
-      const d = distance(tile.i,tile.j,p)
+      const d = Math.min(distance(tile.i,tile.j,p),ctx.partner ? distance(tile.i,tile.j,ctx.partner) : Infinity)
       for (const m of tile.meshes) if (m.userData.reach) m.visible = within(m,d,p)
       quays(tile,p)
     }
@@ -1409,14 +1409,17 @@ export async function island(ctx,progress) {
 
   // Which tiles to ask for, nearest first, and which to let go.
   const planned = new T.Vector3(Infinity,0,0), plannedAhead = new T.Vector3(Infinity,0,0)
-  const need = (i,j) => Math.min(distance(i,j,player),distance(i,j,ahead))
+  // A second player in the city (duo/) has the tiles round them too.
+  const need = (i,j) => Math.min(distance(i,j,player),distance(i,j,ahead),ctx.partner ? distance(i,j,ctx.partner) : Infinity)
+  let plannedWith = null
   function plan(p) {
     planned.copy(p)
+    plannedWith = ctx.partner ? ctx.partner.clone() : null
     plannedAhead.copy(ahead)
     farPlan(p)
     if (room) spent = afford(p)
     const say = key => spent?.verdict.get('base '+key)
-    for (const c of ahead.distanceToSquared(p) > 1 ? [p,ahead] : [p]) {
+    for (const c of [p,...ahead.distanceToSquared(p) > 1 ? [ahead] : [],...ctx.partner ? [ctx.partner] : []]) {
       const ci = Math.floor(c.x/TILE), cj = Math.floor(c.z/TILE), n = Math.ceil(reach/TILE)+1
       for (let i = ci-n; i <= ci+n; i++) for (let j = cj-n; j <= cj+n; j++) {
         const e = entries.get(i+','+j)
@@ -1424,7 +1427,7 @@ export async function island(ctx,progress) {
       }
     }
     // A tile's richer layers are asked for and let go by its distance.
-    for (const tile of tiles.values()) if (tile.state === 'shown') extras(tile,distance(tile.i,tile.j,p))
+    for (const tile of tiles.values()) if (tile.state === 'shown') extras(tile,Math.min(distance(tile.i,tile.j,p),ctx.partner ? distance(tile.i,tile.j,ctx.partner) : Infinity))
     for (const tile of [...tiles.values()]) {
       const past = need(tile.i,tile.j) > reach+LINGER
       // A tile let go for room that the budget reaches again stays.
@@ -1466,7 +1469,7 @@ export async function island(ctx,progress) {
       }
     }
     for (const tile of tiles.values()) weigh(entries.get(tile.key),tile)
-    for (const c of ahead.distanceToSquared(p) > 1 ? [p,ahead] : [p]) {
+    for (const c of [p,...ahead.distanceToSquared(p) > 1 ? [ahead] : [],...ctx.partner ? [ctx.partner] : []]) {
       const ci = Math.floor(c.x/TILE), cj = Math.floor(c.z/TILE), n = Math.ceil(reach/TILE)+1
       for (let i = ci-n; i <= ci+n; i++) for (let j = cj-n; j <= cj+n; j++) {
         const e = entries.get(i+','+j)
@@ -1746,7 +1749,7 @@ export async function island(ctx,progress) {
     lastT = t
     ahead.copy(velocity).setY(0).multiplyScalar(LOOKAHEAD).clampLength(0,AHEAD_MAX).add(p)
     if (cam) { cam.getWorldDirection(facing); facing.y = 0; facing.normalize() }
-    if (player.distanceToSquared(planned) > REPLAN*REPLAN || ahead.distanceToSquared(plannedAhead) > 48*48) plan(player)
+    if (player.distanceToSquared(planned) > REPLAN*REPLAN || !!ctx.partner !== !!plannedWith || ctx.partner && ctx.partner.distanceToSquared(plannedWith) > REPLAN*REPLAN || ahead.distanceToSquared(plannedAhead) > 48*48) plan(player)
     else respend(began)
     if (player.distanceToSquared(shownFrom) > RESHOW*RESHOW) reshow(player)
     if (player.distanceToSquared(lettingGo) > LET_GO*LET_GO/16) { lettingGo.copy(player); solids.evict(player.x,player.z,LET_GO) }

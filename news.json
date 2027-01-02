@@ -1,389 +1,423 @@
 {
- "title": "The Open for Business update",
- "date": "2027-01-02",
- "notes": [
-  [
-   "Shops you can go inside",
-   "Burgers, pizza, tacos, doughnuts, strawberries, clothes and corner shops, all over both cities. They are marked on the map."
+  "title": "The Play Together update",
+  "date": "2027-01-02",
+  "notes": [
+    [
+      "Split screen",
+      "Two players on one screen, each with their own view. Open the menu and choose Play together. Use two controllers, or a controller and the keyboard."
+    ],
+    [
+      "Race your friends",
+      "Show the code or copy the link, and up to four of you race across the city."
+    ],
+    [
+      "Cloudtop Fair",
+      "A theme park floating over the city: a big wheel, a rope target game, a strength hammer and sky karts. Look for the star on the map."
+    ],
+    [
+      "Race yourself",
+      "Your best kart run comes back as a pale kart. Try to beat it!"
+    ],
+    [
+      "15 cartoons",
+      "Sit down in any cinema and choose what to watch. They play from their makers’ own YouTube channels."
+    ],
+    [
+      "Order from a menu",
+      "Pick your food from a picture menu and it is brought out to you. There are fries, milkshakes, pancakes, noodles and popcorn too."
+    ],
+    [
+      "More to see",
+      "Kitchens, film posters, a popcorn counter, and seat belts, visors and speakers in the cars."
+    ]
   ],
-  [
-   "Sit by the window and eat",
-   "Pick a booth, order, open the box, then keep tapping R2 to take bites. The window shows the real street outside."
-  ],
-  [
-   "Try on clothes",
-   "Step up to the racks in a clothes shop and keep what you like."
-  ],
-  [
-   "Stop a robbery",
-   "Some shops are being robbed when you walk in. Strike when they come close."
-  ],
-  [
-   "Go to the cinema",
-   "Take a seat. The Skyverse trailer and two free films, Sintel and Tears of Steel, play on repeat. Or play a video of your own."
-  ],
-  [
-   "Billboards",
-   "Six designs up on the rooftops, all over the city. Made by Khalil!"
+  "past": [
+    {
+      "title": "The Open for Business update",
+      "date": "2027-01-02",
+      "notes": [
+        [
+          "Shops you can go inside",
+          "Burgers, pizza, tacos, doughnuts, strawberries, clothes and corner shops, all over both cities. They are marked on the map."
+        ],
+        [
+          "Sit by the window and eat",
+          "Pick a booth, order, open the box, then keep tapping R2 to take bites. The window shows the real street outside."
+        ],
+        [
+          "Try on clothes",
+          "Step up to the racks in a clothes shop and keep what you like."
+        ],
+        [
+          "Stop a robbery",
+          "Some shops are being robbed when you walk in. Strike when they come close."
+        ],
+        [
+          "Go to the cinema",
+          "Take a seat. The Skyverse trailer and two free films, Sintel and Tears of Steel, play on repeat. Or play a video of your own."
+        ],
+        [
+          "Billboards",
+          "Six designs up on the rooftops, all over the city. Made by Khalil!"
+        ]
+      ]
+    },
+    {
+      "title": "The All Aboard update",
+      "date": "2027-01-02",
+      "notes": [
+        [
+          "Ride the metro like a passenger",
+          "Wait on the platform, walk in when the doors open, scan your ticket and sit down. Then pick your station, and watch the ride or skip it."
+        ],
+        [
+          "The air tram too",
+          "Real sliding doors, a bench by the window, and the far side of the river one press away."
+        ],
+        [
+          "More metro stations",
+          "Stations have elevators, benches and name boards, and every train stops at each one."
+        ],
+        [
+          "Stations and bus stops on the map",
+          "Blue marks are the metro, pink the air tram, green the bus."
+        ],
+        [
+          "Much faster cars",
+          "Over 130 mph, with quicker brakes. Dials that move, more on the dashboard, and plates, exhaust and brake lights outside."
+        ],
+        [
+          "A clear lane",
+          "While you drive, traffic keeps out of the lane in front of you."
+        ],
+        [
+          "A controller keyboard you can see",
+          "The letter you are on is big and gold. X or Square deletes, Y or Triangle is space."
+        ],
+        [
+          "Made by Khalil",
+          "Say hello to the maker."
+        ]
+      ]
+    },
+    {
+      "title": "The Open Road update",
+      "date": "2027-01-02",
+      "notes": [
+        [
+          "Shoot your rope any time",
+          "Press R1 (RB on Xbox), 1 on a keyboard, or the rope button on a touch screen. No swinging needed."
+        ],
+        [
+          "Faster cars, easier to drive",
+          "They go about a third faster, slow themselves for corners and line up with the street. The left trigger brakes and backs up."
+        ],
+        [
+          "A police car with a siren",
+          "Look for City Patrol by the sidewalk. It is the fastest car in town. Press R1, 1 or the rope button for the siren. Other cars get a horn."
+        ],
+        [
+          "Cars are solid",
+          "Traffic stops and queues behind anything in the road, and nothing drives through your car or the bus."
+        ],
+        [
+          "Climb and hold on",
+          "Walk or jump into any wall and climb it, no rope needed. Let go of the keys and you stay where you are. Jump kicks off, dive drops."
+        ],
+        [
+          "More room to drive",
+          "There is less traffic while you drive. It comes back after you get out."
+        ],
+        [
+          "Every button on a controller",
+          "Menus, sliders, colors, names, the map and every message work without a mouse."
+        ],
+        [
+          "This page",
+          "Every update so far is here. Open it from the menu any time."
+        ]
+      ]
+    },
+    {
+      "title": "The Zoom update",
+      "date": "2027-01-02",
+      "notes": [
+        [
+          "Zoom your app icon",
+          "In Skins, slide Zoom or press + and − to bring your character closer or further away."
+        ],
+        [
+          "Zoom your main picture too",
+          "The picture on your hero card and the loading screen now has its own preview and its own zoom."
+        ]
+      ]
+    },
+    {
+      "title": "The Ticket to Ride update",
+      "date": "2027-01-02",
+      "notes": [
+        [
+          "Ride the bus",
+          "The door opens, you step in, scan your ticket, find a seat and sit down. Then pick your stop on the map."
+        ],
+        [
+          "Take a taxi",
+          "The back door swings open and you can see inside. Get in, then choose a stop or any spot on the map."
+        ],
+        [
+          "Watch or skip",
+          "Enjoy the whole ride, or press Skip the ride. Either way you see your hero step out at the other end."
+        ]
+      ]
+    },
+    {
+      "title": "The Whole City update",
+      "date": "2027-01-02",
+      "notes": [
+        [
+          "A bigger city, with no empty end",
+          "Sunset City goes six streets further back, with blocks, cars and people. The spot where you could see under the game is gone."
+        ],
+        [
+          "Two real side bridges",
+          "The outer bridges are solid now. They have lanes, railings and traffic, and they come down onto the streets."
+        ],
+        [
+          "Realistic everywhere",
+          "Far buildings, cars, the river and splashes now follow the Realistic style too. Comic looks the same as before."
+        ],
+        [
+          "Gentler jumps, better elevator",
+          "Jumps and double jumps are about half as high, and the elevator lets you out in the middle of the platform."
+        ],
+        [
+          "Your models, exactly as they are",
+          "Characters you load keep their own skeleton, height and shape. Nothing is stretched or squashed, and hands relax."
+        ],
+        [
+          "Delete means gone",
+          "A shared character you delete leaves your cards, your main heroes and this device right away."
+        ],
+        [
+          "Main heroes for everyone",
+          "The game's owner can now choose the heroes on everyone's loading screen."
+        ]
+      ]
+    },
+    {
+      "title": "The Your Look update",
+      "date": "2027-01-01",
+      "notes": [
+        [
+          "Your face, much closer",
+          "A scanned face now keeps the real colors from your photos, and new scans are twice as sharp."
+        ],
+        [
+          "15 new hairstyles",
+          "Afro, curls, bob, ponytail, buns, quiff, long hair and more, with sliders for length, volume and curl."
+        ],
+        [
+          "Copy my own hair",
+          "Scan your face again and the phone reads your hair's color, length, volume and curl. You can change it after."
+        ],
+        [
+          "Every character you load stays",
+          "Load several at once in Skins. Each keeps its own card on this device, and can be a main hero on the loading screen."
+        ]
+      ]
+    },
+    {
+      "title": "The Real City update",
+      "date": "2027-01-01",
+      "notes": [
+        [
+          "Comic or Realistic",
+          "Open the menu and press Style. Realistic has natural light, soft shadows, window reflections and brick."
+        ],
+        [
+          "Scan your face",
+          "In Skins, press Scan my face, point your phone at the code, and wear your own face."
+        ],
+        [
+          "Loaded skins look right",
+          "Necks keep their shape, dark outlines no longer cover the body, and see-through parts and colors show properly."
+        ],
+        [
+          "A clearer menu",
+          "You can always see which button you are on, and an update you put off waits in the pause menu."
+        ],
+        [
+          "Touch buttons for everything",
+          "Wings, hand, map, mission and dance buttons on phones and tablets."
+        ],
+        [
+          "Loads on more devices",
+          "Older iPhones and iPads can start the game, and simple graphics turn on by themselves if needed."
+        ],
+        [
+          "Better bridges",
+          "The two steel bridges have real open trusses."
+        ]
+      ]
+    },
+    {
+      "title": "The Any Name update",
+      "date": "2027-01-01",
+      "notes": [
+        [
+          "Name your hero",
+          "Load a character in Skins, type any name you like and press Save name. The name of the file does not matter."
+        ],
+        [
+          "Sharing goes through GitHub",
+          "Share with everyone opens GitHub again. Drop your file there and press Commit changes."
+        ]
+      ]
+    },
+    {
+      "title": "The Open Door update",
+      "date": "2027-01-01",
+      "notes": [
+        [
+          "Sharing works for your own heroes",
+          "Names like Marvelous Fox or Iron Mantis are no longer stopped. Press Share with everyone in Skins."
+        ],
+        [
+          "It shares the right one",
+          "If a new model cannot be loaded, the button says so. Before, it quietly went back to an older character."
+        ]
+      ]
+    },
+    {
+      "title": "The City Calls update",
+      "date": "2027-01-01",
+      "notes": [
+        [
+          "New kinds of missions",
+          "Follow a thief without being noticed, hold a machine while sparks fly, and face villains who fight harder when cornered."
+        ],
+        [
+          "Calls for help",
+          "Now and then Static rings with trouble close by: a runaway drone, a blackout, a boiler about to blow. Say yes, or keep swinging."
+        ],
+        [
+          "Better voices",
+          "Every line is recorded again with clearer, more natural voices."
+        ],
+        [
+          "A better swing",
+          "A dive turns into speed when your rope catches, and letting go at the right moment gives a bigger push."
+        ]
+      ]
+    },
+    {
+      "title": "The Story Everywhere update",
+      "date": "2027-01-01",
+      "notes": [
+        [
+          "Story in both cities",
+          "Story is now in the menu in Sunset City too. Press a chapter and it takes you to Manhattan and starts it."
+        ],
+        [
+          "Updates that arrive",
+          "The game now always notices a new version. With the newest app, a busy GitHub no longer stops it, and you are told if an update could not be fetched."
+        ],
+        [
+          "Roof and back inside",
+          "Climb out on the roof of a train or the air tram and back in, as often as you like, without getting stuck."
+        ],
+        [
+          "Clear tracks",
+          "Buildings at the far end of the Sunset City railway stood on the track. They are moved, so trains no longer drive through them."
+        ]
+      ]
+    },
+    {
+      "title": "The Step Inside update",
+      "date": "2027-01-01",
+      "notes": [
+        [
+          "Walk around inside",
+          "The air tram, the train and the bus now have real insides. Get on and walk about while they move. Cars and taxis have a view from the seat, with a button for the outside view."
+        ],
+        [
+          "Elevators to the air tram",
+          "Walk up to the tram station from the street and press Z, or Square or X on a controller, to ride up to the platform."
+        ],
+        [
+          "No more fence",
+          "The far bank of Sunset City is joined up, with cars and people where the wall used to be, and more city past the last street."
+        ],
+        [
+          "Share with everyone",
+          "The button is now always in Skins, right under Load model. It asks for the owner code the first time."
+        ]
+      ]
+    },
+    {
+      "title": "The Big City update",
+      "date": "2027-01-01",
+      "notes": [
+        [
+          "Sunset City is three times wider",
+          "New streets on the left and on the right, on both banks of the river, with their own skyscrapers, shops, cars and people. Look for Copperline, Eastlight, Northgate and Saltmarket on the map."
+        ],
+        [
+          "Drive any car",
+          "Walk up to a car and press Z, or Square or X on a controller. It works in both cities."
+        ],
+        [
+          "Take a taxi",
+          "Get in the back, then open the map and pick where to go."
+        ],
+        [
+          "Ride the train and the air tram",
+          "Board at a station, or cross the river on the roof of the air tram."
+        ]
+      ]
+    },
+    {
+      "title": "The Story update",
+      "date": "2027-01-01",
+      "notes": [
+        [
+          "Story mode",
+          "Six chapters with scenes, phone calls and voices. Open the menu and press Story."
+        ],
+        [
+          "You choose the cast",
+          "Pick who plays each part. Their name, powers and past are made up for you."
+        ],
+        [
+          "Missions fixed",
+          "Go there and the map now take you straight into a mission. If you lose, you try the same part again."
+        ],
+        [
+          "New skins next to the heroes",
+          "Characters you load or share get a card and a picture in the same pose as everyone else."
+        ],
+        [
+          "Faster and smoother",
+          "Graphics now adjust themselves, and holding the swing button grabs the next rope much sooner."
+        ]
+      ]
+    },
+    {
+      "title": "Skyverse begins",
+      "notes": [
+        [
+          "Wings and a moving sun",
+          "Glide on wings from arm to side, and watch morning turn to night."
+        ],
+        [
+          "A living city",
+          "Crowds on the sidewalks, traffic on the streets, and two cities to explore."
+        ],
+        [
+          "Your own heroes",
+          "Load a character, and the game makes a skeleton for it if it has none."
+        ]
+      ]
+    }
   ]
- ],
- "past": [
-  {
-   "title": "The All Aboard update",
-   "date": "2027-01-02",
-   "notes": [
-    [
-     "Ride the metro like a passenger",
-     "Wait on the platform, walk in when the doors open, scan your ticket and sit down. Then pick your station, and watch the ride or skip it."
-    ],
-    [
-     "The air tram too",
-     "Real sliding doors, a bench by the window, and the far side of the river one press away."
-    ],
-    [
-     "More metro stations",
-     "Stations have elevators, benches and name boards, and every train stops at each one."
-    ],
-    [
-     "Stations and bus stops on the map",
-     "Blue marks are the metro, pink the air tram, green the bus."
-    ],
-    [
-     "Much faster cars",
-     "Over 130 mph, with quicker brakes. Dials that move, more on the dashboard, and plates, exhaust and brake lights outside."
-    ],
-    [
-     "A clear lane",
-     "While you drive, traffic keeps out of the lane in front of you."
-    ],
-    [
-     "A controller keyboard you can see",
-     "The letter you are on is big and gold. X or Square deletes, Y or Triangle is space."
-    ],
-    [
-     "Made by Khalil",
-     "Say hello to the maker."
-    ]
-   ]
-  },
-  {
-   "title": "The Open Road update",
-   "date": "2027-01-02",
-   "notes": [
-    [
-     "Shoot your rope any time",
-     "Press R1 (RB on Xbox), 1 on a keyboard, or the rope button on a touch screen. No swinging needed."
-    ],
-    [
-     "Faster cars, easier to drive",
-     "They go about a third faster, slow themselves for corners and line up with the street. The left trigger brakes and backs up."
-    ],
-    [
-     "A police car with a siren",
-     "Look for City Patrol by the sidewalk. It is the fastest car in town. Press R1, 1 or the rope button for the siren. Other cars get a horn."
-    ],
-    [
-     "Cars are solid",
-     "Traffic stops and queues behind anything in the road, and nothing drives through your car or the bus."
-    ],
-    [
-     "Climb and hold on",
-     "Walk or jump into any wall and climb it, no rope needed. Let go of the keys and you stay where you are. Jump kicks off, dive drops."
-    ],
-    [
-     "More room to drive",
-     "There is less traffic while you drive. It comes back after you get out."
-    ],
-    [
-     "Every button on a controller",
-     "Menus, sliders, colors, names, the map and every message work without a mouse."
-    ],
-    [
-     "This page",
-     "Every update so far is here. Open it from the menu any time."
-    ]
-   ]
-  },
-  {
-   "title": "The Zoom update",
-   "date": "2027-01-02",
-   "notes": [
-    [
-     "Zoom your app icon",
-     "In Skins, slide Zoom or press + and − to bring your character closer or further away."
-    ],
-    [
-     "Zoom your main picture too",
-     "The picture on your hero card and the loading screen now has its own preview and its own zoom."
-    ]
-   ]
-  },
-  {
-   "title": "The Ticket to Ride update",
-   "date": "2027-01-02",
-   "notes": [
-    [
-     "Ride the bus",
-     "The door opens, you step in, scan your ticket, find a seat and sit down. Then pick your stop on the map."
-    ],
-    [
-     "Take a taxi",
-     "The back door swings open and you can see inside. Get in, then choose a stop or any spot on the map."
-    ],
-    [
-     "Watch or skip",
-     "Enjoy the whole ride, or press Skip the ride. Either way you see your hero step out at the other end."
-    ]
-   ]
-  },
-  {
-   "title": "The Whole City update",
-   "date": "2027-01-02",
-   "notes": [
-    [
-     "A bigger city, with no empty end",
-     "Sunset City goes six streets further back, with blocks, cars and people. The spot where you could see under the game is gone."
-    ],
-    [
-     "Two real side bridges",
-     "The outer bridges are solid now. They have lanes, railings and traffic, and they come down onto the streets."
-    ],
-    [
-     "Realistic everywhere",
-     "Far buildings, cars, the river and splashes now follow the Realistic style too. Comic looks the same as before."
-    ],
-    [
-     "Gentler jumps, better elevator",
-     "Jumps and double jumps are about half as high, and the elevator lets you out in the middle of the platform."
-    ],
-    [
-     "Your models, exactly as they are",
-     "Characters you load keep their own skeleton, height and shape. Nothing is stretched or squashed, and hands relax."
-    ],
-    [
-     "Delete means gone",
-     "A shared character you delete leaves your cards, your main heroes and this device right away."
-    ],
-    [
-     "Main heroes for everyone",
-     "The game's owner can now choose the heroes on everyone's loading screen."
-    ]
-   ]
-  },
-  {
-   "title": "The Your Look update",
-   "date": "2027-01-01",
-   "notes": [
-    [
-     "Your face, much closer",
-     "A scanned face now keeps the real colors from your photos, and new scans are twice as sharp."
-    ],
-    [
-     "15 new hairstyles",
-     "Afro, curls, bob, ponytail, buns, quiff, long hair and more, with sliders for length, volume and curl."
-    ],
-    [
-     "Copy my own hair",
-     "Scan your face again and the phone reads your hair's color, length, volume and curl. You can change it after."
-    ],
-    [
-     "Every character you load stays",
-     "Load several at once in Skins. Each keeps its own card on this device, and can be a main hero on the loading screen."
-    ]
-   ]
-  },
-  {
-   "title": "The Real City update",
-   "date": "2027-01-01",
-   "notes": [
-    [
-     "Comic or Realistic",
-     "Open the menu and press Style. Realistic has natural light, soft shadows, window reflections and brick."
-    ],
-    [
-     "Scan your face",
-     "In Skins, press Scan my face, point your phone at the code, and wear your own face."
-    ],
-    [
-     "Loaded skins look right",
-     "Necks keep their shape, dark outlines no longer cover the body, and see-through parts and colors show properly."
-    ],
-    [
-     "A clearer menu",
-     "You can always see which button you are on, and an update you put off waits in the pause menu."
-    ],
-    [
-     "Touch buttons for everything",
-     "Wings, hand, map, mission and dance buttons on phones and tablets."
-    ],
-    [
-     "Loads on more devices",
-     "Older iPhones and iPads can start the game, and simple graphics turn on by themselves if needed."
-    ],
-    [
-     "Better bridges",
-     "The two steel bridges have real open trusses."
-    ]
-   ]
-  },
-  {
-   "title": "The Any Name update",
-   "date": "2027-01-01",
-   "notes": [
-    [
-     "Name your hero",
-     "Load a character in Skins, type any name you like and press Save name. The name of the file does not matter."
-    ],
-    [
-     "Sharing goes through GitHub",
-     "Share with everyone opens GitHub again. Drop your file there and press Commit changes."
-    ]
-   ]
-  },
-  {
-   "title": "The Open Door update",
-   "date": "2027-01-01",
-   "notes": [
-    [
-     "Sharing works for your own heroes",
-     "Names like Marvelous Fox or Iron Mantis are no longer stopped. Press Share with everyone in Skins."
-    ],
-    [
-     "It shares the right one",
-     "If a new model cannot be loaded, the button says so. Before, it quietly went back to an older character."
-    ]
-   ]
-  },
-  {
-   "title": "The City Calls update",
-   "date": "2027-01-01",
-   "notes": [
-    [
-     "New kinds of missions",
-     "Follow a thief without being noticed, hold a machine while sparks fly, and face villains who fight harder when cornered."
-    ],
-    [
-     "Calls for help",
-     "Now and then Static rings with trouble close by: a runaway drone, a blackout, a boiler about to blow. Say yes, or keep swinging."
-    ],
-    [
-     "Better voices",
-     "Every line is recorded again with clearer, more natural voices."
-    ],
-    [
-     "A better swing",
-     "A dive turns into speed when your rope catches, and letting go at the right moment gives a bigger push."
-    ]
-   ]
-  },
-  {
-   "title": "The Story Everywhere update",
-   "date": "2027-01-01",
-   "notes": [
-    [
-     "Story in both cities",
-     "Story is now in the menu in Sunset City too. Press a chapter and it takes you to Manhattan and starts it."
-    ],
-    [
-     "Updates that arrive",
-     "The game now always notices a new version. With the newest app, a busy GitHub no longer stops it, and you are told if an update could not be fetched."
-    ],
-    [
-     "Roof and back inside",
-     "Climb out on the roof of a train or the air tram and back in, as often as you like, without getting stuck."
-    ],
-    [
-     "Clear tracks",
-     "Buildings at the far end of the Sunset City railway stood on the track. They are moved, so trains no longer drive through them."
-    ]
-   ]
-  },
-  {
-   "title": "The Step Inside update",
-   "date": "2027-01-01",
-   "notes": [
-    [
-     "Walk around inside",
-     "The air tram, the train and the bus now have real insides. Get on and walk about while they move. Cars and taxis have a view from the seat, with a button for the outside view."
-    ],
-    [
-     "Elevators to the air tram",
-     "Walk up to the tram station from the street and press Z, or Square or X on a controller, to ride up to the platform."
-    ],
-    [
-     "No more fence",
-     "The far bank of Sunset City is joined up, with cars and people where the wall used to be, and more city past the last street."
-    ],
-    [
-     "Share with everyone",
-     "The button is now always in Skins, right under Load model. It asks for the owner code the first time."
-    ]
-   ]
-  },
-  {
-   "title": "The Big City update",
-   "date": "2027-01-01",
-   "notes": [
-    [
-     "Sunset City is three times wider",
-     "New streets on the left and on the right, on both banks of the river, with their own skyscrapers, shops, cars and people. Look for Copperline, Eastlight, Northgate and Saltmarket on the map."
-    ],
-    [
-     "Drive any car",
-     "Walk up to a car and press Z, or Square or X on a controller. It works in both cities."
-    ],
-    [
-     "Take a taxi",
-     "Get in the back, then open the map and pick where to go."
-    ],
-    [
-     "Ride the train and the air tram",
-     "Board at a station, or cross the river on the roof of the air tram."
-    ]
-   ]
-  },
-  {
-   "title": "The Story update",
-   "date": "2027-01-01",
-   "notes": [
-    [
-     "Story mode",
-     "Six chapters with scenes, phone calls and voices. Open the menu and press Story."
-    ],
-    [
-     "You choose the cast",
-     "Pick who plays each part. Their name, powers and past are made up for you."
-    ],
-    [
-     "Missions fixed",
-     "Go there and the map now take you straight into a mission. If you lose, you try the same part again."
-    ],
-    [
-     "New skins next to the heroes",
-     "Characters you load or share get a card and a picture in the same pose as everyone else."
-    ],
-    [
-     "Faster and smoother",
-     "Graphics now adjust themselves, and holding the swing button grabs the next rope much sooner."
-    ]
-   ]
-  },
-  {
-   "title": "Skyverse begins",
-   "notes": [
-    [
-     "Wings and a moving sun",
-     "Glide on wings from arm to side, and watch morning turn to night."
-    ],
-    [
-     "A living city",
-     "Crowds on the sidewalks, traffic on the streets, and two cities to explore."
-    ],
-    [
-     "Your own heroes",
-     "Load a character, and the game makes a skeleton for it if it has none."
-    ]
-   ]
-  }
- ]
 }

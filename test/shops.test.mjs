@@ -22,11 +22,21 @@ test('a robbery can be won, and the robbers fight back',()=>{
 
 test('the cinema plays round and round, and past a film that will not play',async()=>{
   const {films,programme,credit}=await import('../src/shops/films.js')
-  assert.ok(films.reduce((n,f)=>n+f.minutes,0)>=27)
   for(const f of films){assert.match(f.src,/^https:\/\/upload\.wikimedia\.org\//);assert.match(credit(f),/CC BY 3\.0/)}
-  const list=[{name:'t'},...films],show=programme(list)
-  assert.equal(show.next(),films[0]);assert.equal(show.next(),films[1]);assert.equal(show.next(),list[0])
-  show.next();show.failed();assert.equal(show.now,films[1]);show.failed();assert.equal(show.now,list[0])
+  const a={name:'a'},b={name:'b'},list=[{name:'t'},a,b],show=programme(list)
+  assert.equal(show.next(),a);assert.equal(show.next(),b);assert.equal(show.next(),list[0])
+  show.next();show.failed();assert.equal(show.now,b);show.failed();assert.equal(show.now,list[0])
+})
+
+test('ten cartoons and more, each once, and on to the next for ever',async()=>{
+  const {cartoons,address}=await import('../src/shops/cartoons.js')
+  assert.ok(cartoons.length>=10)
+  assert.equal(new Set(cartoons.map(c=>c.id)).size,cartoons.length)
+  for(const c of cartoons){
+    assert.match(c.id,/^[\w-]{11}$/);assert.ok(c.by&&c.minutes>0)
+    const u=new URL(address(c.id)),next=u.searchParams.get('playlist').split(',')
+    assert.equal(u.pathname,'/embed/'+c.id);assert.equal(u.searchParams.get('loop'),'1');assert.equal(next.length,cartoons.length);assert.equal(next.at(-1),c.id)
+  }
 })
 
 test('a cinema with nothing to play stops trying',async()=>{

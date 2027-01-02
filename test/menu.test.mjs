@@ -1,4 +1,4 @@
-// The pause menu's main page: seven tiles (Story, Account, Multiplayer, the
+// The pause menu's main page: seven tiles (Story, Account, Play together, the
 // Leaderboard, Map, Controls and Restart), the settings from one list as
 // round switches, the radio's among them, and no list of controls, which
 // have a page of their own.
@@ -31,7 +31,7 @@ test('the card reads: Resume, the seven tiles, the settings, then the stub with 
   // The tiles' names, in order: Account (once Character), Multiplayer, the
   // Leaderboard, Map (once the course list), Controls and Restart.
   const tiles = between(html,'class="actions"','class="actions make"')
-  assert.deepEqual([...tiles.matchAll(/<span>([^<]+)<\/span>/g)].map(m=>m[1]),['Story','Skins','Multiplayer','Leaderboard','Map','Controls','Restart'])
+  assert.deepEqual([...tiles.matchAll(/<span>([^<]+)<\/span>/g)].map(m=>m[1]),['Story','Skins','Play together','Leaderboard','Map','Controls','Restart'])
   // Restart and the Leaderboard have their keys.
   assert.match(tiles,/data-do="reset"[^>]*aria-keyshortcuts="R"[\s\S]*<span>Restart<\/span><kbd>R<\/kbd>/)
   assert.match(tiles,/data-do="board"[^>]*aria-keyshortcuts="Tab"[\s\S]*<span>Leaderboard<\/span><kbd>Tab<\/kbd>/)

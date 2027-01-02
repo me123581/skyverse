@@ -101,6 +101,6 @@ export function unletter() { const box = globalThis.document?.body ? document.qu
 // scene, or another page's own card.
 export function over() {
   if (!globalThis.document?.body) return null
-  const list = [...document.querySelectorAll('.news-page,.news-banner,#new-tab,.letters')].filter(e=>e.getClientRects().length)
+  const list = [...document.querySelectorAll('.news-page,.news-banner,#new-tab,.letters,.order-card')].filter(e=>e.getClientRects().length)
   return list.at(-1) ?? null
 }

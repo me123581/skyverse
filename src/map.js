@@ -26,6 +26,8 @@ export function chosenMap(search=here(),hash=fragment()) {
     const asked = capture() ? new URLSearchParams(search) : null
     if (names.includes(asked?.get('map'))) return asked.get('map')
     if (linkedMap(hash)) return linkedMap(hash)
+    const race = {m:'manhattan',s:'sunset'}[/^#race=([ms])\./.exec(hash)?.[1]]
+    if (race) return race
     const room = invited(hash,names)
     if (room) return room.city
     const stored = typeof localStorage === 'undefined' ? null : localStorage.getItem(key)
@@ -48,7 +50,7 @@ export function cityAddress(name,href=location.href) {
   const url = new URL(href)
   if (capture() && url.searchParams.has('map')) url.searchParams.set('map',name)
   else url.searchParams.delete('map')
-  if (course.test(url.hash) || invited(url.hash,names)) url.hash = ''
+  if (course.test(url.hash) || url.hash.startsWith('#race=') || invited(url.hash,names)) url.hash = ''
   return url.href
 }
 

@@ -195,7 +195,8 @@ export function film(ctx){
     output.uniforms.shaftPx.value.set(1/rays.width,1/rays.height)
     output.uniforms.stepSize.value.set(1/w,1/h)
   }
-  function expose(actor){
+  // `half`: which half of the canvas the picture goes to, or null for all.
+  function expose(actor,half=null){
     r.setRenderTarget(hdr)
     r.render(scene,camera)
     let read=hdr
@@ -222,7 +223,11 @@ export function film(ctx){
     output.uniforms.rainy.value=!!ctx.rain.value&&Math.abs(camera.position.x-12)<66&&
       Math.abs(camera.position.z)<64&&camera.position.y> -2.51&&camera.position.y<29
     r.setRenderTarget(null)
-    r.render(plane,frame)
+    if(half===null){r.render(plane,frame);return}
+    r.setViewport(half*width,0,width,height);r.setScissor(half*width,0,width,height);r.setScissorTest(true)
+    try{r.render(plane,frame)}
+    finally{r.setScissorTest(false);r.setViewport(0,0,canvasWidth(),height);r.setScissor(0,0,canvasWidth(),height)}
   }
+  const canvasWidth=()=>r.domElement.width
   return {expose,resize,tune}
 }

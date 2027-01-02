@@ -17,6 +17,7 @@ import { clock as railClock } from '../world/rail/clock.js'
 import { mapName } from '../map.js'
 import { interior, coach, bus, lift, makes } from './interior.js'
 import { streets, visit } from '../shops/index.js'
+import { fair } from '../fair/index.js'
 import { cast, palette } from '../world/sidewalk/wardrobe.js'
 import './rides.css'
 
@@ -275,7 +276,7 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
   })
   function board(o) {
     ride = {...o}
-    if (o.kind === 'shop') { ride.trip = visit(host,o); game.wing.close(); game.seat(seat); offer = null; return }
+    if (o.kind === 'shop') { ride.trip = (o.shop.kind === 'fair' ? fair : visit)(host,o); game.wing.close(); game.seat(seat); offer = null; return }
     if (o.kind === 'train') {
       // Before the trip starts: a train may be boarded from its roof.
       ride.trip = railway(host,o)
@@ -509,7 +510,7 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
     if (!f || ride.set && Math.hypot(f.x-ride.frame.x,f.z-ride.frame.z) > 90) return leave()
     if (ride.kind === 'train' && !ride.trip && !world().within(f.x,f.z,45)) { ride.frame = f; say('End of the line!'); return out() }
     if (f.yaw !== ride.yaw) { lens.look({dx:turn(f.yaw,ride.yaw)}); motor.yaw += turn(f.yaw,ride.yaw); ride.yaw = f.yaw }
-    const move = Math.min(1,Math.hypot(input.x||0,input.y||0)), pace = move < .15 ? 0 : (input.run ? 3.2 : 1.75)*move
+    const move = Math.min(1,Math.hypot(input.x||0,input.y||0)), pace = move < .15 ? 0 : (input.run ? 3.2 : 1.75)*move*(ride.room.pace ?? 1)
     ride.pace = (ride.pace ?? 0)+(pace-(ride.pace ?? 0))*(1-Math.exp(-12*dt))
     if (pace) {
       const s = Math.sin(lens.yaw), c = Math.cos(lens.yaw), n = Math.hypot(input.x,input.y)

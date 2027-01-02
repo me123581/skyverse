@@ -2,6 +2,7 @@ import { overlay } from './input/overlay.js'
 import { pointers } from './input/pointers.js'
 import { gamepad } from './input/gamepad.js'
 import { switches, arrows } from './dances.js'
+import { second, shared } from '../duo/second.js'
 import { MAP_KEY } from './routes/plot.js'
 
 const shortcuts = {
@@ -98,6 +99,8 @@ export function controls(canvas, config) {
     // OS shortcuts can swallow keyup, particularly on macOS.
     if (code === 'Tab' || e.metaKey || e.altKey) return reset()
     if (e.defaultPrevented || typing) return
+    // The second player's half of the keyboard (duo/player.js hears it).
+    if (second.keys && !state.paused && shared.has(code)) return e.preventDefault()
     const command = shortcuts[code]
     if (e.ctrlKey && !code.startsWith('Control') && command) return
     if (code === 'Space' && e.target.matches?.('button')) return

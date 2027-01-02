@@ -21,7 +21,7 @@ const sun = '#ffbd75', green = '#3b5e55', deck = '#8d84ad', rail = '#6f6390'
 // The names, one module for each city, fetched when its map first opens.
 // The round marks: letter, colour, what it is, and how fast it grows.
 const kinds = {metro:['M','#2f6fd0','Metro station',40],tram:['T','#c0417a','Air tram',40],bus:['B','#2f8f5b','Bus stop',16],
-  food:['F','#e2622b','Food',22],clothes:['C','#8a4fc4','Clothes',22],cinema:['▶','#c9302c','Cinema',40],store:['S','#a9781f','Store',22]}
+  food:['F','#e2622b','Food',22],clothes:['C','#8a4fc4','Clothes',22],fair:['★','#d9534a','Cloudtop Fair',44],cinema:['▶','#c9302c','Cinema',40],store:['S','#a9781f','Store',22]}
 const lists = { manhattan:()=>import('./places/manhattan.js'), sunset:()=>import('./places/sunset.js') }
 // Pixels of plan the city gets at most, and on the low graphics tier; the closest view.
 const PLAN = 2.4e6, PLAN_LOW = 1.2e6, CLOSEST = 2

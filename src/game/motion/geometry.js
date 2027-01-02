@@ -319,12 +319,14 @@ export function spread(list) {
   return {collect}
 }
 
-export function geometry(ctx,initialPosition) {
-  // Static IDs are indices in ctx.shapes. Fixed-order movers such as
-  // trains occupy the next slots. Nearby cars can enter and leave the
-  // query radius, so retain their original fleet indices after the trains.
-  const fixed = ctx.shapes.map((s,i) => prepare({},s,i,false))
-  const grid = new Map(), large = [], moving = []
+// Every body in a city asks after the same walls: one count marks them all.
+let stamp = 0
+// The city's fixed solids, prepared once and filed by square. The list they
+// come from is emptied after the load, so a later body shares these.
+const cities = new WeakMap()
+function settled(ctx) {
+  if (cities.has(ctx)) return cities.get(ctx)
+  const fixed = ctx.shapes.map((s,i) => prepare({},s,i,false)), grid = new Map(), large = []
   for (const s of fixed) {
     const x0 = cell(s.minX), x1 = cell(s.maxX), z0 = cell(s.minZ), z1 = cell(s.maxZ)
     if ((x1-x0+1)*(z1-z0+1) > 96) {
@@ -338,6 +340,16 @@ export function geometry(ctx,initialPosition) {
       bucket.push(s)
     }
   }
+  const made = {fixed,grid,large}
+  cities.set(ctx,made)
+  return made
+}
+
+export function geometry(ctx,initialPosition) {
+  // Static IDs are indices in ctx.shapes. Fixed-order movers such as
+  // trains occupy the next slots. Nearby cars can enter and leave the
+  // query radius, so retain their original fleet indices after the trains.
+  const {fixed,grid,large} = settled(ctx), moving = []
   const wide = spread(large)
 
   // Traffic uses a compact grid of centre points. Pad queries by half a
@@ -393,7 +405,6 @@ export function geometry(ctx,initialPosition) {
     }
   }
 
-  let stamp = 0
   function query(x0,z0,x1,z1,result=[],y0=-Infinity,y1=Infinity,seconds=0,vertical=seconds) {
     if (x1 < x0) [x0,x1] = [x1,x0]
     if (z1 < z0) [z0,z1] = [z1,z0]

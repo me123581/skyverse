@@ -98,9 +98,11 @@ export function makeStage(renderer,{sky,art={},low=false,portions=false,sheets=n
     ctx.act?.('size')
     w=Math.max(1,Math.round(w));h=Math.max(1,Math.round(h))
     if(canvas.width!==w||canvas.height!==h)renderer.setSize(w,h,false)
-    camera.aspect=w/h
+    // Two players share the canvas, a half each (duo/).
+    const half=ctx.pair?Math.max(1,w>>1):w
+    camera.aspect=half/h
     camera.updateProjectionMatrix()
-    print.resize(w,h)
+    print.resize(half,h)
     fresh=true
     // The largest picture this window has had is its full size. A new
     // window size arrives at the scale the last one was drawn at.
@@ -179,13 +181,31 @@ export function makeStage(renderer,{sky,art={},low=false,portions=false,sheets=n
     if(ticks.includes(null))ticks.splice(0,ticks.length,...ticks.filter(Boolean))
     frame.world=-mark+(mark=perf.now())
     // Hold the drawing of a hard landing. The canvas keeps its last picture.
-    if(!fresh&&dt>0&&style.held())return
+    if(!fresh&&!ctx.pair&&dt>0&&style.held())return
     fresh=false
     feet?.(actor)
     lightPass(shadow.update,actor)
     frame.shadow=-mark+(mark=perf.now())
-    print.expose(actor)
+    print.expose(actor,ctx.pair?0:null)
     frame.draw=perf.now()-mark
+  }
+  // The same moment from the second player's eye, in the other half: the
+  // world has moved already, only the view and the light round them differ.
+  ctx.renderOther=(eye,actor,action)=>{
+    const was=[camera.position.clone(),camera.quaternion.clone(),camera.fov],mine=[ctx.actor,ctx.action]
+    camera.position.copy(eye.position);camera.quaternion.copy(eye.quaternion);camera.fov=eye.fov
+    camera.updateProjectionMatrix();camera.updateMatrixWorld()
+    u.sunRay.value.copy(u.sun.value).transformDirection(camera.matrixWorldInverse)
+    ctx.actor=actor;ctx.action=action
+    try{
+      feet?.(actor)
+      lightPass(shadow.update,actor)
+      print.expose(actor,1)
+    }finally{
+      ;[ctx.actor,ctx.action]=mine
+      camera.position.copy(was[0]);camera.quaternion.copy(was[1]);camera.fov=was[2]
+      camera.updateProjectionMatrix();camera.updateMatrixWorld()
+    }
   }
   return ctx
 }

@@ -75,6 +75,9 @@ export function play(ctx,asset,first,{sky='sunset'}={}){
   let routes=own
   const shade=canyon(ctx.towers??ctx.shapes,ctx.canyon)
   const standoff=onSigns(ctx)
+  // What a second player's shade and footing are told by, kept small: the
+  // whole list is emptied once the city has loaded (main.js).
+  ctx.kept=ctx.shapes.filter(s=>s.tag==='trim'||s.tag==='building'&&s.w*s.d>=180&&s.y+s.h*.5>=44)
   const sun=daylight(ctx,{sky})
   const state={paused:false,paint:true,summit:false,
     get sky(){return sun.sky},set sky(next){sun.choose(next)},
@@ -82,6 +85,8 @@ export function play(ctx,asset,first,{sky='sunset'}={}){
   let frame=0,t=0,origin=0
   // What the player rides, if anything (rides/index.js).
   let seat=null
+  // Whoever else is played here: a second player, friends, a past run (duo/).
+  let pair=null
 
   function animate(first=false){
     const p=motor.position
@@ -140,6 +145,7 @@ export function play(ctx,asset,first,{sky='sunset'}={}){
         motor.yaw+=actor.flipDance()
       }
     }
+    if(pair?.hold)input={...input,x:0,y:0,jump:false,jumpDown:false,grip:false,gripDown:false,gripUp:false,dive:false}
     if(seat)input=seat.before(input)
     // Carried through a door or in a seat, the body is moved for it.
     if(!seat?.still)motor.step(t,beat,wing.before(input),lens.yaw,lens.pitch)
@@ -156,6 +162,7 @@ export function play(ctx,asset,first,{sky='sunset'}={}){
     routes.step(t,beat,motor,input)
     sun.step(beat)
     animate()
+    pair?.step(t,beat)
   }
 
   function listen(){
@@ -175,6 +182,7 @@ export function play(ctx,asset,first,{sky='sunset'}={}){
     u.paint.value=+(state.paint&&ctx.style!=='real')
     routes.draw(camera,{paused:state.paused,hide})
     ctx.render(t,dt,motor.position,actor)
+    pair?.draw()
     routes.painted(dt,ctx.canvas)
   }
 
@@ -221,6 +229,6 @@ export function play(ctx,asset,first,{sky='sunset'}={}){
   // drawn as the game's own character. The same one when they do play.
   const castOf=(id,model,look)=>build(id,model||asset,look)
   ctx.solidsNear=(x,z,r)=>motor.geo.query(x-r,z-r,x+r,z+r,[])
-  return {lens,wing,shot:shoot,shoot:()=>!seat&&!state.paused&&!actor.dancing&&shoot.fire(t),sun,seat(next){seat=next},get actor(){return actor},get playing(){return playing},swap,cast:castOf,castLater:later,uncast,motor,step,render,reset,summit,state,listen,race:own,web:fiber.dye,
+  return {lens,wing,shot:shoot,shoot:()=>!seat&&!state.paused&&!actor.dancing&&shoot.fire(t),sun,seat(next){seat=next},join(next){pair=next},get actor(){return actor},get playing(){return playing},swap,cast:castOf,castLater:later,uncast,motor,step,render,reset,summit,state,listen,race:own,web:fiber.dye,
     course,get routes(){return routes},get t(){return t},get challengeOn(){return own.active},get finished(){return own.finished}}
 }

@@ -174,6 +174,18 @@ function drawCar(b,paint,cab) {
       b.box(s*.4,y,z-.05,.52,.16,.5,hide); b.beam([s*.4,y+.04,z+.2],[s*.4,y+.56,z+.36],.5,.12,hide,[0,0,1]); b.box(s*.4,y+.68,z+.4,.26,.16,.09,hide)
     }
   }
+  // Sun visors, belts, stitched seats, speakers, mats, pedals, a dashboard
+  // trim of wood and, on the back seat, the shopping.
+  for (const s of signs) {
+    b.beam([s*.36,1.385,-.36],[s*.36,1.37,-.2],.4,.018,hide,[0,1,0]); b.box(s*.36,1.362,-.24,.1,.006,.05,chrome)
+    b.beam([s*.66,1.3,cab ? .1 : .4],[s*.2,.56,cab ? 0 : .34],.045,.008,dark,[0,0,1]); b.box(s*.17,.53,cab ? 0 : .3,.05,.09,.05,p(0xc9432f,.15))
+    for (const x of [-.14,0,.14]) b.beam([s*.4+x,cab ? .62 : .62,cab ? .01 : .385],[s*.4+x,1,cab ? .1 : .475],.008,.008,p(0xe9c49a,.1))
+    if (!cab || s < 0) { b.rod([s*.79,.56,-.42],[s*.765,.56,-.42],.085,rubber,14); b.rod([s*.766,.56,-.42],[s*.76,.56,-.42],.06,chrome,12) }
+    b.box(s*.4,.325,-.3,.5,.012,.62,cloth(0x3f6f78)); for (let i = 0; i < 4; i++) b.box(s*.4,.334,-.5+i*.13,.42,.006,.02,cloth(0xe2c9a0))
+  }
+  b.box(0,.845,-.64,1.5,.02,.012,{kind:'wood',color:0xa9663f})
+  for (const x of [-.5,-.36,-.26]) b.beam([x,.36,-.66],[x,.48,-.72],.07,.02,chrome)
+  if (!cab) { b.box(.4,.66,1.08,.26,.3,.18,{kind:'paper',color:0xc99a62}); b.rod([.34,.8,1.08],[.3,.98,1.08],.03,p(0xd9964c),8); b.rod([.46,.8,1.06],[.5,.92,1.04],.05,{kind:'leaf',color:0x5f9a4a},7,.02) }
   if (cab) { b.box(0,1.4,.55,.3,.02,.14,light(0xffe2b0,1.2)); b.box(0,.34,.5,1.5,.03,.5,cloth(0x3a3444)) }
   b.box(0,1.43,.34,1.34,.035,1.42,p(0xb9a995,.08)); b.box(0,1.39,-.36,1.3,.05,.08,lining)
   b.box(0,1.33,-.36,.24,.07,.03,rubber); b.box(0,1.33,-.343,.21,.05,.005,zinc(0xbfd0d8))

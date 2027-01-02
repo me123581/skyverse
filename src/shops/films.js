@@ -4,8 +4,7 @@
 const commons = 'https://upload.wikimedia.org/wikipedia/commons/transcoded/'
 const at = (folder,name) => commons+folder+'/'+name+'/'+name+'.480p.vp9.webm'
 export const films = [
-  {name:'Sintel',minutes:15,by:'Blender Foundation, durian.blender.org',src:at('f/f1','Sintel_movie_4K.webm')},
-  {name:'Tears of Steel',minutes:12,by:'Blender Foundation, mango.blender.org',src:at('1/10','Tears_of_Steel_in_4k_-_Official_Blender_Foundation_release.webm')}
+  {name:'Sintel',minutes:15,by:'Blender Foundation, durian.blender.org',src:at('f/f1','Sintel_movie_4K.webm')}
 ]
 export const credit = f => f.by ? `“${f.name}” © ${f.by} (CC BY 3.0)` : `“${f.name}”`
 

@@ -91,7 +91,7 @@ export function markup({signup=false, state={}, device={}, mode='keys'}={}) {
         <div class="actions" role="group" aria-label="Menu">
           ${tile('story','Story','play')}
           ${tile('entry','Skins','swatch')}
-          ${tile('crowd','Multiplayer','people')}
+          ${tile('crowd','Play together','people')}
           ${button('board','Leaderboard','trophy','Tab')}
           ${tile('map','Map','map')}
           ${tile('controls','Controls','keys')}

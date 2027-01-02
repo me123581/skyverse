@@ -261,6 +261,7 @@ function realtime(ctx,game,wardrobe){
   state.style=proof?'comic':chosenStyle()
   const missions=island&&!proof&&!linkedMap()&&(!__QA__||params.has('roam'))
   let news=null
+  let duo=null
   let racing=false,story=null,rides=null,shops=null,boards=null
   const chapter=()=>{try{const i=sessionStorage.getItem('skyverse-chapter');sessionStorage.removeItem('skyverse-chapter');return /^[0-9]$/.test(i)?Number(i):null}catch{return null}}
   // This version is for one player: nothing of multiplayer is offered or asked for.
@@ -612,6 +613,19 @@ function realtime(ctx,game,wardrobe){
   const crowdPanel=multiplayerPanel({online,toggle:()=>actions.toggleMultiplayer(),people:()=>people,
     live:()=>playing.count,city:mapName,cities})
   if(!solo)ui.menu.offer(crowdPanel,'crowd')
+  // Two on one screen, or friends on a link (duo/).
+  else if(!proof)import('./duo/index.js').then(m=>{
+    duo=m.duo({ctx,game,ui,say:(text,s=2.5)=>ui.say(text,s*1000),device:()=>ui.device,city:mapName,low,
+      people:()=>wardrobe.people.filter(p=>!p.look||__PEOPLE__[p.model??p.id]),
+      async figure(id){const who=wardrobe.people.find(p=>p.id===id),joined=who.look?await join(who):null
+        if(who.look&&!joined)throw new Error('No '+id)
+        const made=await game.castLater(id,joined?.asset,joined?.look);made.wear(who.outfit);release(ctx,made.root);return made},
+      ground:(x,z)=>landing(x,z,city()),city_:()=>city(),
+      fits(){resize=true},resume,pause(){if(!state.paused)actions.togglePause()},away:()=>!!rides?.on||!!trip||!!story?.scene||!!story?.underway,
+      get hide(){return ui.hide||state.paused}})
+    ui.menu.offer(duo.page,'crowd')
+    if(__QA__)globalThis.duo=duo
+  }).catch(error=>console.warn('Two players',error))
   const playing=livePill({open:()=>page('crowd')})
   if(solo)playing.node.remove()
   else ui.menu.dock(playing.node)
@@ -839,6 +853,7 @@ function realtime(ctx,game,wardrobe){
     ui.sync({sound:sound.on,music:sound.music,boundary:game.motor.action.boundary})
     const drawing=perf.now()
     story?.draw(ctx.camera,ui.hide||!race.roaming||!!courses?.current)
+    duo?.draw(ui.hide||state.paused)
     rides?.draw(ui.hide||state.paused||!race.roaming||!!trip||!!story?.scene)
     game.render(n*beat,ui.hide||!!story?.scene)
     frame.render=perf.now()-drawing

@@ -49,8 +49,21 @@ function inside(b,kind) {
     b.box(0,3,r.z0+.08,9.4,5.3,.1,paint(0x17131f,0))
     for (const s of [-1,1]) { b.box(s*5.2,3.1,r.z0+.3,1.2,6,.3,{kind:'cloth',color:0xa12f3c}); for (let i = 0; i < 6; i++) b.box(s*5.93,2.6,-6+i*2.2,.06,.5,.16,lamp) }
     for (const [a,z0,c] of r.block) { b.box((a+c)/2,.2,z0+.3,c-a,.4,.5,dark); for (let i = 0; i < 4; i++) { const x = a+.5+i; b.box(x,.46,z0+.26,.62,.12,.5,{kind:'cloth',color:0xa12f3c}); b.box(x,.85,z0+.56,.62,.75,.1,{kind:'cloth',color:0x8c2834}) } }
-    b.box(0,1.15,r.z1-.5,2.2,0,.01,dark)
+    // The snack counter at the back, with its popcorn machine.
+    b.box(-4.1,.5,4.9,2.6,1,.7,paint(0xd8332f)); b.box(-4.1,1.04,4.9,2.7,.07,.8,paint(0xfff3dc)); b.box(-5,1.45,4.9,.55,.75,.5,{kind:'light',color:0xffe3a0,glow:.9}); b.box(-5,1.88,4.9,.62,.1,.56,paint(0xd8332f)); b.box(-5,1.3,4.9,.5,.3,.45,paint(0xffeeb8,.3))
+    for (let i = 0; i < 5; i++) { b.rod([-3.5+i*.16,1.08,4.75],[-3.5+i*.16,1.28,4.75],.05,paint([0xd8332f,0xfff3dc][i%2]),9); b.box(-4.1+(i-2)*.5,.5,5.27,.24,.9,.02,paint(i%2 ? 0xfff3dc : 0xf2b84b)) }
+    for (const s of [-1,1]) for (let i = 0; i < 3; i++) { b.box(s*5.92,2.1,-4.4+i*3.6,.05,1.7,1.15,paint([0xf2b84b,0x2f9c95,0xe8674f][i],.2)); b.box(s*5.88,2.1,-4.4+i*3.6,.04,1.5,.95,paint([0x2f2a4a,0xfff3dc,0x3b3f7a][i],.1)); b.box(s*5.85,2.35,-4.4+i*3.6,.04,.5,.5,paint([0xe8674f,0xd8332f,0xf2b84b][i],.2)) }
+    for (let i = 0; i < 16; i++) for (const s of [-.75,.75]) b.box(s,.03,-7+i*.85,.06,.03,.14,{kind:'light',color:0xffd37a,glow:1.2})
     return
+  }
+  // Behind the counter of anywhere that cooks: a griddle, pans, a hood, shelves of jars.
+  if (kind !== 'clothes' && kind !== 'mart') {
+    b.box(-2.2,.5,-4.55,2.2,1,.7,chrome); b.box(-2.2,1.02,-4.55,2.1,.04,.62,dark); b.beam([-3.3,2,-4.6],[-1.1,2,-4.6],.3,.7,chrome)
+    for (let i = 0; i < 3; i++) { b.rod([-2.9+i*.7,1.04,-4.5],[-2.9+i*.7,1.11,-4.5],.17,dark,12); b.rod([-2.9+i*.7,1.1,-4.5],[-2.9+i*.7,1.125,-4.5],.13,paint([0xd9964c,0xc9432f,0xf7c43c][i]),10) }
+    b.box(1,1.5,-4.8,2.2,.05,.3,wood); for (let i = 0; i < 7; i++) b.rod([.1+i*.3,1.53,-4.8],[.1+i*.3,1.75,-4.8],.08,paint([0xd8432f,0xf2b84b,0x62a53f,0xfff3dc][i%4],.1),9)
+    b.box(1,.5,-4.6,1.9,1,.6,paint(0xfff3dc)); b.rod([.4,1,-4.5],[.4,1.4,-4.5],.14,chrome,12); b.box(1.4,1.2,-4.5,.5,.4,.4,dark)
+    for (const s of [-1,1]) { b.box(s*3.95,1.9,-1.6,.04,.8,1.1,paint(0xfff3dc)); b.box(s*3.92,1.9,-1.6,.04,.62,.92,paint(s > 0 ? 0x2f9c95 : 0xf2b84b,.15)) }
+    b.rod([1.9,1.06,-2.2],[1.9,1.5,-2.2],.16,{kind:'light',color:0xffe9c8,glow:.5},14); for (let i = 0; i < 3; i++) b.rod([1.9,1.1+i*.12,-2.2],[1.9,1.14+i*.12,-2.2],.11,paint([0xd9964c,0xf08fb0,0xe9b268][i],.2),12)
   }
   shellOf(b,r,kind === 'clothes' ? 0xa88f74 : 0xc49a62,kind === 'clothes' ? [0xc9a77c,0xd6b88f] : [0xf3e6cc,color])
   for (const x of [-2.4,0,2.4]) for (const z of [-3.4,.2,3]) { b.rod([x,r.top,z],[x,r.top-.6,z],.01,dark,5); b.rod([x,r.top-.85,z],[x,r.top-.6,z],.17,lamp,12,.06) }
