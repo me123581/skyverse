@@ -194,21 +194,23 @@ export function spool(nib,marks,side,dye) {
 }
 
 export function createFiber(ctx) {
-  const nib=createNib(ctx)
+  const nib=createNib(ctx,1024)
   const marks=createMarks(nib)
   // The web's color, shared by both spools; changed only from the menu.
   const dye={tint:plain.tint}
   const reels=[spool(nib,marks,1,dye),spool(nib,marks,-1,dye)]
+  // Two more for the rope shot for its own sake (shot.js).
+  const spare=[spool(nib,marks,1,dye),spool(nib,marks,-1,dye)]
   // A dash in mid-air throws no web. The motor still marks where the burst
   // ends, but nothing is drawn to it and both hands stay free.
   let dash=null
   function reset() {
-    for(const reel of reels) reel.reset()
+    for(const reel of [...reels,...spare]) reel.reset()
     marks.reset()
     nib.flush()
     dash=null
   }
-  function step(t,dt,motor,player,camera) {
+  function step(t,dt,motor,player,camera,shoot) {
     const {action}=motor
     if(t===0) reset()
     if(dt<=0) return
@@ -218,6 +220,7 @@ export function createFiber(ctx) {
       const anchor=!bare && action.hand===(i?-1:1)?action.anchor:null
       reels[i].step(t,dt,player.wrists[i],anchor,action,motor.yaw??0,ctx.u,player.pace?.peak??0)
     }
+    shoot?.after(player,spare,dt,t,ctx.u)
     marks.step(t,dt,motor,player,bare ? 0 : action.hand)
     nib.flush()
   }

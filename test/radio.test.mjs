@@ -109,7 +109,8 @@ test('U opens the tuner, nothing else in the game uses it, and a gamepad reaches
   assert.equal(controls.match(/KeyU/g)?.length, 1)
   assert.match(controls, /KeyU:'openRadio'/)
   assert.equal(controls.match(/'openRadio'/g)?.length, 1)
-  assert.doesNotMatch(src('game/input/gamepad.js'), /openRadio/)
+  // On a gamepad it takes the left shoulder with the D-pad.
+  assert.match(src('game/input/gamepad.js'), /bits & LB\) \{\s+const more = down & UP \? 'openRadio'/)
   // The pill is kept through a pause with keep(), whose pieces a gamepad's
   // D-pad walks to by default.
   assert.match(src('game/input/keep.js'), /pad = true/)

@@ -193,6 +193,7 @@
 .ink-controls [data-tap] {width:calc(54px*var(--u));height:calc(54px*var(--u))}
 .ink-controls [data-tap="wings"] {right:calc(var(--bx) + 84px*var(--u));bottom:calc(var(--by) + 176px*var(--u))}
 .ink-controls [data-tap="strike"] {right:calc(var(--bx) + 134px*var(--u));bottom:calc(var(--by) + 104px*var(--u))}
+.ink-controls [data-tap="shoot"] {right:calc(var(--bx) + 158px*var(--u));bottom:calc(var(--by) + 38px*var(--u))}
 .ink-controls [data-tap="map"],.ink-controls [data-tap="missionGo"],.ink-controls [data-tap="dance"] {
   width:calc(44px*var(--u));height:calc(44px*var(--u));bottom:calc(var(--by) + 122px)}
 .ink-controls [data-tap="map"] {left:calc(var(--left) + var(--edge))}
@@ -559,3 +560,12 @@ body:has(.ink-controls dialog[open])::after {
   .ink-controls * {transition:none!important}
   .ink-controls .cue {animation-timing-function:step-end}
 }
+
+/* Where a gamepad stands, always plain to see. */
+.with-pad :is(button,a,input,select,summary,textarea):focus {outline:3px solid #ef6161;outline-offset:3px}
+/* Letters for a field, for a gamepad. */
+.letters {position:fixed;left:50%;bottom:4vh;transform:translateX(-50%);z-index:60;display:grid;gap:6px;padding:14px;background:#201b34;color:#ffedcf;font:500 20px/1 Barlow,sans-serif;border:2px solid #ffedcf}
+.letters div {display:flex;gap:6px;justify-content:center}
+.letters output {min-height:26px;padding:6px 10px;background:#ffedcf;color:#201b34;white-space:pre}
+.letters button {min-width:44px;height:44px;border:1.5px solid #ffedcf88;background:none;color:inherit;font:inherit}
+.letters .wide {min-width:96px}

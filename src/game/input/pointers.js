@@ -104,6 +104,8 @@ export function pointers(on, canvas, state, held, ui, invoke, feel=()=>{}) {
     invoke('face')
     ui.activity('keys')
   })
+  // With the view in hand, a click shoots the rope.
+  on(canvas,'mousedown',e=>{ if (e.button === 0 && captured() && !state.paused) { prevent(e); invoke('shoot') } })
   on(canvas,'auxclick',e=>{ if (e.button === 1) prevent(e) })
   on(canvas,'wheel',e=>{
     if (state.paused) return

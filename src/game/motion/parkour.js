@@ -3,7 +3,7 @@ import { Vector3, MathUtils } from 'three'
 const { clamp, smoothstep } = MathUtils
 const VAULT = .38
 
-export function parkour(geo,body,p,v,action,wind) {
+export function parkour(geo,body,p,v,action,wind,sticky = false) {
   const start = new Vector3(), end = new Vector3()
   const point = new Vector3(), normal = new Vector3(), across = new Vector3()
   let bypass, fireEscape, lowCanopy, ceiling, wall, crest, climb, side = 0, kicked, short, corner, bay, back
@@ -11,6 +11,7 @@ export function parkour(geo,body,p,v,action,wind) {
   const kickNormal = new Vector3(), adjacent = []
 
   function reset() {
+    route = null
     wall = ceiling = kicked = bay = back = bypass = fireEscape = null
     short = false
   }
@@ -131,6 +132,8 @@ export function parkour(geo,body,p,v,action,wind) {
           if (q !== s && q.player && geo.sweep(q,p,point,.35,1.69)) return false
       }
     }
+    // Hands that hold on may take the same wall again a moment after leaving it.
+    if (sticky && kicked && action.age > .35) kicked = null
     if (!jump) {
       // A landing can span a few windows on a much longer wall. Once
       // planted clear of it, a new press on the brick can climb again.
@@ -164,6 +167,7 @@ export function parkour(geo,body,p,v,action,wind) {
     if (planted && s.tag === 'freight' && s.h <= 1.2 && rim) normal.addScaledVector(intent,-2.2).normalize()
     if (!geo.overlap(s,p.x,p.z,.41)) return false
     wall = s
+    route = null
     fireEscape = null
     across.set(-nz,0,nx)
     side = clamp(v.dot(across),-6,6)
@@ -727,6 +731,60 @@ export function parkour(geo,body,p,v,action,wind) {
     return false
   }
 
+  // Something juts out overhead: the way out past it and up over its edge,
+  // as points to pass through, each found clear first.
+  let route = null
+  function around(intent) {
+    if (intent.dot(normal) > -.5) return null
+    const clear = (out,y) => body.clear(p.x+normal.x*out,y,p.z+normal.z*out)
+    for (let out = .4; out <= 3.4; out += .3) {
+      if (!clear(out,p.y)) return null
+      for (let up = .6; up <= 6; up += .3) {
+        if (!clear(out,p.y+up)) break
+        if (up < .9 || !clear(0,p.y+up) || !clear(out/2,p.y+up)) continue
+        // Worth it only past the thing in the way, to the wall again or onto it.
+        if (clear(0,p.y+up/2) && clear(0,p.y+.5)) continue
+        const at = (o,y) => new Vector3(p.x+normal.x*o,y,p.z+normal.z*o)
+        return [at(out,p.y),at(out,p.y+up),at(0,p.y+up)]
+      }
+    }
+    return null
+  }
+  function follow(dt) {
+    let left = 6.5*dt
+    start.copy(p)
+    while (route && left > 1e-6) {
+      const d = p.distanceTo(route[0])
+      if (d <= left) { p.copy(route.shift()); left -= d; if (!route.length) route = null }
+      else { p.addScaledVector(end.copy(route[0]).sub(p),left/d); left = 0 }
+    }
+    v.copy(p).sub(start).divideScalar(dt)
+    if (!route) v.set(0,0,0)
+    return true
+  }
+  // Held on the wall: still with no direction given, along it or down it with one.
+  function hang(dt,intent) {
+    if (route) return follow(dt)
+    if (!wall || wall.dynamic || action.lip) return false
+    const near = geo.overlap(wall,p.x,p.z,.9), top = geo.top(wall,p.x,p.z)
+    if (!near || near.nx*normal.x+near.nz*normal.z < .9 || p.y > top) return false
+    if (route = around(intent)) return follow(dt)
+    const away = intent.dot(normal), along = intent.dot(across)
+    const sideways = wall.tag === 'bay' || Math.abs(along) < .2 ? 0 : along*4.5
+    side += (sideways-side)*(1-Math.exp(-dt*9))
+    if (Math.abs(side) < .02) side = 0
+    const x = p.x, y = p.y, z = p.z
+    v.copy(across).multiplyScalar(side)
+    v.y = away > .3 ? -6*away : 0
+    if (!side && !v.y) { v.set(0,0,0); kicked = null; return true }
+    body.move(p,v,dt,false,null,wall.tag === 'bridge')
+    // No further than the wall goes: at its edge, or its foot, the hands stay put.
+    const still = geo.overlap(wall,p.x,p.z,.9)
+    if (!still || still.nx*normal.x+still.nz*normal.z < .9 || p.y < wall.minY-.1) { p.set(x,y,z); v.set(0,0,0); side = 0 }
+    kicked = null
+    return true
+  }
+
   function launch(heading,power,dt) {
     // Push across from the planted foot. Keep the shoulders below
     // the brace until the other hand has a clear line up the wall.
@@ -752,5 +810,5 @@ export function parkour(geo,body,p,v,action,wind) {
     v.copy(normal).multiplyScalar(10+5*out).addScaledVector(across,heading.dot(across)*9+side*.6)
     v.y = 12.4
   }
-  return {normal,reset,canvas,covering,shelter,cornerStep,approach,launch,mount,catchWall,canVault,ascend,cross,rebound,vault,short:()=>short,curved:()=>wall?.tag === 'bay'}
+  return {normal,reset,canvas,covering,shelter,cornerStep,approach,launch,mount,catchWall,canVault,ascend,hang,cross,rebound,vault,short:()=>short,get routed(){return !!route},curved:()=>wall?.tag === 'bay'}
 }

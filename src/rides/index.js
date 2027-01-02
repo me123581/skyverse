@@ -5,6 +5,8 @@
 import { Vector3 } from 'three'
 import { world as solids } from '../game/courses/place.js'
 import { drive, near, wait } from './drive.js'
+import { dressing, flash, wail, horn, PAINT, QUICK } from './patrol.js'
+import { apart } from '../world/street/yield.js'
 import { walk, stand, shell, outward, inward, lifted, tripTime } from './room.js'
 import { journey } from './journey.js'
 import { mapName } from '../map.js'
@@ -19,7 +21,7 @@ const cabin = number => { const f = number === 1 ? 1 : -1; return {x0:-1.56,x1:1
 const blank = input => Object.fromEntries(Object.entries(input).map(([k,v])=>[k,typeof v === 'number' ? 0 : typeof v === 'boolean' ? false : v]))
 const words = ['Where to, hero? Pick a spot on the map.','First time I had a hero in the back seat!','My sister saw you over the river. Nobody believed her.','No rope marks on the seats, please.','Traffic is easy. It is the pigeons you have to watch.']
 
-export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()=>'keyboard',pad = ()=>'X',beep = ()=>{},map = ()=>{}}) {
+export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()=>'keyboard',pad = ()=>'X',sound = null,beep = ()=>{},map = ()=>{}}) {
   const {motor,lens} = game, cars = ctx.cars, left = []
   const node = document.createElement('section')
   node.className = 'ink-ride'; node.hidden = true
@@ -35,7 +37,7 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
   swap.addEventListener('click',()=>{ view(); swap.blur() })
   let here = null
   const world = () => here ??= solids(ctx,motor)
-  let ride = null, offer = null, hint = '', note = '', noteEnd = 0, look = 0, idle = 0, scare = 0, chat = 0
+  let ride = null, offer = null, hint = '', note = '', noteEnd = 0, look = 0, idle = 0, scare = 0, chat = 0, lane = null, laneWait = 0
   const at = new Vector3(), from = new Vector3(), to = new Vector3()
 
   // Cars left where the player got out are solid, and can be taken again.
@@ -51,6 +53,16 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
     }
     const own = left.filter(c=>!p || Math.hypot(c.x-p.x,c.z-p.z) < 120)
     return own.length ? [...list,...own.map(solid)] : list
+  }
+  // What traffic must wait for: cars left standing, the one driven, and a
+  // bus or taxi that has stopped for the player.
+  ctx.roadblocks = () => {
+    const box = (type,x,z,yaw) => { const [w,,d] = cars.size(type); return {x,z,yaw:yaw+Math.PI,w,d} }
+    const list = left.map(c=>box(c.type,c.x,c.z,c.yaw))
+    if (ride?.kind === 'car' && ride.car) list.push(box(ride.car.type,ride.car.x,ride.car.z,ride.car.yaw))
+    const p = ride?.trip && (ride.kind === 'bus' || ride.kind === 'taxi') && ride.trip.post()
+    if (p) list.push(box(ride.kind,p.x,p.z,p.yaw))
+    return list
   }
   const trains = t => ctx.railcars?.(t) ?? []
   const trams = (t,p) => (ctx.trams?.(t,p) ?? []).filter(b=>b.id%10 === 0)
@@ -88,7 +100,7 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
     const list = trains(t), i = list.findIndex(b=>near(b,me) < 7 && Math.abs(b.y-me.y) < 9)
     if (i >= 0) return {kind:'train',id:i,text:'Ride the train'}
     const old = left.find(c=>Math.hypot(c.x-me.x,c.z-me.z) < 3.8 && Math.abs(c.y-me.y) < 2.4)
-    if (old) return {kind:'car',car:old,text:'Drive'}
+    if (old) return {kind:'car',car:old,text:old.police ? 'Drive the police car' : 'Drive'}
     const c = cars?.near(me.x,me.z,3.8).find(c=>Math.abs(me.y+19.2) < 2.4)
     if (c) return c.type === 'taxi' && !c.parked ? {kind:'taxi',id:c.i,paint:c.paint,text:'Get in the taxi'} : c.type === 'bus' && !c.parked ? {kind:'bus',id:c.i,text:'Get on the bus'} : {kind:'car',take:c,text:c.type === 'bus' ? 'Drive the bus' : c.type === 'truck' || c.type === 'van' ? 'Drive the '+c.type : 'Drive'}
     // On a platform with nothing in: how long until the next one.
@@ -214,14 +226,26 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
     }
     blink()
     if (o.kind === 'car') {
+      ctx.calm = true
       if (o.car) left.splice(left.indexOf(o.car),1)
       else {
         const c = o.take
         cars.take(c.i)
         ride.car = {slot:cars.slot(c.type,c.paint),type:c.type,x:c.x,y:-19.2,z:c.z,yaw:Math.atan2(-c.dx,-c.dz),speed:c.speed*.4,steer:0,travel:0,from:c.i}
       }
+      // A parked one pulls out into the road first, if that is clear.
+      if (Math.abs(ride.car.speed) < .5) {
+        const c = ride.car
+        for (const u of [2.4,-2.4,2,-2]) {
+          const spots = [0,2,-2,4].map(v=>[c.x+Math.cos(c.yaw)*u-Math.sin(c.yaw)*v,c.z-Math.sin(c.yaw)*u-Math.cos(c.yaw)*v])
+          if (!spots.every(([x,z])=>{ const g = floor(x,c.y,z); return g && !g.water && g.y < c.y+.07 && world().clear(x,g.y+.05,z) })) continue
+          c.x = spots[0][0]; c.z = spots[0][1]
+          break
+        }
+      }
       lens.look({dx:turn(ride.car.yaw,lens.yaw)})
-      say(device() === 'gamepad' ? 'Stick to steer, right trigger to go faster, Circle or B to brake' : device() === 'touch' ? 'Steer and go with the stick' : 'W and S to drive, A and D to steer, Shift to go faster, Q to brake',6)
+      const pipe = device() === 'gamepad' ? 'R1 or RB' : device() === 'touch' ? 'the rope button' : '1'
+      say(ride.car.police ? 'The fastest car in town! Press '+pipe+' for the siren' : device() === 'gamepad' ? 'Right trigger to go, left trigger to brake and back up, stick to steer' : device() === 'touch' ? 'Push the stick to go and steer. Pull it back to reverse' : 'W and S to drive, A and D to steer, Shift to go faster, Q to brake and back up',6)
       dress(ride.car.type,ride.car.paint ?? o.take?.paint)
       ride.car.paint ??= o.take?.paint
     } else {
@@ -253,6 +277,7 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
     const was = ride
     ride = null
     game.seat(null)
+    ctx.calm = false
     if (was.mesh) was.mesh.visible = false
     was.trip?.end()
     return was
@@ -341,11 +366,29 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
         return
       }
       if (ride.kind === 'car') {
-        const c = ride.car, gas = input.y || (input.run && !input.x ? 1 : input.run && device() === 'gamepad' ? 1 : 0)
-        const hit = drive(c,{gas,turn:input.x||0,brake:!!input.dive,boost:!!input.run},dt,{clear,floor})
+        const c = ride.car, on = device(), x = input.x||0, y = input.y||0
+        // A thumb's stick: pushed any way but back it goes, and it steers.
+        // A gamepad: right trigger goes, left trigger brakes and backs up.
+        const gas = on === 'touch' ? (Math.hypot(x,y) < .25 ? 0 : y > -.6 ? 1 : y) : on === 'gamepad' ? (input.run ? 1 : y > .55 || y < -.75 ? y : 0) : y || (input.run ? 1 : 0)
+        const turning = Math.sign(x)*Math.abs(x)**1.5
+        // Which way the street runs: as the nearest car on it.
+        if ((laneWait -= dt) < 0) { laneWait = .5; const n = cars.near(c.x,c.z,30)[0]; lane = n ? Math.atan2(-n.dx,-n.dz) : null }
+        const hit = drive(c,{gas,turn:turning,brake:!!input.dive,boost:!!input.run},dt,{clear,floor,lane,quick:c.police ? QUICK : 1})
+        // No car goes through another: pushed out of any it touches.
+        const [cw,ch,cd] = cars.size(c.type)
+        let knock = 0
+        for (const b of ctx.movers(game.t,c)) {
+          if (b.h > 6 || b.y-b.h/2 > c.y+ch || b.y+b.h/2 < c.y+.4) continue
+          const push = apart({x:c.x,z:c.z,yaw:c.yaw,w:cw,d:cd},b)
+          if (!push) continue
+          const k = Math.min(1,.6/Math.hypot(...push)), nx = c.x+push[0]*k, nz = c.z+push[1]*k, g = floor(nx,c.y,nz)
+          if (g && !g.water && Math.abs(g.y-c.y) < .8) { c.x = nx; c.z = nz }
+          const into = -(push[0]*-Math.sin(c.yaw)+push[1]*-Math.cos(c.yaw))/Math.hypot(...push)*Math.sign(c.speed)
+          if (into > .5 && Math.abs(c.speed) > 3) { knock = Math.abs(c.speed); c.speed *= .45 }
+        }
         cars.place(c,input.dive || gas*c.speed < 0 ? 1 : 0,c.steer)
         cars.show(c.slot,!ride.close)
-        if (hit > 7) ctx.flourish?.('burst',at.set(c.x-Math.sin(c.yaw)*2,c.y+1,c.z-Math.cos(c.yaw)*2),Math.min(.6,hit/40))
+        if (Math.max(hit,knock) > 7) ctx.flourish?.('burst',at.set(c.x-Math.sin(c.yaw)*2,c.y+1,c.z-Math.cos(c.yaw)*2),Math.min(.6,Math.max(hit,knock)/40))
         at.set(c.x,c.y+SEAT,c.z)
         motor.velocity.set(-Math.sin(c.yaw)*c.speed,0,-Math.cos(c.yaw)*c.speed)
         motor.yaw = c.yaw
@@ -433,9 +476,42 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
     return true
   }
   let count = 0, last = 0
+  // A patrol car stands by the kerb somewhere near, in a parked one's place.
+  let bar = null, siren = false, wailAt = 0, seek = 3
+  function patrol(dt) {
+    if ((seek -= dt) < 0) {
+      seek = 2
+      const me = motor.position
+      if (!ride && cars && !left.some(c=>c.police && Math.hypot(c.x-me.x,c.z-me.z) < 190)) {
+        const fx = -Math.sin(lens.yaw), fz = -Math.cos(lens.yaw)
+        const spot = cars.near(me.x,me.z,110).find(c=>{ const r = Math.hypot(c.x-me.x,c.z-me.z); return c.parked && c.type === 'sedan' && r > 12 && (r > 45 || (c.x-me.x)*fx+(c.z-me.z)*fz < -4) })
+        if (spot) {
+          const old = left.findIndex(c=>c.police)
+          if (old >= 0) give(left.splice(old,1)[0])
+          cars.take(spot.i)
+          const c = {slot:cars.slot('sedan',PAINT),type:'sedan',paint:PAINT,police:true,x:spot.x,y:-19.2,z:spot.z,yaw:Math.atan2(-spot.dx,-spot.dz),speed:0,steer:0,travel:0,from:spot.i}
+          left.push(c); cars.place(c,0,0)
+        }
+      }
+    }
+    const mine = ride?.kind === 'car' && ride.car.police
+    if (!mine) siren = false
+    ctx.siren = siren
+    if (siren && game.t >= wailAt) { wailAt = game.t+1.25; sound?.(wail) }
+    const at_ = mine ? !ride.close && ride.car : left.find(c=>c.police)
+    if (at_ || bar) (bar ??= dressing(ctx,cars.size('sedan'))).place(at_ || null,siren,game.t)
+  }
+  // The siren in a patrol car, the horn in any other.
+  function honk() {
+    if (ride?.kind !== 'car') return false
+    if (!ride.car.police) sound?.(horn)
+    else { siren = !siren; wailAt = 0; say(siren ? 'Siren on' : 'Siren off',1.5) }
+    return true
+  }
   function step() {
     const dt = Math.min(.1,Math.max(0,game.t-last)); last = game.t
     for (const trip of [...going]) if (!trip.drift(dt)) going.splice(going.indexOf(trip),1)
+    patrol(dt)
     if (!ride && ++count%12 === 0) offer = busy() ? null : find()
     if (ride) hint = ride.trip?.hint() ?? ''
     // Once far away, a car left behind goes back to its own street.
@@ -468,5 +544,5 @@ export function rides({ctx,game,blocked = ()=>false,busy = ()=>false,device = ()
   // For the map: the stops to choose from, and a choice made.
   const trip = () => ride?.trip?.picking ? ride.trip : null
   return {get stops(){return trip()?.stops ?? null},get picking(){return trip()?.kind ?? null},pick:stop=>trip()?.pick(stop),anywhere:(x,z)=>trip()?.anywhere(x,z),
-    act,step,draw,leave,view,get ride(){return ride},get on(){return !!ride},get kind(){return ride?.kind ?? null},get offer(){return offer},get car(){return ride?.car ?? null},board,find}
+    test:()=>left,act,honk,step,draw,leave,view,get ride(){return ride},get driving(){ return ride?.kind === 'car' }, get on(){return !!ride},get kind(){return ride?.kind ?? null},get offer(){return offer},get car(){return ride?.car ?? null},board,find}
 }

@@ -7,7 +7,7 @@ import { MAP_KEY } from './routes/plot.js'
 const shortcuts = {
   KeyP:'togglePause', Escape:'togglePause', Slash:'togglePause',
   KeyR:'reset', KeyV:'reset', KeyF:'face', KeyT:'face', KeyH:'hide', KeyM:'toggleMusic', KeyU:'openRadio', KeyG:'dance',
-  KeyX:'wings', KeyZ:'strike', KeyB:'missionNext', KeyJ:'missionGo',
+  KeyX:'wings', KeyZ:'strike', KeyB:'missionNext', KeyJ:'missionGo', Digit1:'shoot',
   [MAP_KEY]:'map'
 }
 const actions = {
@@ -63,7 +63,7 @@ export function controls(canvas, config) {
   const held = {jump, grip, dive}
   const ui = overlay(on, state, invoke, !!config.haptics?.able)
   const pointer = pointers(on, canvas, state, held, ui, invoke, role=>config.haptics?.tap(role))
-  const pad = gamepad(on, state, held, ui, invoke, ()=>!!config.grounded?.())
+  const pad = gamepad(on, state, held, ui, invoke, ()=>!!config.grounded?.(),()=>!!config.dancing,()=>!!config.driving?.())
   // The pause menu offers Vibration to a gamepad that can rumble.
   ui.rumbles = pad.haptic
 
@@ -180,7 +180,8 @@ export function controls(canvas, config) {
     const turn = arrows(keys, !!config.dancing)
     delta.dx += (turn.x * 2.35 + pad.dx) * dt
     delta.dy += (turn.y * 1.38 + pad.dy) * dt
-    delta.zoom += pad.zoom*dt
+    delta.zoom += pad.nudge
+    pad.nudge = 0
     // The Controls page's camera settings: the vertical look the other way
     // round, and a speed for every look (input/sense.js).
     return config.sense ? config.sense.apply(delta) : delta

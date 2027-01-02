@@ -1,6 +1,6 @@
 // The two kinds of gamepad, drawn, with what each button does beside it.
-const what = {top:'Wings',left:'Strike / Talk',right:'Dive',bottom:'Jump / Zip',l1:'Zoom out',r1:'Zoom in',l2:'Zip (with right trigger)',r2:'Run / Swing (hold)',
-  up:'Big map',dl:'Next mission',dr:'Go to mission',down:'Look to mission',ls:'Move · click to dive',rs:'Look · click for mission'}
+const what = {top:'Wings',left:'Strike / Talk',right:'Dive',bottom:'Jump / Zip',l1:'Zoom · hold for more',r1:'Shoot the rope',l2:'Zip (with right trigger)',r2:'Run / Swing (hold)',
+  up:'Big map',dl:'Next mission',dr:'Go to mission',down:'Dance',ls:'Move · click to dive',rs:'Look · click for mission'}
 export const kindOf = id => /054c|dualsense|dualshock|playstation|sony|^wireless controller/i.test(id || '') ? 'playstation' : 'xbox'
 const text = (x,y,t,end) => `<text x="${x}" y="${y}" text-anchor="${end ? 'end' : 'start'}">${t}</text>`
 const line = (...p) => `<polyline points="${p.join(' ')}"/>`

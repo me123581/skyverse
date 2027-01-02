@@ -1,3 +1,5 @@
+import { walk, over, unletter } from './reach.js'
+
 // Bits follow the browser's standard gamepad button order.
 const A=1, B=2, Y=1<<3, LB=1<<4, RB=1<<5, LT=1<<6, RT=1<<7, X=1<<2, VIEW=1<<8, LS=1<<10, RS=1<<11
 // The menu: the button with three lines (Options on a PlayStation pad), and
@@ -7,10 +9,14 @@ const UP=1<<12, DOWN=1<<13, LEFT=1<<14, RIGHT=1<<15
 
 // There is no polling until the browser reports a recognised standard pad.
 // Keep the menu responsive even when the simulation is paused.
-export function gamepad(on, state, held, ui, invoke, grounded = ()=>false) {
+// What a tap on the left shoulder does to the view: further, close, and back.
+export const zooms = [2.4,-5.6,3.2]
+
+export function gamepad(on, state, held, ui, invoke, grounded = ()=>false, dancing = ()=>false, driving = ()=>false) {
   let index, frame, previous = 0, blocked = 0
+  let lent = false, taps = 0, tilted = 0, again = 0
   let lastMode = '', lastMove = null
-  const pad = {x:0,y:0,run:false,dx:0,dy:0,zoom:0,reset,dispose:disconnect,rumble,feel,haptic}
+  const pad = {x:0,y:0,run:false,dx:0,dy:0,zoom:0,nudge:0,reset,dispose:disconnect,rumble,feel,haptic}
 
   // The pad in use, if it can rumble.
   function actuator() {
@@ -59,7 +65,7 @@ export function gamepad(on, state, held, ui, invoke, grounded = ()=>false) {
   function reset() {
     blocked |= previous
     previous = 0
-    pad.x = pad.y = pad.dx = pad.dy = pad.zoom = 0
+    pad.x = pad.y = pad.dx = pad.dy = pad.zoom = pad.nudge = 0
     pad.run = false
     lastMode = ''
     lastMove = null
@@ -91,6 +97,7 @@ export function gamepad(on, state, held, ui, invoke, grounded = ()=>false) {
     blocked &= bits
     bits &= ~blocked
     const down = bits & ~previous
+    const up = previous & ~bits
     previous = bits
     const [x,y,u,v] = g.axes
     const move = scale(x,y,.16), aim = scale(u,v,.14)
@@ -99,27 +106,51 @@ export function gamepad(on, state, held, ui, invoke, grounded = ()=>false) {
     // View restarts on the summit from anywhere, a race's results card included.
     if (down & VIEW) return invoke('reset')
     if (state.paused) {
-      if (down & B) invoke('togglePause')
-      else if (down & A) ui.navigate(0)
-      else if (down & UP) ui.navigate(-2)
-      else if (down & DOWN) ui.navigate(2)
-      else if (down & LEFT) ui.navigate(-1)
-      else if (down & RIGHT) ui.navigate(1)
+      // The big map: the left stick moves it under the mark in the middle,
+      // the shoulders zoom, and A picks what is there.
+      const chart = ui.viewing === 'atlas' ? ui.chart : null
+      if (chart && (move || bits & (LB|RB))) chart.move(x*move,y*move,!!(bits & RB)-!!(bits & LB))
+      if (down & B) { if (!unletter() && !chart?.back()) invoke('togglePause') }
+      else if (down & A) { if (!chart?.press()) ui.navigate(0) }
+      else { const step = steps(bits,chart ? 0 : x*move,chart ? 0 : y*move); if (step) ui.navigate(step) }
+      // The right stick runs down a long page.
+      if (aim && !chart) ui.scroll?.(v*aim*14)
+      pad.nudge = 0
       return
     }
+    // Something over the game asks for an answer first.
+    const card = over()
+    if (card) {
+      if (down & B) { if (!unletter()) [...card.querySelectorAll('button')].at(-1)?.click(); return }
+      if (down & A) { blocked |= A; return void walk(card,0) }
+      const step = steps(bits & (UP|DOWN|LEFT|RIGHT),0,0)
+      if (step) return void walk(card,step)
+      if (bits & (UP|DOWN|LEFT|RIGHT)) return
+    }
+    // The left shoulder held turns the D-pad to the rest of the game's
+    // buttons; tapped alone, it changes how close the view is.
+    if (down & LB) lent = false
+    if (bits & LB) {
+      const more = down & UP ? 'openRadio' : down & LEFT ? 'toggleMusic' : down & RIGHT ? 'leaderboard' : down & DOWN ? 'hide' : null
+      if (more) { lent = true; return invoke(more) }
+    }
+    if (up & LB && !lent) pad.nudge += zooms[taps++%zooms.length]
     // The right stick's click looks to where the mission or race leads. The
-    // D-pad: up the big map, right to the mission's streets, left the next one.
-    if (down & (RS|DOWN)) invoke('face')
+    // D-pad: up the big map, right to the mission's streets, left the next
+    // one (or out of this one), down a dance, which left and right change.
+    if (down & RS) invoke('face')
+    if (down & DOWN) invoke('dance')
+    if (dancing() && down & (LEFT|RIGHT)) return invoke(down & LEFT ? 'previousDance' : 'nextDance')
     if (down & UP) return invoke('map')
     if (down & RIGHT) return invoke('missionGo')
     if (down & LEFT) return invoke('missionNext')
     if (down & Y) invoke('wings')
     if (down & X) invoke('strike')
+    if (down & RB) invoke('shoot')
     pad.x = x*move
     pad.y = -y*move
     pad.dx = -u*aim*2.8
     pad.dy = v*aim*1.6
-    pad.zoom = (!!(bits & LB) - !!(bits & RB))*4
     // The right trigger runs on the ground and swings in the air; with the
     // left one held as well it is a zip, straight ahead or to a perch.
     const zip = (bits & LT) && (bits & RT) && !grounded()
@@ -127,6 +158,19 @@ export function gamepad(on, state, held, ui, invoke, grounded = ()=>false) {
     held.grip.set('pad',!!(bits & RT) && !zip && !grounded())
     held.jump.set('pad',!!(bits & A) || !!zip)
     held.dive.set('pad',!!(bits & (B|LS)))
+    // In a car, the left trigger is the brake.
+    if (driving()) { pad.run = !!(bits & RT); held.dive.set('pad',!!(bits & (B|LT))); held.jump.set('pad',!!(bits & A)); held.grip.set('pad',false) }
+  }
+
+  // A step through a menu from the D-pad or the stick, and again while held.
+  function steps(bits,x,y) {
+    const now = bits & UP || y < -.6 ? -2 : bits & DOWN || y > .6 ? 2 : bits & LEFT || x < -.6 ? -1 : bits & RIGHT || x > .6 ? 1 : 0
+    const t = performance.now()
+    if (!now) { tilted = 0; return 0 }
+    if (now === tilted && t < again) return 0
+    again = t+(now === tilted ? 130 : 420)
+    tilted = now
+    return now
   }
 
   on(window,'gamepadconnected',e=>{

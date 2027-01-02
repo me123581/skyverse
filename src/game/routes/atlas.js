@@ -800,7 +800,29 @@ export function atlas({ host, view, race, routes=()=>race, camera, motor, low=fa
     ask()
   }
 
-  return {open,
+  // A gamepad on the map: it slides under a mark in the middle, which picks.
+  const pad = {
+    move(x,y,closer) {
+      if (!v || !made || host.hidden) return
+      if (x || y) {
+        if (document.activeElement !== host) host.focus({preventScroll:true})
+        sheet.classList.add('by-pad')
+        v = pan(v,size[0]/2,size[1]/2,size[0]/2-x*11,size[1]/2-y*11)
+      }
+      if (closer) v = zoom(v,closer > 0 ? 1.03 : 1/1.03,size[0]/2,size[1]/2,limits)
+      v = keep(v,box,limits)
+      ask()
+    },
+    // Says whether it took the press; a button in focus takes its own.
+    press() {
+      if (!v || document.activeElement?.closest?.('button')) return false
+      if (!sheet.classList.contains('by-pad')) return false
+      pick(size[0]/2,size[1]/2)
+      return true
+    },
+    back() { if (!pin) return false; drop(); return true }
+  }
+  return {open,pad,
     get showing(){ return !!made && !host.hidden },
     get from(){ return from }}
 }

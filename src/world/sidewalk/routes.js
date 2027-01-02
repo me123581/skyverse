@@ -511,6 +511,10 @@ export function routes(ctx,players,outside) {
       person.center.set(a.x,a.y+.9,a.z)
       a.distance=person.center.distanceToSquared(pos)
       if(a.distance>far)continue
+      // Fewer while the player drives: one comes or goes only out of sight.
+      const gone=!!ctx.calm&&!!a.route&&!(a.held>0)&&a.seed*7.1%1<.6
+      if(gone!==!!a.gone&&(a.distance>90**2||!frustum.intersectsSphere(person)))a.gone=gone
+      if(a.gone)continue
       const home=a.route?1-smooth((late-.55-a.seed*5.3%1)*6+1.2):1
       if(home<.002)continue
       if(frustum.intersectsSphere(person)){

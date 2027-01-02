@@ -24,6 +24,7 @@ test('the keyboard page lists each key the game binds, and only those',()=>{
   assert.deepEqual(row('keyboard','Swing (hold)'),['E'])
   assert.deepEqual(row('keyboard','Leaderboard'),['Tab'])
   assert.deepEqual(row('keyboard','Pause'),['Esc','P'])
+  assert.match(controls,/Digit1:'shoot'/)
   // Nothing bound that the game does not have.
   for (const key of keysOf('keyboard')) assert(!/^(K|L|O|I)$/.test(key),key)
 })
@@ -44,7 +45,9 @@ test('the gamepad page follows the standard pad as gamepad.js reads it',()=>{
   assert.deepEqual(row('gamepad','Big map'),['D-pad up'])
   assert.deepEqual(row('gamepad','Restart'),['View','Create'])
   assert.deepEqual(row('gamepad','Menu, map and skins'),['Menu','Touchpad','PS'])
-  assert.deepEqual(row('gamepad','Zoom'),['LB','RB'])
+  assert.deepEqual(row('gamepad','Zoom'),['LB','L1'])
+  assert.deepEqual(row('gamepad','Shoot the rope'),['RB','R1'])
+  assert.match(pad,/if \(down & RB\) invoke\('shoot'\)/)
 })
 
 test('the touch page names the buttons on the screen and the gestures, no keys',()=>{

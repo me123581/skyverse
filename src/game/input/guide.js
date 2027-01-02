@@ -16,6 +16,9 @@ export const GUIDE = {
     ['Swing (hold)', 'E'],
     ['Jump', 'Space'],
     ['Wings, or the view in a car', 'X'],
+    ['Horn or siren, in a car', '1'],
+    ['Climb a wall', '~Walk into it. Let go to hold still, S to come down'],
+    ['Shoot the rope', '1', '~Click, with the mouse steering'],
     ['Strike, or talk to someone', 'Z'],
     ['Get in, board, or get out', 'Z'],
     ['Drive', 'W', 'A', 'S', 'D', 'Shift'],
@@ -46,6 +49,8 @@ export const GUIDE = {
     ['Get in, board, or get out', '~Hand button'],
     ['Dive', '~Dive button'],
     ['Wings, or the view in a car', '~Wings button'],
+    ['Shoot the rope, or the horn in a car', '~Rope button'],
+    ['Climb a wall', '~Push the stick at it. Let go to hold still'],
     ['Strike, or talk to someone', '~Hand button'],
     ['Go to the mission', '~Flag button'],
     ['Dance', '~Note button'],
@@ -56,7 +61,10 @@ export const GUIDE = {
   gamepad: {name:'Gamepad', rows:[
     ['Move', 'Left stick'],
     ['Look', 'Right stick'],
-    ['Zoom', 'LB', 'RB'],
+    ['Shoot the rope', 'RB', 'R1'],
+    ['Horn or siren, in a car', 'RB', 'R1'],
+    ['Climb a wall', '~Push the stick at it. Let go to hold still'],
+    ['Zoom', 'LB', 'L1'],
     ['Run', 'RT', 'R2'],
     ['Swing (hold, in the air)', 'RT', 'R2'],
     ['Jump, and zip in the air', 'A', 'Cross'],
@@ -69,10 +77,15 @@ export const GUIDE = {
     ['Look to the mission', '~Click the right stick'],
     ['Big map', 'D-pad up'],
     ['Go to the mission', 'D-pad right'],
-    ['Next mission', 'D-pad left'],
+    ['Next mission, or give up', 'D-pad left'],
+    ['Dance, and change it', 'D-pad down', '~Left and right'],
+    ['Radio tuner', 'LB + Up', 'L1 + Up'],
+    ['Radio on or off', 'LB + Left', 'L1 + Left'],
+    ['Leaderboard', 'LB + Right', 'L1 + Right'],
+    ['Hide the HUD', 'LB + Down', 'L1 + Down'],
     ['Restart', 'View', 'Create'],
     ['Menu, map and skins', 'Menu', 'Touchpad', 'PS']
-  ], note:'In the menu: the D-pad moves, A or Cross chooses, and B or Circle goes back.'}
+  ], note:'In the menu: the D-pad or left stick moves, A or Cross chooses, and B or Circle goes back. Left and right turn a slider. On the map, the left stick moves it and the shoulders zoom.'}
 }
 export const DEVICES = ['keyboard','touch','gamepad']
 

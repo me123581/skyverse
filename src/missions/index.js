@@ -206,12 +206,15 @@ export function missionPlay({ctx,game,cast,city,go,bell = ()=>{},blocked = ()=>f
     const {x,z} = missions[i], [dx,dz] = round[bound.tries++%round.length]
     if (Math.hypot(x-me.x,z-me.z) > 60) go(x+dx,z+dz)
   }
+  let sure = 0
   function act(what) {
     if (blocked()) return
     if (what === 'go' && !now && offer) { task = offer; offer = null; start() }
     else if (what === 'go' && !now) begin(at)
     else if (what === 'skip' && offer) { offer = null; callAt = t+150 }
     else if (what === 'skip' && !now) { at = (at+1)%reached(); floor = null }
+    // By key or gamepad, asked twice, so no slip ends it.
+    else if (what === 'leave') { if (t < sure) { sure = 0; act('quit') } else { sure = t+4; say('Press again to give up this mission',4) } }
     else if (what === 'quit' && (now || opening)) { say('Mission left'); end() }
   }
   node.addEventListener('click',e=>{ const b = e.target.closest('[data-m]'); if (b) { act(b.dataset.m); b.blur() }
@@ -417,7 +420,7 @@ export function missionPlay({ctx,game,cast,city,go,bell = ()=>{},blocked = ()=>f
   }}
   return {get places(){ return missions.map((m,i)=>({i,x:m.x,z:m.z,name:m.name,n:i+1,done:done.includes(m.id),here:i === at,
       glow:'#'+m.villain.glow.toString(16).padStart(6,'0')})).slice(0,reached()) },
-    page,begin,get scene(){ return film.on },hurry:()=>film.next(),step,draw,leave,test,act,strike,face,get on(){ return !!now || opening || film.on }, get busy(){ return !!now?.run.villain || !!friend || opening || film.on || !!bound },get run(){ return now?.run }}
+    page,begin,get scene(){ return film.on },hurry:()=>film.next(),step,draw,leave,test,act,strike,face,get underway(){ return !!now || opening }, get on(){ return !!now || opening || film.on }, get busy(){ return !!now?.run.villain || !!friend || opening || film.on || !!bound },get run(){ return now?.run }}
 }
 
 // The Story page where the story itself is not: Sunset City. Its parts are

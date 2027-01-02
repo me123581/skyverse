@@ -7,6 +7,7 @@ import {createFiber} from './fiber.js'
 import {createRoutes} from './routes.js'
 import {ends} from './dances.js'
 import {wings} from './motion/wings.js'
+import {shot} from './shot.js'
 import {wingsuit} from '../player/wingsuit.js'
 import {canyon} from '../render/canyon.js'
 import {daylight} from '../render/day.js'
@@ -63,12 +64,12 @@ export function play(ctx,asset,first,{sky='sunset'}={}){
   let playing=first?.id||'rook'
   let actor=build(playing,first?.asset||asset,first?.look)
   scene.add(actor.root)
-  const motor=createMotor(ctx)
+  const motor=createMotor(ctx,{sticky:true})
   ctx.actor=actor
   ctx.action=motor.action
   const lens=createLens(camera,motor,ctx)
   const wing=wings(motor,{edges:ctx.edges}),suit=wingsuit(ctx)
-  const fiber=createFiber(ctx)
+  const fiber=createFiber(ctx),shoot=shot(ctx,motor,lens,camera)
   // The city's race, or a course a player made in its place (course below).
   const own=createRoutes(ctx)
   let routes=own
@@ -93,6 +94,7 @@ export function play(ctx,asset,first,{sky='sunset'}={}){
     const phase=sun.dusk
     u.dusk.value=phase
     u.night.value=phase+(1-phase)*key*(1-.8*sun.day)
+    shoot.before()
     suit.before(actor)
     actor.root.rotation.y=motor.yaw
     // The solids the drawn figure may not enter, as the motor sees them now.
@@ -103,7 +105,7 @@ export function play(ctx,asset,first,{sky='sunset'}={}){
     actor.root.visible=!seat?.hidden
     if(!first&&Math.abs(p.y)<3.1&&actor.feet.contact)
       ctx.footfall?.(actor.feet,Math.min(1.,.3+motor.runSpeed*.113),t)
-    fiber.step(t,first?0:beat,motor,actor,camera)
+    fiber.step(t,first?0:beat,motor,actor,camera,shoot)
   }
 
   function reset({position,heading,view,start=0,scoreTime=start}={}){
@@ -119,6 +121,7 @@ export function play(ctx,asset,first,{sky='sunset'}={}){
     actor.root.position.copy(motor.position).add(standoff(motor.position,motor.action,0))
     lens.reset(view)
     fiber.reset()
+    shoot.reset()
     animate(true)
   }
 
@@ -218,6 +221,6 @@ export function play(ctx,asset,first,{sky='sunset'}={}){
   // drawn as the game's own character. The same one when they do play.
   const castOf=(id,model,look)=>build(id,model||asset,look)
   ctx.solidsNear=(x,z,r)=>motor.geo.query(x-r,z-r,x+r,z+r,[])
-  return {lens,wing,sun,seat(next){seat=next},get actor(){return actor},get playing(){return playing},swap,cast:castOf,castLater:later,uncast,motor,step,render,reset,summit,state,listen,race:own,web:fiber.dye,
+  return {lens,wing,shot:shoot,shoot:()=>!seat&&!state.paused&&!actor.dancing&&shoot.fire(t),sun,seat(next){seat=next},get actor(){return actor},get playing(){return playing},swap,cast:castOf,castLater:later,uncast,motor,step,render,reset,summit,state,listen,race:own,web:fiber.dye,
     course,get routes(){return routes},get t(){return t},get challengeOn(){return own.active},get finished(){return own.finished}}
 }

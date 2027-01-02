@@ -1,3 +1,4 @@
+import { yielding } from './yield.js'
 import { way } from '../../rides/line.js'
 import { cut } from '../../rides/cut.js'
 import {
@@ -519,7 +520,7 @@ function grow(mesh) {
     mesh.geometry.setAttribute(key,double(mesh.geometry.attributes[key]))
 }
 
-function colliders(cars,positions,sizes=dimensions,profiles=cabins) {
+function colliders(cars,positions,sizes=dimensions,profiles=cabins,late=new Map()) {
   const moving=cars.length, current=new Float32Array(moving*4),speed=new Float32Array(moving)
   const ids=[], nearby=[]
   function body(id,y,w,h,d){
@@ -551,11 +552,20 @@ function colliders(cars,positions,sizes=dimensions,profiles=cabins) {
   return function at(t,position,radius=120) {
     if(!position && boxes.length<numbered) every()
     positions(current,t,null,speed,null,position,radius,position?ids:null,near)
+    // Those running late stand where they are drawn (yield.js), still here
+    // or not by the timetable.
+    if(position) for(const [i,p] of late) {
+      const k=ids.indexOf(i), in_=(p.x-position.x)**2+(p.z-position.z)**2<radius*radius
+      if(in_ && k<0) ids.push(i)
+      else if(!in_ && k>=0) ids.splice(k,1)
+      current[4*i]=p.x;current[4*i+1]=p.z;current[4*i+2]=p.dx;current[4*i+3]=p.dz;speed[i]=p.v??0
+    }
     const count=position?ids.length:moving
     nearby.length=0
     for (let k=0;k<count;k++) {
       const i=position?ids[k]:k
-      if(position && cars[i].taken) continue
+      // Gone, or running late: those are added where they really are, below.
+      if(position && (cars[i].taken||cars[i].away)) continue
       const j=4*i,x=current[j],z=current[j+1]
       const box=hoods[i]??hoodOf(i),type=cars[i].type,[w,,d]=sizes[type]
       const dx=current[j+2], dz=current[j+3], onX=dz===0, turning=!onX&&dx!==0
@@ -614,7 +624,8 @@ export function fleet(ctx,edges,lights) {
     sizes[type]=spec.size
     profiles[type]=spec.cabin
   }
-  const query=colliders(cars,positions,{...sizes,bus:dimensions.bus},profiles)
+  const late=new Map()
+  const query=colliders(cars,positions,{...sizes,bus:dimensions.bus},profiles,late)
   // The bridge supplies its own colliders and tangent along the deck. Keep
   // the IDs after both grids and before the parked cars for the light rig.
   const bridge=ctx.crossing && ctx.roadPoses && ctx.roadFleet
@@ -676,6 +687,14 @@ export function fleet(ctx,edges,lights) {
   }
 
   ctx.cars=lending()
+  // Cars that wait for what is in the road (yield.js).
+  const spare={poses:new Float32Array(cars.length*4),meters:new Float32Array(moving),speed:new Float32Array(moving),motion:new Float32Array(2*moving),found:[]}
+  const waits=yielding({size:i=>sizes[cars[i].type],at(i,lag,p){
+    positions(spare.poses,clock-lag,spare.meters,spare.speed,spare.motion,p,40,spare.found)
+    if(!spare.found.includes(i)) return null
+    const q=spare.poses, j=4*i
+    return {x:q[j],z:q[j+1],dx:q[j+2],dz:q[j+3],travel:spare.meters[i],brake:1,turn:spare.motion[2*i+1]}
+  },late})
   // Cars for the player (rides/): one may be taken off the street, and a car
   // of its make driven in its place. Each of these is a mesh of its own.
   let clock=0
@@ -699,7 +718,7 @@ export function fleet(ctx,edges,lights) {
         const list=[]
         for(const i of active) {
           const car=cars[i]
-          if(car.taken || onBridge(i) || !ready.has(car.type)) continue
+          if(car.taken || car.away || onBridge(i) || !ready.has(car.type)) continue
           const [,,d]=sizes[car.type], dx=poses[4*i+2], dz=poses[4*i+3], u=poses[4*i]-x, v=poses[4*i+1]-z
           const along=Math.max(0,Math.abs(u*dx+v*dz)-d/2+1), far=Math.hypot(along,u*dz-v*dx)
           if(far<r) list.push({...this.at(i),far})
@@ -725,7 +744,7 @@ export function fleet(ctx,edges,lights) {
         const out=new Float32Array(cars.length*4), found=[]
         for(const r of [60,160,320]) {
           positions(out,clock,null,null,null,{x,z},r,found)
-          const list=found.filter(i=>i<start && !cars[i].taken && cars[i].type!=='truck' && cars[i].type!=='bus').map(i=>[i,Math.hypot(out[4*i]-x,out[4*i+1]-z)]).sort((a,b)=>a[1]-b[1])
+          const list=found.filter(i=>i<start && !cars[i].taken && !cars[i].away && cars[i].type!=='truck' && cars[i].type!=='bus').map(i=>[i,Math.hypot(out[4*i]-x,out[4*i+1]-z)]).sort((a,b)=>a[1]-b[1])
           for(const [i] of list.slice(0,6)) {
             poses.set(out.subarray(4*i,4*i+4),4*i)
             if(this.ahead(i).at(-1).s>30) return i
@@ -838,6 +857,37 @@ export function fleet(ctx,edges,lights) {
     }
     clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
     frustum.setFromProjectionMatrix(clip)
+    const seen=(x,z)=>{ sphere.center.set(x,1+asphalt,z); sphere.radius=7; return frustum.intersectsSphere(sphere) }
+    // Fewer cars on the road while the player drives. One comes or goes only
+    // where nobody is looking, or far down the street.
+    const share=ctx.siren?.2:ctx.calm?.35:1
+    let kept=0
+    for(const i of active) {
+      const car=cars[i], j=4*i
+      if(i<start && !car.taken) {
+        const gone=(i*.618034)%1>=share
+        if(gone!==!!car.away && ((poses[j]-viewer.x)**2+(poses[j+1]-viewer.z)**2>230**2 || !seen(poses[j],poses[j+1]))) car.away=gone
+      }
+      if(!car.taken && !car.away) active[kept++]=i
+    }
+    active.length=kept
+    // What stands in the road holds up whoever comes along.
+    const blocks=ctx.roadblocks?.()??[]
+    if(blocks.length || waits.late.size) {
+      const close=[]
+      for(const i of active) if(i<start) {
+        const j=4*i, x=poses[j], z=poses[j+1]
+        if(blocks.some(b=>(b.x-x)**2+(b.z-z)**2<45**2) || [...waits.late.values()].some(b=>(b.x-x)**2+(b.z-z)**2<30**2)) close.push({i,x,z,dx:poses[j+2],dz:poses[j+3]})
+      }
+      for(const i of waits.late.keys()) if(cars[i].taken||cars[i].away) waits.late.delete(i)
+      waits.step(dt,close,blocks,p=>!seen(p.x,p.z))
+      for(const [i,p] of waits.late) {
+        if(!active.includes(i)) active.push(i)
+        poses.set([p.x,p.z,p.dx,p.dz],4*i)
+        meters[i]=p.travel; speed[i]=p.v
+        motion[2*i]=p.v<1?1:0; motion[2*i+1]=p.turn
+      }
+    }
     for(const group of areas.visible(viewer,frustum)) for(const area of group){
       // A run of cars from start to end about one place, or one car's number.
       const one=typeof area==='number', at=one?cars[area]:area

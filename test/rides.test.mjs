@@ -12,7 +12,7 @@ test('a car pulls away forward, keeps to its top speed, goes faster when asked a
   assert.ok(c.z < -20 && Math.abs(c.x) < 1e-9 && c.speed > 15)
   go(c,{gas:1},20); assert.ok(c.speed <= TOP+.01 && c.speed > TOP*.9)
   go(c,{gas:1,boost:true},20); assert.ok(c.speed > TOP && c.speed <= FAST+.01)
-  go(c,{brake:true},2); assert.equal(c.speed,0)
+  go(c,{brake:true},1.5); assert.equal(Math.abs(c.speed),0)
   go(c,{gas:-1},3); assert.ok(c.speed < 0 && c.speed >= BACK)
 })
 test('it turns right when steered right, and not at all standing still',()=>{
@@ -34,4 +34,11 @@ test('the wait for the next one counts to when it stands still close by',()=>{
   assert.equal(wait(line,0,{x:900,z:8},12),null)
   assert.equal(near({x:0,z:0,w:4,d:2,yaw:0},{x:5,z:1}),3)
   assert.ok(Math.abs(near({x:0,z:0,w:4,d:2,yaw:Math.PI/2},{x:5,z:0})-4) < 1e-9)
+})
+test('held on, the brake backs a car up; a slanted wall turns it along; hands off, it settles to the street',()=>{
+  const c = car(); go(c,{gas:1},2); go(c,{brake:true},4); assert.ok(c.speed < -2 && c.speed >= BACK)
+  const wall = car(); wall.yaw = -.3
+  const room = {...open,clear:(c,yaw,step)=>{ const dx = -Math.sin(yaw)*Math.abs(step); return dx > 0 ? Math.max(0,Math.min(Math.abs(step),(6-c.x)/dx*Math.abs(step))) : Math.abs(step) }}
+  go(wall,{gas:1},5,room); assert.ok(wall.z < -60 && wall.x < 6.1,JSON.stringify(wall))
+  const s = car(); s.yaw = .2; s.speed = 20; go(s,{gas:1},4,{...open,lane:Math.PI/2}); assert.ok(Math.abs(s.yaw) < .01)
 })

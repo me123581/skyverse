@@ -47,7 +47,7 @@ const FLICK = {wait:.3, most:1.5, every:.05, settle:.6}
 const HIDDEN = .2
 const wrap = angle => Math.atan2(Math.sin(angle),Math.cos(angle))
 
-export function createMotor(ctx) {
+export function createMotor(ctx,{sticky = false} = {}) {
   const geo = geometry(ctx,home)
   const waterAt = ctx.crossing ? ctx.waterAt || ((x,z) => z < -135 && z > -662) : null
   const {wind,leaving,boundary} = winds(ctx)
@@ -68,7 +68,7 @@ export function createMotor(ctx) {
   const canopy = awning(geo,p,v)
   const rope = strand(geo,feet,p,v,action)
   const ascent = wallRide(geo,feet,p,v,action,rope)
-  const walls = parkour(geo,feet,p,v,action,wind)
+  const walls = parkour(geo,feet,p,v,action,wind,sticky)
   const zip = zipline(geo,feet,p,v,action)
   const corner = tether(geo,feet,p,v,action)
   const runner = wallRun(geo,feet,p,v,action,G)
@@ -1044,6 +1044,15 @@ export function createMotor(ctx) {
     }
   }
 
+  // Holding on: with `sticky`, a wall is let go only by a jump, a dive or the
+  // rope. Hands off, the body stays where it is; sideways it edges along, and
+  // pulled back it comes down.
+  function hang(dt) {
+    if (!sticky || action.mode !== 'wall' || walls.short() || !walls.hang(dt,intent)) return false
+    motor.runSpeed = 0
+    if (v.y < 0 && feet.below(p.x,p.y,p.z,.12,.02)) { v.set(0,-1,0); mode('air'); wallWait = .2 }
+    return true
+  }
   function climb(dt,grip,input) {
     // The line, a jump or a dive can interrupt even a mantle. Only a
     // deliberate jump kicks away. Releasing the wall simply lets go.
@@ -1085,6 +1094,8 @@ export function createMotor(ctx) {
       }
       if (floor && walls.covering()) pushing = .1
       mode(floor ? 'ground' : 'air')
+    } else if ((walls.routed || intent.dot(action.wall) > -.18) && hang(dt)) {
+      cling = 0
     } else if (cling > 0 && action.mode === 'wall' && intent.lengthSq() < .01) {
       cling -= dt
       v.set(0,0,0)
@@ -1094,7 +1105,7 @@ export function createMotor(ctx) {
       mode('air')
       wallWait = .12
     } else if (walls.canVault()) mode('vault')
-    else if (!walls.ascend(dt,intent,input.dive ? 0 : G)) {
+    else if (!walls.ascend(dt,intent,input.dive ? 0 : G) && !hang(dt)) {
       mode('air')
       wallWait = .19
     }

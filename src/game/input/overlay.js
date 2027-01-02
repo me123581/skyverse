@@ -1,3 +1,4 @@
+import { walk } from './reach.js'
 import './controls.css'
 import './pages.css'
 import { icon, ring } from './ink.js'
@@ -25,6 +26,7 @@ function markup(options) {
           <span>${key('Space')} Jump</span>
           <span>${key('Q')} Dive</span>
           <span>${key('X')} Wings</span>
+          <span class="roomy">${key('1')} Shoot</span>
           <span class="roomy">${key('F')} Face checkpoint</span>
           <span class="menu-key">${key('Esc')} Menu</span>
         </div>
@@ -32,12 +34,13 @@ function markup(options) {
           <span>${key('A')} Jump</span>
           <span>${key('RT')} Run, hold to swing</span>
           <span>${key('Y')} Wings</span>
+          <span>${key('RB')} Shoot</span>
           <span class="menu-key">${key('Menu')} <i>for</i> Restart</span>
         </div>
       </div>
       <div class="pad">
         <div class="stick" aria-hidden="true">${ring}<i></i></div>
-        ${tap('wings','Wings','wings')}${tap('strike','Strike, talk, or get in','hand')}${tap('map','Map','map')}${tap('missionGo','Go to the mission','flag')}${tap('dance','Dance','note')}
+        ${tap('wings','Wings','wings')}${tap('strike','Strike, talk, or get in','hand')}${tap('shoot','Shoot the rope','shot')}${tap('map','Map','map')}${tap('missionGo','Go to the mission','flag')}${tap('dance','Dance','note')}
         ${touch('jump','Jump')}${touch('dive','Dive')}${touch('grip','Hold and drag to swing')}
       </div>
       <output></output>
@@ -290,6 +293,7 @@ export function overlay(on, state, invoke, canPulse=false) {
     }
   }
   function activity(device) {
+    document.documentElement.classList.toggle('with-pad',device === 'controller')
     if (mode !== device) {
       if (mode === 'touch' && pad.querySelector('.down,.moving')) return
       root.classList.replace(mode,device)
@@ -315,31 +319,11 @@ export function overlay(on, state, invoke, canPulse=false) {
     // panel: none that is hidden or meant for another kind of player, and
     // a link marked for the pad (renderboy.js).
     const card = panel.hidden ? pauseCard : panel
-    const buttons = [...card.querySelectorAll('button,a[data-pad]')].filter(b=>b.getClientRects().length && getComputedStyle(b).visibility === 'visible')
-    if (!buttons.length) return
-    const i = Math.max(0,buttons.indexOf(document.activeElement))
-    if (!step) return buttons[i].click()
-    if (Math.abs(step) === 1) {
-      buttons[(i+step+buttons.length)%buttons.length].focus()
-      return
-    }
-    // Up and down: the nearest row of buttons that way, and in it the one
-    // nearest across. Past the last row, round to the first. Rows are read
-    // from where the buttons sit, so a card in two columns works too.
-    const centre = b => {
-      const r = b.getBoundingClientRect()
-      return {b, x:r.left+r.width/2, y:r.top+r.height/2}
-    }
-    const here = centre(buttons[i]), sign = Math.sign(step)
-    const others = buttons.filter(b=>b !== buttons[i]).map(centre)
-    if (!others.length) return
-    const ahead = others.filter(o=>(o.y-here.y)*sign > 8)
-    const pool = ahead.length ? ahead : others
-    const ys = pool.map(o=>o.y)
-    const line = sign > 0 ? Math.min(...ys) : Math.max(...ys)
-    const row = pool.filter(o=>Math.abs(o.y-line) <= 12)
-    row.sort((m,n)=>Math.abs(m.x-here.x)-Math.abs(n.x-here.x))
-    row[0].b.focus()
+    walk(atlasCard.hidden ? card : atlasCard,step)
+  }
+  // The page under the right stick.
+  function scroll(by) {
+    for (let e = panel.hidden ? pauseCard : panel; e && e !== document.body; e = e.parentElement) if (e.scrollHeight > e.clientHeight+4 && /auto|scroll/.test(getComputedStyle(e).overflowY)) return void (e.scrollTop += by)
   }
   function stick(x,y,dx,dy,run) {
     if (x === undefined) {
@@ -372,7 +356,7 @@ export function overlay(on, state, invoke, canPulse=false) {
     if (entry) entry.name = entry.label = name
     paint()
   }
-  return {pad, update, say, rename, fullscreen, activity, stick, aim, press, navigate, unplug, dispose, view, offer, openPanel, back, home, keep, dock,
+  return {pad, update, say, rename, fullscreen, activity, stick, aim, press, navigate, scroll, chart:null, unplug, dispose, view, offer, openPanel, back, home, keep, dock,
     // Whether the pause card itself is up: not the results, a board or a panel.
     get card(){return menu.open && !pauseCard.hidden},
     raceCard, atlasCard, set raceKeys(fn){raceKeys=fn}, set rumbles(fn){rumbles=fn; arrange()},

@@ -275,8 +275,11 @@ function realtime(ctx,game,wardrobe){
     // The wings open and fold in the air; a strike lunges at a villain near.
     wings(){if(!state.paused&&rides?.on)rides.view();else if(!state.paused&&!trip&&!rides?.on&&!courses?.holds)game.wing.toggle(game.lens.yaw)},
     strike(){if(!state.paused&&!trip&&!rides?.act())story?.strike()},
-    missionNext(){story?.act('skip')},
+    // The rope, shot at what the view is on, with no swing.
+    shoot(){if(!state.paused&&rides?.honk())return;if(!state.paused&&!trip&&!rides?.on&&!story?.scene)game.shoot()},
+    missionNext(){story?.act(story.underway?'leave':'skip')},
     missionGo(){story?.act('go')},
+    driving:()=>!!rides?.driving,
     grounded:()=>['ground','land'].includes(game.motor.action.mode),
     // The sun moves, or stays at morning, sunset or night; kept for next time.
     toggleNight(){
@@ -469,6 +472,7 @@ function realtime(ctx,game,wardrobe){
   if(solo&&!proof)import('./rides/index.js').then(m=>{
     rides=m.rides({ctx,game,blocked:()=>state.paused||!!trip||!!courses?.holds||!!story?.scene,
       busy:()=>!!story?.busy,device:()=>ui.device,pad:()=>padKind()==='playstation'?'□':'X',
+      sound:play=>sound.effect((audio,out)=>play(audio,out)),
       beep(){sound.effect((bell,out)=>chime(bell,out,6,false))},map(){setTimeout(()=>{if(!state.paused&&rides?.picking)actions.map()})}})
     if(__QA__)globalThis.rides=rides
     refresh=true
@@ -532,6 +536,7 @@ function realtime(ctx,game,wardrobe){
   // then the player stands there, still, the view behind them, with the
   // course off until a restart, so no run can start but from its own start.
   let trip=null,here=null
+  ui.menu.chart=chart.pad
   const city=()=>here??=grounds(ctx,game.motor)
   function roams(){
     return !trip&&free({holds:!!courses?.holds})
