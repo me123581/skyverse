@@ -1,37 +1,51 @@
 {
-  "title": "The Play Together update",
-  "date": "2027-01-02",
+  "title": "The Turn Signal update",
   "notes": [
     [
-      "Split screen",
-      "Two players on one screen, each with their own view. Open the menu and choose Play together. Use two controllers, or a controller and the keyboard."
+      "Cars turn corners",
+      "Sunset City’s cars now turn left and right at more than a thousand corners, with their signals on, so the same car is not in front of you all the way."
     ],
     [
-      "Race your friends",
-      "Show the code or copy the link, and up to four of you race across the city."
-    ],
-    [
-      "Cloudtop Fair",
-      "A theme park floating over the city: a big wheel, a rope target game, a strength hammer and sky karts. Look for the star on the map."
-    ],
-    [
-      "Race yourself",
-      "Your best kart run comes back as a pale kart. Try to beat it!"
-    ],
-    [
-      "15 cartoons",
-      "Sit down in any cinema and choose what to watch. They play from their makers’ own YouTube channels."
-    ],
-    [
-      "Order from a menu",
-      "Pick your food from a picture menu and it is brought out to you. There are fries, milkshakes, pancakes, noodles and popcorn too."
-    ],
-    [
-      "More to see",
-      "Kitchens, film posters, a popcorn counter, and seat belts, visors and speakers in the cars."
+      "Smoother traffic",
+      "Cars slow down for a bend, follow their wheels round it and wait for the queue ahead."
     ]
   ],
+  "date": "2027-01-02",
   "past": [
+    {
+      "title": "The Play Together update",
+      "date": "2027-01-02",
+      "notes": [
+        [
+          "Split screen",
+          "Two players on one screen, each with their own view. Open the menu and choose Play together. Use two controllers, or a controller and the keyboard."
+        ],
+        [
+          "Race your friends",
+          "Show the code or copy the link, and up to four of you race across the city."
+        ],
+        [
+          "Cloudtop Fair",
+          "A theme park floating over the city: a big wheel, a rope target game, a strength hammer and sky karts. Look for the star on the map."
+        ],
+        [
+          "Race yourself",
+          "Your best kart run comes back as a pale kart. Try to beat it!"
+        ],
+        [
+          "15 cartoons",
+          "Sit down in any cinema and choose what to watch. They play from their makers’ own YouTube channels."
+        ],
+        [
+          "Order from a menu",
+          "Pick your food from a picture menu and it is brought out to you. There are fries, milkshakes, pancakes, noodles and popcorn too."
+        ],
+        [
+          "More to see",
+          "Kitchens, film posters, a popcorn counter, and seat belts, visors and speakers in the cars."
+        ]
+      ]
+    },
     {
       "title": "The Open for Business update",
       "date": "2027-01-02",

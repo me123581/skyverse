@@ -40,7 +40,7 @@ export function streets(ctx,motor,floor) {
     return false
   }
   return {
-    get all(){ return all ??= ctx.cars?.spread ? sites(ctx.cars.spread(()=>true,[0]).filter(p=>p.dx || p.dz)) : [] },
+    get all(){ return all ??= ctx.cars?.spread ? sites(ctx.cars.spread(()=>true,[0]).filter(p=>!p.dx !== !p.dz)) : [] },
     step(dt) {
       const me = motor.position
       clock += dt

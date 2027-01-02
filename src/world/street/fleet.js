@@ -1,4 +1,5 @@
 import { yielding } from './yield.js'
+import { weave } from './turns.js'
 import { way } from '../../rides/line.js'
 import { cut } from '../../rides/cut.js'
 import {
@@ -115,7 +116,7 @@ function parked(ctx,edges,cars,r=rng(914),areas=nearby(338,28)) {
 // Seconds after the start of the signal cycle for the specified approach.
 // Stagger neighboring junctions so the changes roll down a street in waves.
 export function phase(x,z,alongZ) {
-  return 6.2 + 2.8*Math.sin(.018*x+.028*z) - (alongZ ? 15 : 0)
+  return 6.2 + .4*Math.sin(.018*x+.028*z) - (alongZ ? 15 : 0)
 }
 const cycle=phase
 const mod = (n,m) => n - m*Math.floor(n/m)
@@ -213,7 +214,7 @@ export function convoys(r,cars,path,busLine,first,end,light=false,sparse=false) 
   }
 }
 
-export function traffic(borough=false) {
+export function traffic(borough=false,corners) {
   const {avenues,crossings}=grid(borough)
   const r=rng(72641), paths=[], cars=[]
   const xPad=(avenues.length-10)/2, zPad=crossings.length-10
@@ -334,7 +335,8 @@ export function traffic(borough=false) {
       for(let j=0;j<line.length;j++) separate(line[j],line[j-1],parallel?.[j])
     }
   }
-  return {cars,positions:drive(paths)}
+  const turned=borough?weave(paths,corners):paths
+  return {cars,paths:turned,positions:drive(turned)}
 }
 
 // The poses of the queues on these paths at a time: each queue takes a
@@ -371,19 +373,23 @@ export function drive(paths) {
         // Let the block ahead begin clearing before a convoy reaches it.
         // The phase gap is greatest on the short bends beneath the el.
         const gap=stops[j][1]-stops[j+1][1]
-        const pace=Math.max(5.05,cruise-Math.max(0,gap-3.14)*.49)
+        // A queue that turns (turns.js) has a start and a pace of its own.
+        const wait=stops[j][2]??0
+        const pace=stops[j][3]??Math.max(5.05,cruise-Math.max(0,gap-3.14)*.49)
         const duration=dist/pace+4
         for (const car of line) {
-          const q=Math.max(0,seconds-car.lag)
+          const q=Math.max(0,seconds-car.lag-wait)
           const travel=q<4 ? .125*q*q : q<duration-4 ? q-2 :
             q<duration ? duration-4-.125*(duration-q)**2 : duration-4
           const distance=stops[j][0]+pace*travel-car.offset
-          path.at(out,car.id*4,distance)
+          if (path.follow) path.follow(out,car.id*4,distance,envelope[car.type][2]*.29)
+          else path.at(out,car.id*4,distance)
           if(active){
             const dx=out[car.id*4]-around.x,dz=out[car.id*4+1]-around.z
             if(dx*dx+dz*dz>radius*radius) continue
             active.push(car.id)
           }
+          if (path.curve) car.curve=path.curve(distance)
           if (meters) meters[car.id]=distance
           if (speed) speed[car.id]=pace*Math.max(0,Math.min(1,.25*q,.25*(duration-q)))
           if (motion) {
@@ -392,6 +398,7 @@ export function drive(paths) {
             const braking=q<.38 ? 1-q/.38 : Math.max(0,Math.min(1,(q+4.2-duration)*3.5))
             motion[car.id*2]=braking
             motion[car.id*2+1]=turning && mod(time*1.34+delay,.94)<.49 ? path.turn : 0
+            if(path.wind) motion[car.id*2+1]=mod(time*1.34+delay,.94)<.49 ? path.wind(distance) : 0
           }
         }
       }
